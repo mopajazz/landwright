@@ -22,6 +22,7 @@ export function createTerrainPreview(canvas,{scene,open,now=()=>performance.now(
   const d=Math.min(2,canvas.ownerDocument.defaultView?.devicePixelRatio||1),width=Math.round(w*d),height=Math.round(h*d);
   if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
   context.setTransform(d,0,0,d,0,0);
+  if(s.top){drawTopDown(context,w,h,s);return;}
   if(colorsDirty||!pixels){
    if(colors.width!==s.n)colors.width=colors.height=s.n;
    colorContext.clearRect(0,0,s.n,s.n);
@@ -39,12 +40,12 @@ export function createTerrainPreview(canvas,{scene,open,now=()=>performance.now(
   const wait=immediate?0:Math.max(0,PREVIEW_INTERVAL-(now()-lastRender));
   later(frame,wait);
  }
- canvas.addEventListener('pointerdown',e=>{if(e.button!==0)return;drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture?.(e.pointerId);canvas.classList.add('dragging');});
+ canvas.addEventListener('pointerdown',e=>{if(e.button!==0||scene()?.top)return;drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture?.(e.pointerId);canvas.classList.add('dragging');});
  canvas.addEventListener('pointermove',e=>{if(!drag)return;view.yaw+=(e.clientX-drag.x)*.012;view.pitch=Math.max(.25,Math.min(1.1,view.pitch+(e.clientY-drag.y)*.006));drag={x:e.clientX,y:e.clientY};schedule({colors:false,immediate:true});});
  const release=()=>{if(!drag)return;drag=null;canvas.classList.remove('dragging');schedule({colors:false,immediate:true});};
  canvas.addEventListener('pointerup',release);canvas.addEventListener('pointercancel',release);
  canvas.addEventListener('dblclick',()=>open?.());
- canvas.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();open?.();}else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();view.yaw+=e.key==='ArrowLeft'?-.2:.2;schedule({colors:false,immediate:true});}});
+ canvas.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();open?.();}else if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&!scene()?.top){e.preventDefault();view.yaw+=e.key==='ArrowLeft'?-.2:.2;schedule({colors:false,immediate:true});}});
  return{
   schedule,
   setEnabled(on){enabled=!!on;if(enabled)schedule({immediate:true});},
@@ -52,3 +53,30 @@ export function createTerrainPreview(canvas,{scene,open,now=()=>performance.now(
   view
  };
 }
+
+// Where the top-down map sits inside a w×h canvas.
+export function topDownRect(w,h,pad=8){const size=Math.max(1,Math.min(w,h)-pad*2);return{x:(w-size)/2,y:(h-size)/2,size};}
+// Map-space direction the 3D camera looks along (inverse of projectTerrain's
+// rotation for "into the screen"). The camera sits on the opposite side.
+export function viewDirection(yaw){return{x:-Math.sin(yaw),y:-Math.cos(yaw)};}
+// While the workspace is in 3D, the preview becomes a north-up overview of the
+// whole map with a marker for where the 3D camera stands and looks.
+function drawTopDown(c,w,h,s){
+ c.clearRect(0,0,w,h);
+ const r=topDownRect(w,h);
+ c.save();c.imageSmoothingEnabled=true;c.shadowColor='#0006';c.shadowBlur=10;c.fillStyle='#000';c.fillRect(r.x,r.y,r.size,r.size);c.restore();
+ for(let layer of s.layers)if(layer)c.drawImage(layer,r.x,r.y,r.size,r.size);
+ c.strokeStyle='#ffffff30';c.lineWidth=1;c.strokeRect(r.x+.5,r.y+.5,r.size-1,r.size-1);
+ const cx=r.x+r.size/2,cy=r.y+r.size/2;
+ c.font='600 9px system-ui,sans-serif';c.fillStyle='#f4f8e6cc';c.textAlign='center';c.fillText('N',cx,r.y+11);
+ const v=s.viewer;if(!v)return;
+ // Orbit: stand outside the map looking at its centre. Walk: the walker's own spot and heading.
+ const {ex,ey}=viewerPoint(v,r,s.n),angle=Math.atan2(v.dir.y,v.dir.x),spread=v.x==null?.42:.55,len=r.size*(v.x==null?.42:.24);
+ c.save();
+ c.beginPath();c.moveTo(ex,ey);c.arc(ex,ey,len,angle-spread,angle+spread);c.closePath();
+ const g=c.createRadialGradient(ex,ey,0,ex,ey,len);g.addColorStop(0,'#fffbe0e6');g.addColorStop(.7,'#fffbe055');g.addColorStop(1,'#fffbe010');c.fillStyle=g;c.fill();
+ c.beginPath();for(let side of[-spread,spread]){c.moveTo(ex,ey);c.lineTo(ex+Math.cos(angle+side)*len*.85,ey+Math.sin(angle+side)*len*.85);}c.strokeStyle='#fffbe0b0';c.lineWidth=1.2;c.stroke();
+ c.beginPath();c.arc(ex,ey,4.5,0,Math.PI*2);c.fillStyle='#f4f8e6';c.fill();c.lineWidth=1.5;c.strokeStyle='#1d241e';c.stroke();
+ c.restore();
+}
+export function viewerPoint(v,r,n){if(v.x==null){const reach=r.size*.43;return{ex:r.x+r.size/2-v.dir.x*reach,ey:r.y+r.size/2-v.dir.y*reach};}return{ex:r.x+(v.x+.5)/n*r.size,ey:r.y+(v.y+.5)/n*r.size};}
