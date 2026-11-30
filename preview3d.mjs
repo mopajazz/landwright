@@ -1,0 +1,54 @@
+// Small 3D overview of the world for the right panel. It reuses the Canvas 2D
+// terrain renderer at a coarse step so it stays cheap while you edit in 2D. It
+// reads the same surface heights and map rasters as the main view and writes
+// nothing back: it is a picture of the world, never part of it.
+import{renderTerrain}from'./terrain3d.mjs?v=2.15.0';
+
+export const PREVIEW_INTERVAL=140;
+export const previewStep=n=>Math.max(2,Math.round(n/64));
+// terrainScale() is tuned for the main workspace; pick a zoom that makes the
+// whole map fill a small panel canvas instead.
+export function previewZoom(w,h){const base=Math.max(.1,Math.min((w-50)/365,(h-100)/290)),target=Math.min(w/352,h/222);return Math.max(.2,target/base);}
+
+export function createTerrainPreview(canvas,{scene,open,now=()=>performance.now(),later=(fn,ms)=>setTimeout(fn,ms)}){
+ const context=canvas.getContext('2d'),colors=canvas.ownerDocument.createElement('canvas'),colorContext=colors.getContext('2d',{willReadFrequently:true});
+ const view={yaw:-.65,pitch:.74};
+ let enabled=true,pending=false,lastRender=-Infinity,drag=null,pixels=null,colorsDirty=true;
+ function frame(){
+  pending=false;lastRender=now();
+  const s=scene();
+  if(!enabled||!s||!canvas.isConnected)return;
+  const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
+  const d=Math.min(2,canvas.ownerDocument.defaultView?.devicePixelRatio||1),width=Math.round(w*d),height=Math.round(h*d);
+  if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
+  context.setTransform(d,0,0,d,0,0);
+  if(colorsDirty||!pixels){
+   if(colors.width!==s.n)colors.width=colors.height=s.n;
+   colorContext.clearRect(0,0,s.n,s.n);
+   for(let layer of s.layers)if(layer)colorContext.drawImage(layer,0,0,s.n,s.n);
+   pixels=colorContext.getImageData(0,0,s.n,s.n).data;colorsDirty=false;
+  }
+  const camera={yaw:view.yaw,pitch:view.pitch,zoom:previewZoom(w,h),panX:0,panY:0,size:s.n},p=pixels;
+  renderTerrain(context,w,h,s.heights,i=>[p[i*4],p[i*4+1],p[i*4+2]],s.sea,false,camera,previewStep(s.n)*(drag?2:1));
+ }
+ // Coalesce edits: at most one render per interval, always ending on the latest state.
+ function schedule({colors:changed=true,immediate=false}={}){
+  if(changed)colorsDirty=true;
+  if(!enabled||pending)return;
+  pending=true;
+  const wait=immediate?0:Math.max(0,PREVIEW_INTERVAL-(now()-lastRender));
+  later(frame,wait);
+ }
+ canvas.addEventListener('pointerdown',e=>{if(e.button!==0)return;drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture?.(e.pointerId);canvas.classList.add('dragging');});
+ canvas.addEventListener('pointermove',e=>{if(!drag)return;view.yaw+=(e.clientX-drag.x)*.012;view.pitch=Math.max(.25,Math.min(1.1,view.pitch+(e.clientY-drag.y)*.006));drag={x:e.clientX,y:e.clientY};schedule({colors:false,immediate:true});});
+ const release=()=>{if(!drag)return;drag=null;canvas.classList.remove('dragging');schedule({colors:false,immediate:true});};
+ canvas.addEventListener('pointerup',release);canvas.addEventListener('pointercancel',release);
+ canvas.addEventListener('dblclick',()=>open?.());
+ canvas.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();open?.();}else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();view.yaw+=e.key==='ArrowLeft'?-.2:.2;schedule({colors:false,immediate:true});}});
+ return{
+  schedule,
+  setEnabled(on){enabled=!!on;if(enabled)schedule({immediate:true});},
+  get enabled(){return enabled;},
+  view
+ };
+}

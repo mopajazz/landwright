@@ -282,3 +282,40 @@ dialog.library::backdrop{background:var(--bg)}
 .biome-row[hidden]{display:none}
 
 #ink-palette-label[hidden]{display:none}
+
+/* Right panel: collapsible rail and 3D preview */
+:root{--right-track:var(--right-width)}
+main{grid-template-columns:var(--sidebar-track) minmax(0,1fr) var(--right-track)}
+.right-body{flex:1 0 auto}
+.right-head{padding:12px 13px 12px 18px}
+.right-head>span{color:var(--muted)}
+.rail-preview3d{display:none}
+.preview3d-section{padding-top:14px;padding-bottom:16px}
+.preview3d-row{margin:0}
+.preview3d-row .panel-title{margin:0}
+.preview3d-wrap{margin-top:12px}
+.preview3d-wrap[hidden]{display:none}
+#terrain-preview3d{display:block;width:100%;height:158px;border:1px solid var(--line);border-radius:6px;background:radial-gradient(120% 90% at 50% 20%,color-mix(in srgb,var(--surface) 80%,var(--accent) 6%),var(--panel));cursor:grab;touch-action:none}
+#terrain-preview3d.dragging{cursor:grabbing}
+#terrain-preview3d[hidden]{display:none}
+#terrain-preview3d:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.preview3d-note{margin:0;padding:22px 10px;text-align:center;font-size:11px;color:var(--muted);border:1px dashed var(--line);border-radius:6px}
+.preview3d-foot{display:flex;align-items:center;justify-content:space-between;margin-top:8px;font-size:10px;color:var(--muted)}
+.preview3d-foot button{padding:5px 9px;font-size:10px}
+@media(min-width:801px){
+ .right{display:flex;flex-direction:column}
+ .right-collapsed{--right-track:64px}
+ .right-collapsed .right-head{padding:10px 6px;justify-content:center}
+ .right-collapsed .right-head>span{display:none}
+ .right-collapsed #collapse-right svg{transform:rotate(180deg)}
+ .right-collapsed .rail-preview3d{display:flex;justify-content:center;align-items:center;flex-shrink:0;width:43px;height:40px;margin:6px auto 12px;padding:0;border:1px solid var(--border);background:var(--surface);color:var(--muted)}
+ .right-collapsed .rail-preview3d[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
+ .right-collapsed .rail-preview3d .ui-icon{width:22px;height:22px}
+ .right-collapsed .right-body>*:not(.preview3d-section){display:none}
+ .right-collapsed .preview3d-section{position:fixed;right:76px;top:134px;width:252px;padding:10px 12px 12px;background:var(--panel);border:1px solid var(--border);border-radius:8px;box-shadow:0 12px 35px #0005;z-index:30}
+ .right-collapsed .preview3d-row{display:none}
+ .right-collapsed .preview3d-wrap{margin-top:0}
+ .right-collapsed:not(.preview3d-on) .preview3d-section{display:none}
+ .right-collapsed.preview3d-on .compass{top:250px}
+}
+@media(max-width:800px){main{grid-template-columns:var(--sidebar-track) minmax(0,1fr)}#collapse-right,.rail-preview3d{display:none}}

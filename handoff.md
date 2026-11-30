@@ -24,7 +24,7 @@ This document describes **the app as it is now**. It is edited in place whenever
 | Look | Eleven earthen ground materials with terrain-responsive texture; terrain-integrated woodland; close-zoom surface detail; Living World motion and cumulus clouds. |
 | Worlds | Every world is stored in the browser's IndexedDB (§8). The app reopens the last world; **Worlds** (header, Ctrl/Cmd+O) is the only way to create, switch, import, copy, delete or download. |
 | Exports | From each world's menu in Worlds: Map PNG 1024² / 2048² (default) / 4096², Heightmap PNG at N² with bed elevations only, and the editable project JSON ("backup file"). Works for closed worlds too. |
-| Tests | `npm test`: **242 passed, 0 failed** (November 26, 2026). |
+| Tests | `npm test`: **246 passed, 0 failed** (November 30, 2026). |
 | Settlements | **Parked.** Removed in v2.9; the user may want them back in a different form (§12). |
 
 **Preserve:** the header has no Download or Export button; the user removed them in favour of the Worlds library. Beginner guidance must prominently say to start Raise/Lower at **5–10% Strength**, use short strokes, inspect, and increase gradually. Keep eight tools. Never save derived water, canopy or texture geometry into bed heights or project files.
@@ -72,7 +72,7 @@ Decisions in force:
 - Living World effects are optional visual atmosphere, behind one World Settings toggle.
 - Maintain the tutorial and knowledge base with every user-visible change.
 
-Do not restore: Drawing, Details, Forest Scatter, generated tree stamps, the settlement right-panel editor, settlement selection cards, the old preview thumbnail, or preset-driven tool switching. Legacy modules and historical tests are not a reason to restore them.
+Do not restore: Drawing, Details, Forest Scatter, generated tree stamps, the settlement right-panel editor, settlement selection cards, the old *static* preview thumbnail, or preset-driven tool switching. (The live **3D preview** in the right panel, §4, was requested by the user on November 30, 2026; it replaces that thumbnail and is not a restoration of it.) Legacy modules and historical tests are not a reason to restore them.
 
 ## 4. Feature inventory
 
@@ -237,6 +237,8 @@ One World Settings toggle (default on), with *Water motion*, *Clouds & soft shad
 ### 4.9 Layout and appearance
 
 - Toolbox: default 228px, stored 180–360px, effective width `max(128, min(preferred, 360, viewport − reserve))` with reserve 180 (≤800px), 470 (≤1100px), else 510. Collapsed rail: 64px track, 40px buttons, 28px icons. New visitors below 800px start collapsed; saved preferences win.
+- Right panel (Nov 30, 2026): header *World overview* with a collapse button (`#collapse-right`) mirroring the toolbox. Collapsed, the right track is a 64px rail with the expand button and a **3D preview** button (`#rail-preview3d`, cube icon, pressed when on). Expanded, a *3D preview* section sits under the world info with a switch (`#preview3d-toggle`); both controls set the same preference. With the panel collapsed and the preview on, the preview floats as a card left of the rail and the compass moves down below it. At ≤800px the panel is the existing Layers overlay and the collapse/rail controls are hidden.
+- 3D preview (`preview3d.mjs`): a live Canvas 2D render of `surfaceHeights` colored from the ground, ocean and visible forest rasters, step `max(2, round(N/64))`, at most one render per 140ms and always ending on the latest state. Drag (or ←/→ when focused) rotates its own camera, not the workspace camera; double-click or Enter, or *Open 3D ↗*, switches to 3D Terrain. In 3D/Walk it shows *You are in the 3D view* with *Back to 2D*. Off = no rendering work. It writes nothing to the project, history or exports.
 - Toolbox order (v2.13): one 4×2 tool grid with key badges → **dials** (`#brush-controls`: Size with W/S, then the tool's main D/E dial: Strength for Raise/Lower/Smooth, Strength + Target height for Flatten, Carve depth for River, Opacity for Paint/Path; none for Land) → brush icon row with the selected name → tool extras (Flatten edge option, River/Path settings, Paint swatches, Shift erase target). At 1440×900 with the default width, no tool scrolls. Below ~210px tile labels hide; icons and key badges stay. The collapsed rail hides badges.
 - Header: world name, autosave badge ("Saving…", "Saved in browser", "Not saved · open Worlds"), theme toggle naming the destination mode, Shortcuts, **Worlds** (primary; its label stays visible at every width).
 - Nav: undo/redo, 2D/3D/Walk, view choices (filled selected state) and Grid/Contours **toggles** (dot indicator, `aria-pressed`), which are deliberately styled unlike the view choices.
@@ -289,7 +291,8 @@ Semantic color tokens live in `theme.css`, loaded after `style.css`:
 | `gpu-terrain.mjs` | WebGL mesh, buffers, shaders, textures |
 | `walk.mjs` | Walk camera start and movement |
 | `living.mjs` | Living World scene, loop and overlay drawing (including clouds) |
-| `ui.mjs` | Theme and sidebar preferences, resize/collapse/flyout |
+| `ui.mjs` | Theme and sidebar preferences, resize/collapse/flyout, right-panel collapse and 3D preview preference |
+| `preview3d.mjs` | Right-panel live 3D preview: throttled coarse render, drag-to-rotate, open 3D |
 | `icons.mjs` | Tool and settings icons |
 | `landmarks.mjs`, `shapes.mjs`, `eraser.mjs` | Legacy landmark atlas, legacy drawing geometry and hit testing |
 | `contrast.mjs` | Contrast utilities for tests |
@@ -374,7 +377,7 @@ Worlds live in IndexedDB database `landwright` (version 1):
 | --- | --- |
 | `landwright-current` | Id of the world to reopen next visit |
 | `worldpainter-project` | Before v2.14, the single saved project. On the first v2.14 visit it becomes the first library world and the key is removed once IndexedDB has it. Still written as the only save when IndexedDB is unavailable. |
-| `landwright-ui` | `{ theme, sidebarWidth, collapsed }` |
+| `landwright-ui` | `{ theme, sidebarWidth, collapsed, rightCollapsed, preview3d }` (preview defaults on) |
 | `landwright-living` | `{ enabled, clouds, waterMotion, vegetationMotion }` |
 
 Startup: the editor draws (hidden for up to 1.5 s), the library opens, worlds deleted 30+ days ago are purged, then the remembered world (or the most recently edited) loads. If IndexedDB is empty, whatever the editor shows (the old single save, or the default island) is stored as the first world. If every world is in Recently deleted, Worlds opens and cannot be dismissed until one is restored or created.
