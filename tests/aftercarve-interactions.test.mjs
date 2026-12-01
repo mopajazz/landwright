@@ -87,8 +87,8 @@ test('River water keeps carving after release, inside the same undo step', async
   frame(300);
   $('undo').click();
   assert.deepEqual(state().heights,beforePour,'one undo removes the pour and its carving');
-  // Raise eases: the ground is still rising just after release, reaches its
-  // height a moment later, and the whole rise is one undo step. A new stroke
+  // Raise heaves: the ground is still rising just after release, surges past
+  // its height, settles about a second and a half later, and the whole rise is one undo step. A new stroke
   // lands any rise still under way first.
   d.querySelector('[data-tool="raise"]').click();
   $('size').value='16';$('size').dispatchEvent(new w.Event('input'));
@@ -96,8 +96,9 @@ test('River water keeps carving after release, inside the same undo step', async
   const flat=state().heights,peak=40*size+60;
   send('pointerdown',60,40);for(let k=0;k<6;k++)send('pointermove',60,40);send('pointerup',60,40);
   const justAfter=app.liveBed()[peak];
-  frame(30);
+  let highest=justAfter;for(let k=0;k<70;k++){frame();highest=Math.max(highest,app.liveBed()[peak]);}
   const landed=app.liveBed()[peak],final=state().heights[peak];
+  assert.ok(highest>final+.02,`it heaves past its height on the way (${highest.toFixed(2)} vs ${final.toFixed(2)})`);
   assert.ok(final>flat[peak]+.05,'the stroke raised the ground');
   assert.ok(justAfter<final-.05,`just after release it is still rising (${justAfter.toFixed(2)} of ${final.toFixed(2)})`);
   assert.ok(Math.abs(landed-final)<.002,'a moment later it has arrived');
