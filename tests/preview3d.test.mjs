@@ -20,12 +20,11 @@ test('preview renders coalesce, skip while disabled, and never touch the scene',
  listeners.dblclick();assert.equal(opened,1);
  assert.deepEqual(heights,before);
 });
-test('top-down overview places the orbit camera opposite the way it looks, and the walker where they stand',()=>{
+test('top-down overview places the orbit camera opposite the way it looks',()=>{
  const cam={yaw:-.65,pitch:.65,zoom:1,size:256},d=viewDirection(cam.yaw);
  // Moving along the view direction goes into the screen: up on screen and deeper.
  const a=projectTerrain(128,128,62,800,600,cam),b=projectTerrain(128+d.x*20,128+d.y*20,62,800,600,cam);
  assert.ok(b.y<a.y,'view direction points up the screen');assert.ok(Math.abs(b.x-a.x)<1e-6,'and straight ahead');
  const r=topDownRect(220,150);assert.equal(r.size,134);assert.equal(r.x,43);
  const orbit=viewerPoint({dir:d},r,256);assert.ok((orbit.ex-(r.x+r.size/2))*d.x+(orbit.ey-(r.y+r.size/2))*d.y<0,'camera marker sits behind the centre');
- const walker=viewerPoint({x:0,y:255,dir:{x:1,y:0}},r,256);assert.ok(walker.ex<r.x+2&&walker.ey>r.y+r.size-2,'walker marker is at its map cell');
 });

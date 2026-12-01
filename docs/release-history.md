@@ -442,3 +442,15 @@ Verified: 220 tests, including storage tests against an in-process IndexedDB sta
 ## v2.15 — Parchment cartography
 
 Parchment renders the existing editable terrain as a paper map in 2D and 3D. Raise, Lower, and Land redraw elevation ink as the terrain changes. The paper relief sharpens folds visually. All eleven materials use distinct pen textures, and existing biome brushes mix those textures with canopy coverage. The Ink brushes write existing material and Forest channels. Parchment Map PNGs use the same raster as the workspace.
+
+## Right panel, 3D preview, and removal of Walk and Living World — November 30 – December 1, 2026
+
+**Right panel.** The user asked for the right panel to collapse like the toolbox and for a toggle for a 3D preview there. The panel now collapses to a 64px rail. A live Canvas 2D render of the terrain (`preview3d.mjs`) sits under the world info, and while 3D Terrain is open it becomes a top-down map with a marker for the camera. The handoff's "do not restore the old preview thumbnail" note was reworded: this preview was requested and is live, not the old static thumbnail.
+
+**Removed at the user's request (December 1).** "Remove the walk feature completely. Also the entire living world system."
+
+- Walk: `walk.mjs`, the nav button, the walk controls, keyboard and pointer-lock handling, and the WebGL shader's eye-level camera branch (`u_walk`, `u_walkPitch`).
+- Living World: `living.mjs`, the overlay canvas, the World Settings switch and Atmosphere options, the `landwright-living` preference, and woodland `accents` (used only by Canopy breeze). The animated ocean front was a Living World option (*Water motion*), so the ocean now always settles at once when a cut connects a basin. `reactive-water.mjs` still exports `advance()` and its unit tests still cover it, but the app no longer calls it.
+- Tests: deleted `walk.test.mjs`, `living.test.mjs` and `living-interactions.test.mjs`. The basin-cut interaction test now checks that the basin fills in the same frame and drains on undo. An interface test checks that no Walk or Living World controls remain. Suite: 234 passed, 0 failed.
+- Docs: the tutorial lost its Walk paragraph and the "Let the landscape breathe" section (later sections renumbered). `docs/kb/living-world.md` was deleted and unlinked. References were removed from the README, the forests, projects and routes KB pages, and the handoff. The older plans and specs under `docs/` still mention both features as history.
+- Stale browser data: an existing `landwright-living` key in localStorage is now ignored.

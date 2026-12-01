@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {JSDOM} from 'jsdom';
 
-test('a held Lower stroke sends ocean coverage into the basin only through the cut', async () => {
+test('a Lower stroke that cuts through the sill floods the basin at once, and undo drains it', async () => {
   const size=128;
   const heights=Array.from({length:size*size},(_,i)=>{
     const x=i%size,y=Math.floor(i/size);
@@ -49,7 +49,6 @@ test('a held Lower stroke sends ocean coverage into the basin only through the c
   localStorage.setItem('worldpainter-project',JSON.stringify({
     version:2,size,name:'Channel cut',heights,paint:heights.map(()=>0),sea:62,water:true
   }));
-  localStorage.setItem('landwright-living',JSON.stringify({enabled:true,clouds:false,waterMotion:true}));
   await import('../app.mjs');
 
   const alpha=(x,y)=>visibleWater?.[(y*size+x)*4+3]??0;
@@ -69,34 +68,18 @@ test('a held Lower stroke sends ocean coverage into the basin only through the c
   stroke('pointerdown');
   for(let i=0;i<120&&alpha(32,62)!==255;i++)frame();
   assert.equal(alpha(32,62),255);
-  assert.equal(alpha(75,62),0);
-
-  hidden=true;
-  d.dispatchEvent(new w.Event('visibilitychange'));
-  time+=5000;
+  assert.equal(alpha(75,62),255,'the basin fills in the same frame the cut opens');
+  stroke('pointerup');
   frame();
-  assert.equal(alpha(75,62),0);
-  assert.equal(pending.size,0);
-  hidden=false;
-  d.dispatchEvent(new w.Event('visibilitychange'));
-  frame();
-  assert.equal(alpha(75,62),0);
+  assert.equal(pending.size,0,'settled water requests no further frames');
 
   $('undo').click();
   frame();
   assert.equal(alpha(32,62),0);
+  assert.equal(alpha(75,62),0);
   $('redo').click();
   frame();
   assert.equal(alpha(75,62),255);
-
-  $('undo').click();
-  frame();
-  stroke('pointerdown');
-  motion.matches=true;
-  motion.dispatchEvent(new w.Event('change'));
-  frame();
-  assert.equal(alpha(75,62),255);
-  stroke('pointerup');
   $('water').click();
   frame();
   assert.equal(visibleWater,null);

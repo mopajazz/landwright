@@ -24,13 +24,12 @@ let spatial=null;const texturePatterns=new Map();
 function spatialPattern(n){if(spatial?.n===n)return spatial;let patch=new Float32Array(n*n),height=new Float32Array(n*n);for(let y=0;y<n;y++)for(let x=0;x<n;x++){let i=y*n+x;patch[i]=clamp((patchNoise(x,y)-.22)*1.5+.12*valueNoise(x/2,y/2));height[i]=.4+1.7*crown(x,y);}return spatial={n,patch,height};}
 function foliagePattern(n,width){let key=n+':'+width;if(texturePatterns.has(key))return texturePatterns.get(key);let tone=new Float32Array(width*width),tint=new Float32Array(tone.length),h=new Float32Array(tone.length),scale=n/width;for(let y=0;y<width;y++)for(let x=0;x<width;x++)h[y*width+x]=crown((x+.5)*scale,(y+.5)*scale);for(let y=0;y<width;y++)for(let x=0;x<width;x++){let i=y*width+x,dx=h[y*width+Math.min(width-1,x+1)]-h[y*width+Math.max(0,x-1)],dy=h[Math.min(width-1,y+1)*width+x]-h[Math.max(0,y-1)*width+x];tone[i]=clamp(.79+h[i]*.21+(dx+dy)/scale*.19+(hash(x,y)-.5)*.08,.57,1.22);tint[i]=valueNoise(x*scale/7,y*scale/7);}let pattern={n,width,tone,tint};if(texturePatterns.size>=2)texturePatterns.delete(texturePatterns.keys().next().value);texturePatterns.set(key,pattern);return pattern;}
 export function buildWoodland({n,heights,forest,sea,riverWater,paths,shade=true}){
- const pattern=spatialPattern(n),coverage=new Float32Array(n*n),height=new Float32Array(n*n),allowed=new Uint8Array(n*n),light=new Float32Array(n*n).fill(1),accents=[];let minX=n,minY=n,maxX=-1,maxY=-1;
+ const pattern=spatialPattern(n),coverage=new Float32Array(n*n),height=new Float32Array(n*n),allowed=new Uint8Array(n*n),light=new Float32Array(n*n).fill(1);let minX=n,minY=n,maxX=-1,maxY=-1;
  for(let y=2;y<n-2;y++)for(let x=2;x<n-2;x++){let i=y*n+x,h=heights[i],dx=heights[i+1]-heights[i-1],dy=heights[i+n]-heights[i-n];if(h<sea+2||riverWater?.[i]>h+.01||paths?.[i]||Math.max(Math.abs(h-heights[i-1]),Math.abs(h-heights[i+1]),Math.abs(h-heights[i-n]),Math.abs(h-heights[i+n]))>6)continue;
   allowed[i]=1;light[i]=shade?clamp(1+(dx+dy)*.04,.58,1.25):1;if(!forest[i])continue;
   let edge=clamp((Math.min(x,y,n-1-x,n-1-y)-1)/3),c=smooth(pattern.patch[i]-.14,pattern.patch[i]+.14,forest[i])*Math.min(1,forest[i]*2)*edge;coverage[i]=c;height[i]=c*pattern.height[i];if(c>0){minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);}
-  if(c>.55&&x%4===0&&y%4===0)accents.push({x,y,size:1.2,coverage:c,phase:hash(x+93,y+11)*Math.PI*2});
  }
- let stride=Math.max(1,Math.ceil(accents.length/256));return{n,coverage,height,allowed,light,bounds:{minX,minY,maxX,maxY},accents:accents.filter((_,i)=>i%stride===0)};
+ return{n,coverage,height,allowed,light,bounds:{minX,minY,maxX,maxY}};
 }
 function sample(a,n,x,y){x=clamp(x,0,n-1);y=clamp(y,0,n-1);let ix=Math.floor(x),iy=Math.floor(y),u=x-ix,v=y-iy,j=iy*n+ix,k=Math.min(n-1,iy+1)*n+ix,r=ix<n-1?1:0;return(a[j]*(1-u)+a[j+r]*u)*(1-v)+(a[k]*(1-u)+a[k+r]*u)*v;}
 export function renderWoodland(woodland,width=woodland.n*4,cache){

@@ -103,8 +103,8 @@ export function addSpring(springs,cell,rate,n){if(rate<=0)return springs;const x
 
 // The creek a stroke leaves behind: its trail becomes a river route record
 // (the same kind older maps use) whose water sits CREEK_FILL above the carved
-// bed and never rises downstream. Static water shows the course and, with
-// Living World, its direction; it cannot spread, so one pass never floods.
+// bed and never rises downstream. Static water shows the course; it cannot
+// spread, so one pass never floods.
 // Extra flow comes from the droplet.
 export const CREEK_FILL=.35,TRIM_LIMIT=6;
 function trimDisc(h,n,x,y,r,bed){for(let yy=Math.max(0,Math.floor(y-r));yy<=Math.min(n-1,Math.ceil(y+r));yy++)for(let xx=Math.max(0,Math.floor(x-r));xx<=Math.min(n-1,Math.ceil(x+r));xx++){const d=Math.hypot(xx-x,yy-y)/r;if(d>1)continue;const i=yy*n+xx,goal=bed+(h[i]-bed)*d*d;if(h[i]>goal)h[i]=goal;}}

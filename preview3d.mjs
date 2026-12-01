@@ -70,8 +70,8 @@ function drawTopDown(c,w,h,s){
  const cx=r.x+r.size/2,cy=r.y+r.size/2;
  c.font='600 9px system-ui,sans-serif';c.fillStyle='#f4f8e6cc';c.textAlign='center';c.fillText('N',cx,r.y+11);
  const v=s.viewer;if(!v)return;
- // Orbit: stand outside the map looking at its centre. Walk: the walker's own spot and heading.
- const {ex,ey}=viewerPoint(v,r,s.n),angle=Math.atan2(v.dir.y,v.dir.x),spread=v.x==null?.42:.55,len=r.size*(v.x==null?.42:.24);
+ // The orbit camera stands outside the map, looking at its centre.
+ const {ex,ey}=viewerPoint(v,r),angle=Math.atan2(v.dir.y,v.dir.x),spread=.42,len=r.size*.42;
  c.save();
  c.beginPath();c.moveTo(ex,ey);c.arc(ex,ey,len,angle-spread,angle+spread);c.closePath();
  const g=c.createRadialGradient(ex,ey,0,ex,ey,len);g.addColorStop(0,'#fffbe0e6');g.addColorStop(.7,'#fffbe055');g.addColorStop(1,'#fffbe010');c.fillStyle=g;c.fill();
@@ -79,4 +79,4 @@ function drawTopDown(c,w,h,s){
  c.beginPath();c.arc(ex,ey,4.5,0,Math.PI*2);c.fillStyle='#f4f8e6';c.fill();c.lineWidth=1.5;c.strokeStyle='#1d241e';c.stroke();
  c.restore();
 }
-export function viewerPoint(v,r,n){if(v.x==null){const reach=r.size*.43;return{ex:r.x+r.size/2-v.dir.x*reach,ey:r.y+r.size/2-v.dir.y*reach};}return{ex:r.x+(v.x+.5)/n*r.size,ey:r.y+(v.y+.5)/n*r.size};}
+export function viewerPoint(v,r){const reach=r.size*.43;return{ex:r.x+r.size/2-v.dir.x*reach,ey:r.y+r.size/2-v.dir.y*reach};}

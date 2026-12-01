@@ -14,7 +14,7 @@ All three are in each world's **⋯** menu in Worlds, for open and closed worlds
 - Heightmap:N² grayscale PNG of actual terrain, including the carved river bed, without water surfaces, trees, or buildings.
 - Project JSON: editable authoritative data, not an image.
 
-Map export is not the orbit-camera screenshot. Neither PNG includes editor UI, route previews, or Living World atmosphere. Downloaded projects also do not store camera/tool/slider choices or Living World preferences.
+Map export is not the orbit-camera screenshot. Neither PNG includes editor UI or route previews. Downloaded projects also do not store camera/tool/slider choices.
 
 ## Common questions
 
@@ -32,11 +32,9 @@ Map export is not the orbit-camera screenshot. Neither PNG includes editor UI, r
 
 **The map edge appears bent in 3D.** This is projected elevation, not an automatic resize. Flatten preserves the perimeter by default; other tools can intentionally alter edges.
 
-**Animation is paused.** Read the Living World status; editing, a route preview, reduced motion, hidden tabs, and diagnostic views pause effects intentionally.
-
 **My forest is missing.** Check Forests visibility, density and suitable terrain. Water, cliffs and saved path corridors suppress trees while retaining density. [Forest guidance](forests.md) explains clearing, old paint, and dormant density.
 
-**3D is slow.** Try a smaller map, disable Living World/clouds, and compare GPU versus Canvas in the renderer indicator. Canvas fallback has lower detail while orbiting. There is no guaranteed frame rate.
+**3D is slow.** Try a smaller map, turn off the 3D preview in the right panel, and compare GPU versus Canvas in the renderer indicator. Canvas fallback has lower detail while orbiting. There is no guaranteed frame rate.
 
 **Where are the asset library and story tools?** Holler Maps source assets have not been imported. The cloud editor cannot read the user's Windows folder or general ChatGPT Library automatically. Storytelling is deferred until terrain tools are ready.
 
