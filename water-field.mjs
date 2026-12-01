@@ -56,7 +56,11 @@ export function createWaterField(n, {sea = 62} = {}) {
   const speed = new Float32Array(count);
   // water passing through each cell last step (in + out) / 2: discharge
   const flow = new Float32Array(count);
-  const offset = STEPS.map(([dx, dy]) => dy * n + dx);
+  // Material suspended in the water (same units as bed height), carried with
+  // the flow: each cell sends the same share of its sediment as of its water.
+  const sediment = new Float32Array(count), conc = new Float32Array(count);
+  let carrying = false;
+  const offset = STEPS.map(([dx, dy]) => dy * n + dx), DX = STEPS.map(([dx]) => dx), DY = STEPS.map(([, dy]) => dy);
   const conductance = STEPS.map((_, k) => k < 4 ? STRAIGHT : DIAGONAL);
   const edge = new Uint8Array(count);
   for (let i = 0; i < count; i++) {
@@ -94,6 +98,7 @@ export function createWaterField(n, {sea = 62} = {}) {
       const base = i * 8, d = depth[i];
       if (d <= 1e-5) {
         for (let k = 0; k < 8; k++) flux[base + k] = 0;
+        conc[i] = 0;
         continue;
       }
       const surface = bed[i] + d;
@@ -109,18 +114,29 @@ export function createWaterField(n, {sea = 62} = {}) {
         const scale = d / total;
         for (let k = 0; k < 8; k++) flux[base + k] *= scale;
       }
+      if (carrying) conc[i] = sediment[i] / d;
     }
     // 2. Move the water: each cell loses its outflow and gains its neighbors'
     //    flow toward it. Flow into edge cells leaves the map; edge cells below
     //    sea level feed their neighbors from the sea.
+    //    A one-cell ring around the region takes in what flows out to it, so
+    //    water leaving the region is never lost; ring cells send nothing.
     let change = 0, mx0 = n, my0 = n, mx1 = -1, my1 = -1;
-    for (let y = by0; y <= by1; y++) for (let x = bx0, i = y * n + bx0; x <= bx1; x++, i++) {
-      const base = i * 8, d = depth[i];
-      let out = 0, inflow = 0;
+    const ry0 = Math.max(1, by0 - 1), ry1 = Math.min(n - 2, by1 + 1), rx0 = Math.max(1, bx0 - 1), rx1 = Math.min(n - 2, bx1 + 1);
+    for (let y = ry0; y <= ry1; y++) for (let x = rx0, i = y * n + rx0; x <= rx1; x++, i++) {
+      const base = i * 8, d = depth[i], inside = x >= bx0 && x <= bx1 && y >= by0 && y <= by1;
+      if (!inside) for (let k = 0; k < 8; k++) flux[base + k] = 0;
+      let out = 0, inflow = 0, carried = 0;
       for (let k = 0; k < 8; k++) {
         out += flux[base + k];
         const j = i + offset[k];
-        if (!edge[j]) inflow += flux[j * 8 + OPPOSITE[k]];
+        if (!edge[j]) {
+          // only neighbors stepped this time: one outside the region had its
+          // outflow neither updated nor taken from it
+          const jx = x + DX[k], jy = y + DY[k];
+          if (jx < bx0 || jx > bx1 || jy < by0 || jy > by1) continue;
+          const f = flux[j * 8 + OPPOSITE[k]]; inflow += f; if (carrying) carried += f * conc[j];
+        }
         else if (seaOn && bed[j] < level) {
           const head = level - bed[i] - d;
           if (head > 0) inflow += Math.min(conductance[k] * head, level - bed[j]);
@@ -131,6 +147,7 @@ export function createWaterField(n, {sea = 62} = {}) {
       flow[i] = (out + inflow) * .5;
       speed[i] = flow[i] / Math.max(.25, next);
       depth[i] = next;
+      if (carrying) sediment[i] = Math.max(0, sediment[i] - out * conc[i] + carried);
       if (moved > change) change = moved;
       if (moved > MOVING || out > MOVING) {
         if (x < mx0) mx0 = x; if (x > mx1) mx1 = x;
@@ -162,7 +179,7 @@ export function createWaterField(n, {sea = 62} = {}) {
     wakeBox(x - PAD, y - PAD, x + PAD, y + PAD);
   }
 
-  function clear() { depth.fill(0); flux.fill(0); speed.fill(0); flow.fill(0); wakeAll(); }
+  function clear() { depth.fill(0); flux.fill(0); speed.fill(0); flow.fill(0); sediment.fill(0); carrying = false; wakeAll(); }
 
   // Keep only the sea (everything connected to the edge below sea level).
   function clearInland(bed) {
@@ -184,7 +201,13 @@ export function createWaterField(n, {sea = 62} = {}) {
   function volume() { let v = 0; for (let i = 0; i < count; i++) if (!edge[i]) v += depth[i]; return v; }
 
   return {
-    n, depth, speed, flow, step, fillSea, relevel, add, clear, clearInland, volume,
+    n, depth, speed, flow, sediment, step,
+    // Mark that sediment is in suspension (the step then carries it), or that
+    // all of it has settled.
+    set carrying(value) { carrying = !!value; },
+    get carrying() { return carrying; },
+    // The region being stepped (inclusive cell bounds), for erosion to work in.
+    region() { return {x0, y0, x1, y1}; }, fillSea, relevel, add, clear, clearInland, volume,
     // Wake the whole field, or only a region (cells x0..x1, y0..y1) where the
     // bed changed; a margin around it is added.
     wake(ax, ay, bx, by) { if (ax === undefined) wakeAll(); else wakeBox(Math.floor(ax) - PAD, Math.floor(ay) - PAD, Math.ceil(bx) + PAD, Math.ceil(by) + PAD); },
@@ -199,13 +222,13 @@ export function createWaterField(n, {sea = 62} = {}) {
 }
 
 // Water layer for drawing: color by depth, foam where it runs fast, alpha
-// rising on a square-root curve to full at 0.2 blocks deep. `surface` (optional)
+// rising on a square-root curve to full at 0.1 blocks deep. `surface` (optional)
 // receives the visible water surface for 3D, never below `base` (the ground or
 // authored creek surface). With `inland: false` only water on ground below
 // sea level shows (the River and lake water layer is hidden). Returns true when
 // any water is visible.
 export function writeWater(bed, field, base, rgba, surface, {inland = true, sea = -Infinity} = {}) {
-  const {depth, speed} = field;
+  const {depth, speed, sediment} = field;
   let any = false;
   for (let i = 0; i < bed.length; i++) {
     const d = depth[i], o = i * 4;
@@ -216,10 +239,12 @@ export function writeWater(bed, field, base, rgba, surface, {inland = true, sea 
     if (!visible) { rgba[o + 3] = 0; continue; }
     any = true;
     const tint = Math.min(1, d / 65), foam = Math.min(1, Math.max(0, speed[i] - .35) * 1.4) * Math.min(1, d * 2);
-    rgba[o] = 46 - tint * 17 + foam * 150;
-    rgba[o + 1] = 83 - tint * 31 + foam * 140;
-    rgba[o + 2] = 88 - tint * 28 + foam * 125;
-    rgba[o + 3] = Math.min(1, Math.sqrt((d - WET) / .2)) * 255;
+    // water carrying sediment turns the colour of the ground it carved
+    const mud = sediment ? Math.min(.75, sediment[i] / d * 6) : 0;
+    rgba[o] = (46 - tint * 17) * (1 - mud) + 122 * mud + foam * 150;
+    rgba[o + 1] = (83 - tint * 31) * (1 - mud) + 98 * mud + foam * 140;
+    rgba[o + 2] = (88 - tint * 28) * (1 - mud) + 66 * mud + foam * 125;
+    rgba[o + 3] = Math.min(1, Math.sqrt((d - WET) / .1)) * 255;
   }
   return any;
 }

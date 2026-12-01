@@ -162,3 +162,25 @@ test('hiding inland water keeps the sea but hides lakes and rivers on higher gro
   assert.equal(rgba[7 * 4 + 3], 255, 'the sea still shows');
   assert.equal(rgba[8 * 4 + 3], 0, 'water above sea level is hidden');
 });
+
+test('sediment rides with the water, is conserved, and tints it', () => {
+  const n = 40, bed = new Float32Array(n * n).fill(100);
+  for (let y = 4; y < 36; y++) for (let x = 4; x < 36; x++) bed[y * n + x] = 50 - x * .05;
+  const field = createWaterField(n, {sea: 0});
+  field.seaOn = false;
+  for (let y = 4; y < 36; y++) field.add(y * n + 6, 4);
+  for (let y = 4; y < 36; y++) field.sediment[y * n + 6] = .4;
+  field.carrying = true;
+  const total = () => field.sediment.reduce((a, b) => a + b, 0);
+  const before = total();
+  for (let k = 0; k < 400; k++) field.step(bed);
+  assert.ok(Math.abs(total() - before) < 1e-3, `sediment conserved (${total()} vs ${before})`);
+  let moved = 0;
+  for (let y = 4; y < 36; y++) for (let x = 20; x < 36; x++) moved += field.sediment[y * n + x];
+  assert.ok(moved > .5, 'and carried downstream with the water');
+  const rgba = new Uint8ClampedArray(n * n * 4), muddy = new Uint8ClampedArray(n * n * 4), i = 20 * n + 30;
+  writeWater(bed, field, bed.slice(), muddy, null);
+  field.sediment.fill(0);
+  writeWater(bed, field, bed.slice(), rgba, null);
+  assert.ok(muddy[i * 4] > rgba[i * 4] + 10, 'water carrying sediment is browner');
+});

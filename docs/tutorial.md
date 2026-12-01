@@ -50,7 +50,8 @@ There are no points to place and nothing to finish: each drag is one stroke and 
 
 1. Choose **River (V)**. Its only setting is *Carve depth* (default 1.5 blocks; D/E to change). The brush size (W/S) sets the width.
 2. Drag from high ground toward the sea, down a valley if you can. The river goes where you draw it, so bend your stroke for bends. The ground under the brush is lowered, the channel is kept running downhill along your stroke, and a little water runs down it as you draw, deepening the bed and carrying sediment to where the flow slows.
-3. Release. The stroke leaves a **creek**: a thin film of water in the channel that shows its course. For a few seconds the water keeps running and carving, so the channel deepens and settles on its own. It is all one undo. One pass never floods the land around it.
+3. Release. The stroke leaves a **creek** that keeps flowing from where you started, down your channel. For a few seconds the water keeps carving: the channel deepens, muddy water drops sediment where it slows, and steep banks slump. It is all one undo. If the creek ends in a hollow, it slowly fills it into a lake.
+   Too much or too little? **World Settings → Erosion** goes from Off to Wild.
 4. Want more water? Use the **droplet** and hold it at the head of the creek. Go over a river again to cut deeper. Hold **Shift** while dragging to dry a stretch and try again.
 
 If you draw over a ridge, the channel cuts through small rises; beyond that the stretch stays dry, because water does not run uphill. Erosion only happens while you are drawing.
