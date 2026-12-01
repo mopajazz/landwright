@@ -312,7 +312,7 @@ main{grid-template-columns:var(--sidebar-track) minmax(0,1fr) var(--right-track)
  .right-collapsed .rail-preview3d[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
  .right-collapsed .rail-preview3d .ui-icon{width:22px;height:22px}
  .right-collapsed .right-body>*:not(.preview3d-section){display:none}
- .right-collapsed .preview3d-section{position:fixed;right:76px;top:134px;width:252px;padding:10px 12px 12px;background:var(--panel);border:1px solid var(--border);border-radius:8px;box-shadow:0 12px 35px #0005;z-index:30}
+ .right-collapsed .preview3d-section{position:fixed;right:76px;top:calc(var(--chrome-h,52px) + 11px);width:252px;padding:10px 12px 12px;background:var(--panel);border:1px solid var(--border);border-radius:8px;box-shadow:0 12px 35px #0005;z-index:30}
  .right-collapsed .preview3d-row{display:none}
  .right-collapsed .preview3d-wrap{margin-top:0}
  .right-collapsed:not(.preview3d-on) .preview3d-section{display:none}
