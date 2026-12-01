@@ -1,7 +1,12 @@
 // Visual ocean coverage. The model owns its buffers and only reads bed elevations.
-export function createReactiveWater(size, {cellsPerSecond = 24} = {}) {
+// Water reaches any cell whose bed is below sea level plus `spillMargin`, through
+// edges and, with `diagonal`, through corners, so a channel the user carved to
+// just above sea level, or drew at 45°, still lets the sea in.
+export const SPILL_MARGIN = .25;
+export function createReactiveWater(size, {cellsPerSecond = 24, spillMargin = SPILL_MARGIN, diagonal = true} = {}) {
   if (!Number.isInteger(size) || size < 2) throw new RangeError('Invalid grid size');
   if (!Number.isFinite(cellsPerSecond) || cellsPerSecond <= 0) throw new RangeError('Invalid flow speed');
+  if (!Number.isFinite(spillMargin) || spillMargin < 0) throw new RangeError('Invalid spill margin');
   const count = size * size;
   const low = new Uint8Array(count);
   const connected = new Uint8Array(count);
@@ -30,10 +35,19 @@ export function createReactiveWater(size, {cellsPerSecond = 24} = {}) {
   function spread(visit) {
     for (let head = 0; head < tail; head++) {
       const i = queue[head], x = i % size;
-      if (x) visit(i - 1, i);
-      if (x + 1 < size) visit(i + 1, i);
-      if (i >= size) visit(i - size, i);
-      if (i + size < count) visit(i + size, i);
+      if (x) visit(i - 1, i, 1);
+      if (x + 1 < size) visit(i + 1, i, 1);
+      if (i >= size) visit(i - size, i, 1);
+      if (i + size < count) visit(i + size, i, 1);
+      if (!diagonal) continue;
+      if (i >= size) {
+        if (x) visit(i - size - 1, i, Math.SQRT2);
+        if (x + 1 < size) visit(i - size + 1, i, Math.SQRT2);
+      }
+      if (i + size < count) {
+        if (x) visit(i + size - 1, i, Math.SQRT2);
+        if (x + 1 < size) visit(i + size + 1, i, Math.SQRT2);
+      }
     }
   }
 
@@ -47,7 +61,7 @@ export function createReactiveWater(size, {cellsPerSecond = 24} = {}) {
 
     let recalculate = false;
     for (let i = 0; i < count; i++) {
-      const submerged = heights[i] < sea ? 1 : 0;
+      const submerged = heights[i] < sea + spillMargin ? 1 : 0;
       if (low[i] !== submerged) {
         low[i] = submerged;
         recalculate = true;
@@ -87,13 +101,13 @@ export function createReactiveWater(size, {cellsPerSecond = 24} = {}) {
         queue[tail++] = i;
       }
     });
-    spread((i, from) => {
+    spread((i, from, distance) => {
       if (nextConnected[i] && travelTime[i] < 0) {
         // Long gravity-wave speed scales with the square root of depth.
         // The shallower side of a grid edge limits propagation across it.
-        const depth = sea - Math.max(heights[from], heights[i]);
+        const depth = Math.max(0, sea - Math.max(heights[from], heights[i]));
         const relativeSpeed = Math.min(2, Math.max(.15, Math.sqrt(depth / 22)));
-        const edgeTime = progress[from] >= .98 ? 0 : 1 / (cellsPerSecond * relativeSpeed);
+        const edgeTime = progress[from] >= .98 ? 0 : distance / (cellsPerSecond * relativeSpeed);
         travelTime[i] = travelTime[from] + edgeTime;
         candidatePredecessor[i] = from;
         queue[tail++] = i;

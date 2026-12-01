@@ -181,3 +181,24 @@ test('Land keeps a shallow sea cut above zero and exposes water from a connected
   for(let i=0;i<60;i++)model.advance(1/30);
   assert.equal(model.coverage[8*n+8],1);
 });
+
+test('the sea crosses a cut that stops just above sea level, and one drawn at 45°', () => {
+  const n = 64, sea = 62;
+  const world = channel => {
+    const h = new Float32Array(n * n).fill(80);
+    for (let y = 0; y < n; y++) for (let x = 0; x < 4; x++) h[y * n + x] = 40;
+    for (let y = 20; y < 44; y++) for (let x = 30; x < 54; x++) h[y * n + x] = 40;
+    channel(h);
+    return h;
+  };
+  const wet = (h, options) => !!createReactiveWater(n, options).initialize(h, sea)[32 * n + 40];
+  const shallow = world(h => { for (let x = 4; x < 30; x++) h[32 * n + x] = sea + .05; });
+  const diagonal = world(h => { for (let k = 0; k < 26; k++) h[(6 + k) * n + 4 + k] = 50; h[31 * n + 29] = 50; });
+  const high = world(h => { for (let x = 4; x < 30; x++) h[32 * n + x] = sea + .6; });
+  assert.equal(wet(shallow), true, 'a floor inside the spill margin lets the sea in');
+  assert.equal(wet(diagonal), true, 'corner-touching cells connect');
+  assert.equal(wet(high), false, 'a real sill above the margin still holds the sea back');
+  assert.equal(wet(shallow, {spillMargin: 0}), false);
+  assert.equal(wet(diagonal, {diagonal: false}), false);
+});
+

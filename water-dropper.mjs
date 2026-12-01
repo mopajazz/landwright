@@ -39,11 +39,15 @@ export function createBasinFill(size) {
 
 // Depth is volume per grid cell. Every interior transfer has a matching debit
 // and credit, with all transfers evaluated against the same starting surface.
+// Water also runs through corners, so a channel drawn at 45° carries it. The
+// rates keep the explicit step stable: 4 × STRAIGHT + 4 × DIAGONAL = 0.5.
+export const STRAIGHT_RATE = .085, DIAGONAL_RATE = .04;
 export function createPouredWater(size) {
   const depth = new Float64Array(size * size);
   const delta = new Float64Array(depth.length);
-  const neighbors = new Int32Array(4);
-  const rates = new Float64Array(4);
+  const neighbors = new Int32Array(8);
+  const rates = new Float64Array(8);
+  const weight = [STRAIGHT_RATE, STRAIGHT_RATE, STRAIGHT_RATE, STRAIGHT_RATE, DIAGONAL_RATE, DIAGONAL_RATE, DIAGONAL_RATE, DIAGONAL_RATE];
   const tolerance = .001;
 
   function step(bed) {
@@ -59,17 +63,18 @@ export function createPouredWater(size) {
         continue;
       }
       neighbors[0]=i-1;neighbors[1]=i+1;neighbors[2]=i-size;neighbors[3]=i+size;
+      neighbors[4]=i-size-1;neighbors[5]=i-size+1;neighbors[6]=i+size-1;neighbors[7]=i+size+1;
       const surface = bed[i] + available;
       let total = 0;
-      for (let j = 0; j < 4; j++) {
+      for (let j = 0; j < 8; j++) {
         const target = neighbors[j];
         const head = surface - bed[target] - depth[target];
-        rates[j] = head > tolerance ? head*.12 : 0;
+        rates[j] = head > tolerance ? head*weight[j] : 0;
         total += rates[j];
       }
       if (total <= tolerance) continue;
       const scale = Math.min(1, available/total);
-      for (let j = 0; j < 4; j++) delta[neighbors[j]] += rates[j]*scale;
+      for (let j = 0; j < 8; j++) delta[neighbors[j]] += rates[j]*scale;
       delta[i] -= total*scale;
       moving = true;
     }

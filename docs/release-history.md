@@ -454,3 +454,14 @@ Parchment renders the existing editable terrain as a paper map in 2D and 3D. Rai
 - Tests: deleted `walk.test.mjs`, `living.test.mjs` and `living-interactions.test.mjs`. The basin-cut interaction test now checks that the basin fills in the same frame and drains on undo. An interface test checks that no Walk or Living World controls remain. Suite: 234 passed, 0 failed.
 - Docs: the tutorial lost its Walk paragraph and the "Let the landscape breathe" section (later sections renumbered). `docs/kb/living-world.md` was deleted and unlinked. References were removed from the README, the forests, projects and routes KB pages, and the handoff. The older plans and specs under `docs/` still mention both features as history.
 - Stale browser data: an existing `landwright-living` key in localStorage is now ignored.
+
+## Reactive water, Stage 1 — December 1, 2026
+
+The user asked for world edits to feel "reactive and alive, almost to an extreme", and would rather turn carving down than have a gap water won't cross. Research and the staged plan are in [docs/research/2026-12-01-reactive-water-and-carving.md](research/2026-12-01-reactive-water-and-carving.md). This entry covers what shipped first.
+
+- **Sea front restored** (with no Living World switch now): it spreads in Terrain view and settles at once under reduced motion.
+- **Spill margin and corner connections.** The sea reaches cells below sea + 0.25, through edges or corners. Measured on a 64² fixture before the change: a channel 0.05 above sea level, and a 45° one-cell channel 12 below sea level, both held the sea back. Both now flood, and a sill 0.6 above sea level still holds.
+- **Finished cuts.** Cells a stroke lowered into that band are finished 0.15 below sea level on release.
+- **Poured water** flows to 8 neighbors and steps every 30 ms instead of 3 steps every 90 ms. One step costs about 2.0 ms at 256² and 9 ms at 512² (Node, 20% wet), up from 1.3 and 5.4 with 4 neighbors, so each tick is capped at 7 ms of work.
+- **Water keeps carving after release** (the user's choice from decision 3) for up to 4 s, within the same undo step. The creek appears at release and is refitted to the final bed. The first version delayed the creek until carving ended, which read as the water vanishing and a lake popping in, so that was changed.
+- **Cost.** In headless Chromium with SwiftShader, a 40-point River stroke followed by 4.5 s of watching produced 3.8–5.1 s of long tasks, against 3.2–3.3 s before this change. Most of the difference is the added 4 s of carving. Redraws are throttled to 90 ms while drawing and 200 ms after release; the ground-texture rebuild is the expensive step. Not measured on a real GPU machine.

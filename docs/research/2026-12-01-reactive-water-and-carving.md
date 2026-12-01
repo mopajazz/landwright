@@ -1,6 +1,6 @@
 # Reactive water and carving: research and proposal
 
-**Date:** December 1, 2026 · **Status:** proposal for discussion; nothing here is implemented yet except the restored sea front.
+**Date:** December 1, 2026 · **Status:** Stage 1 implemented on December 1, 2026 (spill margin, corner connections, finished cuts, faster 8-neighbor poured water) together with post-release carving, which the user chose from decision 3. Stages 2–4 are still proposals.
 
 The user's direction: every change to the world should feel reactive and alive, "almost to an extreme". Water should flow through any gap you make, canyons should carve, and mountains should rise. They would rather turn carving intensity down than have a small gap that water refuses to cross.
 
