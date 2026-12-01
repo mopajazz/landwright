@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {JSDOM} from 'jsdom';
 
-test('a Lower stroke that cuts through the sill floods the basin at once, and undo drains it', async () => {
+test('a held Lower stroke sends the sea spreading into the basin only through the cut', async () => {
   const size=128;
   const heights=Array.from({length:size*size},(_,i)=>{
     const x=i%size,y=Math.floor(i/size);
@@ -68,18 +68,34 @@ test('a Lower stroke that cuts through the sill floods the basin at once, and un
   stroke('pointerdown');
   for(let i=0;i<120&&alpha(32,62)!==255;i++)frame();
   assert.equal(alpha(32,62),255);
-  assert.equal(alpha(75,62),255,'the basin fills in the same frame the cut opens');
-  stroke('pointerup');
+  assert.equal(alpha(75,62),0);
+
+  hidden=true;
+  d.dispatchEvent(new w.Event('visibilitychange'));
+  time+=5000;
   frame();
-  assert.equal(pending.size,0,'settled water requests no further frames');
+  assert.equal(alpha(75,62),0);
+  assert.equal(pending.size,0);
+  hidden=false;
+  d.dispatchEvent(new w.Event('visibilitychange'));
+  frame();
+  assert.equal(alpha(75,62),0);
 
   $('undo').click();
   frame();
   assert.equal(alpha(32,62),0);
-  assert.equal(alpha(75,62),0);
   $('redo').click();
   frame();
   assert.equal(alpha(75,62),255);
+
+  $('undo').click();
+  frame();
+  stroke('pointerdown');
+  motion.matches=true;
+  motion.dispatchEvent(new w.Event('change'));
+  frame();
+  assert.equal(alpha(75,62),255);
+  stroke('pointerup');
   $('water').click();
   frame();
   assert.equal(visibleWater,null);
