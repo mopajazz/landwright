@@ -65,6 +65,10 @@ const REDRAW_TICK=90,AFTER_REDRAW_TICK=600;let lastFlowRedraw=-Infinity;
 // water stops cutting or the time runs out. Outside it water flows but never
 // carves, so running creeks do not keep reshaping a map on their own.
 const AFTERCARVE_MS=4000,AFTERCARVE_QUIET=10,CARVE_EPS=.002;
+// Closing the window: up to SETTLE_MS of settling (deposit only) until less than
+// SETTLED is still carried, so the water clears gradually.
+const SETTLE_MS=1200,SETTLED=.05;
+function suspendedIn(box){if(!box||!field.carrying)return 0;let s=0;for(let y=box.y0;y<=box.y1;y++)for(let x=box.x0,i=y*N+x;x<=box.x1;x++,i++)s+=field.sediment[i];return s;}
 let session=null,erosionLevel=DEFAULT_EROSION;
 try{const saved=localStorage.getItem('landwright-erosion');if(saved in EROSION_LEVELS)erosionLevel=saved;}catch{}
 const erosion=()=>EROSION_LEVELS[erosionLevel];
@@ -79,9 +83,9 @@ let talusCache=null;
 const talusAt=i=>{talusCache??={sand:talusSlope(N,'sand'),soil:talusSlope(N,'soil'),rock:talusSlope(N,'rock')};const m=paint[i];return ROCKY.has(m)?talusCache.rock:SANDY.has(m)?talusCache.sand:talusCache.soil;};
 function erodeSession(){
  const e=erosion(),box=session.box;if(!box)return 0;let changed=0;
- for(let k=0;k<EROSION_STEPS;k++)changed+=erodeField(heights,field,N,{power:e.power,floor:heightFloor,ceiling:heightCeiling,sea,region:box});
+ for(let k=0;k<EROSION_STEPS;k++)changed+=erodeField(heights,field,N,{power:e.power,floor:heightFloor,ceiling:heightCeiling,sea,settling:!!session.settling,region:box});
  // banks slump every other tick: they move slowly and it halves the cost
- if(e.slump&&(session.tick=(session.tick||0)+1)%2===0)changed+=slump(heights,N,box,{rate:e.slump*2,floor:heightFloor,talusAt});
+ if(e.slump&&!session.settling&&(session.tick=(session.tick||0)+1)%2===0)changed+=slump(heights,N,box,{rate:e.slump*2,floor:heightFloor,talusAt});
  if(changed>CARVE_EPS)field.wake(box.x0,box.y0,box.x1,box.y1);
  return changed;}
 // Release: keep the window open while the water works, unless motion should not play out.
@@ -125,7 +129,11 @@ function updateWater(time){
    const steady=!session&&!pouring&&!wandStroke&&!releases.length;
    const steps=motionQuery?.matches?MAX_STEPS*6:steady?STEADY_STEPS:MAX_STEPS,budget=motionQuery?.matches?FLOW_BUDGET*2:FLOW_BUDGET;
    for(let k=0;k<steps&&field.awake;k++){field.step(heights);if(performance.now()-started>budget)break;}
-   if(session?.after){session.afterUntil??=time+AFTERCARVE_MS;session.quiet=carved?0:session.quiet+1;if(time>=session.afterUntil||session.quiet>=AFTERCARVE_QUIET)finishSession();}
+   if(session?.after){
+    if(session.settling){if(time>=session.settleUntil||suspendedIn(session.box)<SETTLED)finishSession();}
+    else{session.afterUntil??=time+AFTERCARVE_MS;session.quiet=carved?0:session.quiet+1;
+     // the carving is done: let the mud drop out over a moment, then close
+     if(time>=session.afterUntil||session.quiet>=AFTERCARVE_QUIET){if(suspendedIn(session.box)<SETTLED)finishSession();else{session.settling=true;session.settleUntil=time+SETTLE_MS;}}}}
    // after release the bed changes slowly, so it can redraw less often
    const redrawDue=time-lastFlowRedraw>=(session?.after?AFTER_REDRAW_TICK:REDRAW_TICK);
    // while the pointer is down the stroke itself redraws the ground on every

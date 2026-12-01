@@ -30,7 +30,7 @@ export function createTerrainPreview(canvas,{scene,open,now=()=>performance.now(
    pixels=colorContext.getImageData(0,0,s.n,s.n).data;colorsDirty=false;
   }
   const camera={yaw:view.yaw,pitch:view.pitch,zoom:previewZoom(w,h),panX:0,panY:0,size:s.n},p=pixels;
-  renderTerrain(context,w,h,s.heights,i=>[p[i*4],p[i*4+1],p[i*4+2]],s.sea,false,camera,previewStep(s.n)*(drag?2:1));
+  renderTerrain(context,w,h,s.heights,i=>[p[i*4],p[i*4+1],p[i*4+2]],s.sea,false,camera,previewStep(s.n));
  }
  // Coalesce edits: at most one render per interval, always ending on the latest state.
  function schedule({colors:changed=true,immediate=false}={}){

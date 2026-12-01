@@ -102,3 +102,27 @@ test('the sea never picks up its own floor, however the water moves over it', ()
   for (let k = 0; k < 400; k++) { field.add(24 * n + 24, .5); field.step(bed); erodeField(bed, field, n, {power: EROSION_LEVELS.wild.power, sea: 62}); }
   for (let i = 0; i < bed.length; i++) assert.ok(bed[i] >= before[i] - 1e-6, 'no sea floor is removed');
 });
+
+test('ripples lapping on a beach just above sea level never pick it up', () => {
+  const n = 48, bed = new Float32Array(n * n);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) bed[y * n + x] = 60 + x * .01;
+  for (let y = 0; y < n; y++) for (let x = 30; x < n; x++) bed[y * n + x] = 62.1 + (x - 30) * .005;
+  const before = bed.slice(), field = createWaterField(n, {sea: 62});
+  field.fillSea(bed);
+  for (let k = 0; k < 300; k++) { if (k < 100) field.add(24 * n + 10, 2); field.step(bed); erodeField(bed, field, n, {power: EROSION_LEVELS.wild.power, sea: 62}); }
+  for (let i = 0; i < bed.length; i++) if (before[i] < 62.25) assert.ok(bed[i] >= before[i] - 1e-6, 'beach and shallows are not eroded');
+});
+
+test('settling drops the load gradually and picks nothing up', () => {
+  const n = 32, bed = new Float32Array(n * n);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) bed[y * n + x] = 90 - x * .5;
+  const field = createWaterField(n, {sea: 0});
+  field.seaOn = false;
+  for (let k = 0; k < 120; k++) { field.add(16 * n + 3, .4); field.step(bed); erodeField(bed, field, n, {power: 1}); }
+  const load = () => field.sediment.reduce((a, b) => a + b, 0), start = load(), floorBefore = bed.slice();
+  assert.ok(start > .05, 'there is a load to settle');
+  field.step(bed); erodeField(bed, field, n, {power: 1, settling: true});
+  assert.ok(load() < start && load() > start * .3, `one step drops part of it, not all (${load().toFixed(3)} of ${start.toFixed(3)})`);
+  for (let k = 0; k < 60; k++) { field.add(16 * n + 3, .4); field.step(bed); erodeField(bed, field, n, {power: 1, settling: true}); }
+  for (let i = 0; i < bed.length; i++) assert.ok(bed[i] >= floorBefore[i] - 1e-6, 'nothing is picked up while settling');
+});

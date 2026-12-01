@@ -24,7 +24,9 @@ export const EROSION_LEVELS = {
   lively: {power: 1, slump: .25},
   wild: {power: 2.5, slump: .5}
 };
-export const DEFAULT_EROSION = 'lively';
+// Gentle is the default: the user found it the most consistent; stronger
+// levels are a deliberate choice in World Settings.
+export const DEFAULT_EROSION = 'gentle';
 
 const CAPACITY = 400;         // K in C = K · sin(slope) · discharge (water per step)
 const DEEP = 1;               // below this depth capacity follows discharge, deeper it follows speed
@@ -40,7 +42,15 @@ const smooth = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
 // bed change (removed plus deposited).
 // In the sea (`sea`), deposits build up to SEA_TOP below sea level at most: deltas.
 export const SEA_TOP = .2;
-export function erodeField(bed, field, n, {power = 1, floor = 0, ceiling = 255, sea = -Infinity, region = field.region()} = {}) {
+// Ground within SHORE of sea level (beaches, shallows) is never picked up: the
+// sea's ripples lapping on it are not running water, and eroding it muddied the
+// whole coastline after every edit. Same margin the sea uses for small gaps.
+export const SHORE = .25;
+// `settling`: the closing moments of an edit window. Nothing is picked up and
+// the load drops SETTLE_RATE of itself per step, so muddy water clears over a
+// second instead of in one frame.
+export const SETTLE_RATE = .12;
+export function erodeField(bed, field, n, {power = 1, floor = 0, ceiling = 255, sea = -Infinity, settling = false, region = field.region()} = {}) {
   if (!(power > 0)) return 0;
   const {depth, flow, sediment} = field;
   const x0 = Math.max(1, region.x0), y0 = Math.max(1, region.y0), x1 = Math.min(n - 2, region.x1), y1 = Math.min(n - 2, region.y1);
@@ -56,16 +66,16 @@ export function erodeField(bed, field, n, {power = 1, floor = 0, ceiling = 255, 
     const s = drop > 0 ? Math.max(MIN_SIN, drop / Math.sqrt(1 + drop * drop)) : 0, q = flow[i], v = q / Math.max(d, WET * 4);
     // shallow water carries by discharge; in deep water what counts is how fast it
     // moves over the bed, so a slow current in the sea barely carries anything
-    const capacity = CAPACITY * power * s * q * Math.min(1, DEEP / d);
+    const capacity = settling ? 0 : CAPACITY * power * s * q * Math.min(1, DEEP / d);
     const held = sediment[i];
     // the sea never picks up its own floor; rivers drop their load into it
-    if (held < capacity && bed[i] >= sea) {
+    if (held < capacity && bed[i] >= sea + SHORE) {
       const rate = DISSOLVE_SLOW + (DISSOLVE_FAST - DISSOLVE_SLOW) * smooth(v / FAST);
       const take = Math.min(rate * (capacity - held), MAX_CUT * power, Math.max(0, bed[i] - floor));
       if (take > 0) { bed[i] -= take; sediment[i] = held + take; changed += take; }
     } else if (held > capacity) {
       // drop the excess, but never build the bed up through the water surface
-      const give = Math.min(DEPOSIT * (held - capacity), Math.max(0, d - WET * 2), Math.max(0, ceiling - bed[i]), bed[i] < sea ? Math.max(0, sea - SEA_TOP - bed[i]) : Infinity);
+      const give = Math.min((settling ? SETTLE_RATE : DEPOSIT) * (held - capacity), Math.max(0, d - WET * 2), Math.max(0, ceiling - bed[i]), bed[i] < sea ? Math.max(0, sea - SEA_TOP - bed[i]) : Infinity);
       if (give > 0) { bed[i] += give; sediment[i] = held - give; changed += give; }
     }
     if (sediment[i] > 0) carrying = true;

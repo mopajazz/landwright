@@ -240,7 +240,7 @@ export function writeWater(bed, field, base, rgba, surface, {inland = true, sea 
     any = true;
     const tint = Math.min(1, d / 65), foam = Math.min(1, Math.max(0, speed[i] - .35) * 1.4) * Math.min(1, d * 2);
     // water carrying sediment turns the colour of the ground it carved
-    const mud = sediment ? Math.min(.75, sediment[i] / d * 6) : 0;
+    const mud = sediment ? Math.min(.5, sediment[i] / d * 3) : 0;
     rgba[o] = (46 - tint * 17) * (1 - mud) + 122 * mud + foam * 150;
     rgba[o + 1] = (83 - tint * 31) * (1 - mud) + 98 * mud + foam * 140;
     rgba[o + 2] = (88 - tint * 28) * (1 - mud) + 66 * mud + foam * 125;
