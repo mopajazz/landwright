@@ -1,7 +1,7 @@
 # Landwright — engineering and product handoff
 
 **Documentation date:** November 26, 2026 (America/New_York)<br>
-**Displayed release:** `v2.14` · **Cache revision:** `2.14.0` · **Project schema written:** `9`<br>
+**Displayed release:** `v2.16` · **Cache revision:** `2.16.0` · **Project schema written:** `9` or `10`<br>
 **Repository:** https://github.com/mopajazz/landwright · **Live app:** https://mopajazz.github.io/landwright/
 
 This document describes **the app as it is now**. It is edited in place whenever behavior changes; it is not appended to. Release-by-release engineering notes (why decisions were made, measurements, rejected directions) live in [docs/release-history.md](https://github.com/mopajazz/landwright/blob/main/docs/release-history.md). Source and tests are authoritative where this document and the code disagree; fix the document when that happens.
@@ -10,21 +10,21 @@ This document describes **the app as it is now**. It is edited in place whenever
 
 | Contract | Current state |
 | --- | --- |
-| Release | **v2.14**: the **Worlds library**, a full-screen screen that holds every world in the browser (open, rename, duplicate, download artwork or a backup file, delete with 30-day recovery, New world, Import). Download and Export map left the header. On top of v2.13.0 (compact toolbox: one tool group with key badges, swatches, no Pan tool). |
+| Release | **v2.16** (Dec 1, 2026, PR #23) makes the world reactive: a collapsible right panel with a live 3D preview and map overview; Walk and Living World removed; one water field with momentum that refills from saved sources; edit-window erosion with an Off · Gentle · Lively · Wild setting; creeks that flow for good; terrain that heaves into shape. **v2.15** adds Parchment view and ink brushes. **v2.14** introduced the **Worlds library**, a full-screen screen that holds every world in the browser (open, rename, duplicate, download artwork or a backup file, delete with 30-day recovery, New world, Import). Download and Export map left the header. On top of v2.13.0 (compact toolbox: one tool group with key badges, swatches, no Pan tool). |
 | Live deployment | Last verified live on November 23, 2026: v2.12 (`e071ee3`, Pages run 45256066960). v2.13.0 was merged by PR #17 after that. After merging v2.14, confirm the Pages run for the exact merge commit and the live footer. |
 | Runtime | Static HTML/CSS/ES modules served by GitHub Pages from `main:/`. No build step, backend, accounts or runtime packages. |
-| Project format | Writes **9**, imports **1–9**. Saved: terrain, paint, material coverage, forest density, routes, basin fills, poured water, legacy drawings/landmarks, layer flags. |
+| Project format | Writes **9 or 10**, imports **1–10**. Saved: terrain, paint, material coverage, forest density, routes, basin fills, **water sources** (droplet pours as released amounts, springs, basin levels; water itself is never saved), legacy drawings/landmarks, layer flags. |
 | Toolbar | **Eight** tools: Raise, Lower, Smooth, Flatten, River, Land, Path, Paint. |
 | Erasing | **Shift + Paint** with Paint's *Shift erase target*. There is no Erase tool. |
 | D / E keys | Strength for Raise/Lower/Smooth (1% steps up to 10%, then 5%), River Carve per stroke (0.25), Paint/Path Opacity (5%), Flatten target (1). Shift = four steps (Flatten: 10). Land ignores them. |
-| Navigation | Space + left-drag or middle-drag pans (2D/3D); on touch, a two-finger drag pans. Right/Alt-drag orbits in 3D. **Walk** gives an eye-level WebGL view with Space/Shift to fly up/down. |
+| Navigation | Space + left-drag or middle-drag pans (2D/3D); on touch, a two-finger drag pans. Right/Alt-drag orbits in 3D. |
 | Terrain sizes | 128², 192², 256² (default), and **experimental 512²**. |
 | Height | Hard limits 0–255. Each world has a working range, *Seabed floor* (default 20) to *Highest peak* (default 190), that Raise, Lower and Flatten never pass. 3D draws every size with the same proportions. |
-| Water | Sea-connected reactive ocean; **River strokes** that carve a channel and leave a still-water **creek** (a river route record), plus a little running water from a short-lived spring; the **droplet** for deliberate extra water; basin fill/drain; and rivers from older maps (fixed levels, Reflow). |
-| Look | Eight earthen ground materials with terrain-responsive texture; terrain-integrated woodland; close-zoom surface detail; Living World motion and cumulus clouds. |
+| Water | **One live water field with momentum** (`water-field.mjs`, Dec 1, 2026): sea, lakes and running water flow together and refill visibly from their sources on reopen; **creeks flow for good**; **edit-window erosion** with an Off · Gentle · Lively · Wild setting; **River strokes** that carve a channel and leave a still-water **creek** (a river route record), plus a little running water from a short-lived spring; the **droplet** for deliberate extra water; basin fill/drain; and rivers from older maps (fixed levels, Reflow). |
+| Look | Eleven earthen ground materials with terrain-responsive texture; terrain-integrated woodland; close-zoom surface detail. Static: no ambient animation (Walk and Living World were removed on December 1, 2026). |
 | Worlds | Every world is stored in the browser's IndexedDB (§8). The app reopens the last world; **Worlds** (header, Ctrl/Cmd+O) is the only way to create, switch, import, copy, delete or download. |
 | Exports | From each world's menu in Worlds: Map PNG 1024² / 2048² (default) / 4096², Heightmap PNG at N² with bed elevations only, and the editable project JSON ("backup file"). Works for closed worlds too. |
-| Tests | `npm test`: **220 passed, 0 failed** (November 26, 2026). |
+| Tests | `npm test`: **246 passed, 0 failed** (December 1, 2026). |
 | Settlements | **Parked.** Removed in v2.9; the user may want them back in a different form (§12). |
 
 **Preserve:** the header has no Download or Export button; the user removed them in favour of the Worlds library. Beginner guidance must prominently say to start Raise/Lower at **5–10% Strength**, use short strokes, inspect, and increase gradually. Keep eight tools. Never save derived water, canopy or texture geometry into bed heights or project files.
@@ -63,16 +63,16 @@ Decisions in force:
 - Eight tools. Brush footprint and material are separate choices and never switch the tool.
 - The palette, Opacity and Sculpt controls are contextual: each appears only for tools that use it.
 - Opacity is a paint concept. It applies to Paint and Path. Sculpt tools and Land ignore it.
-- Sculpting is dialed in by a percentage **Strength**, a per-world **height range** and a loose **needle guard**, with 3D drawn at size-independent proportions, so what looks good in 2D also looks good in 3D and Walk. (v2.10 replaced Strength with a "height per stroke" budget and a 50° slope limit; the user found that confusing and overcorrected, so v2.11.1 restored Strength and loosened the guard.)
+- Sculpting is dialed in by a percentage **Strength**, a per-world **height range** and a loose **needle guard**, with 3D drawn at size-independent proportions, so what looks good in 2D also looks good in 3D. (v2.10 replaced Strength with a "height per stroke" budget and a 50° slope limit; the user found that confusing and overcorrected, so v2.11.1 restored Strength and loosened the guard.)
 - Erasing is Shift + Paint; the standalone Erase tool was removed.
 - Coastline is a footprint; **Land** is the explicit add/remove-land tool.
 - The terrain *decides*: woodland grows only where terrain allows, ground texture responds to slope, wetness and light, and ocean water follows connectivity. This "paint intent, terrain decides" model is what the user likes most, especially the woodland.
 - Each project is a single world. Do not add "Overworld" or other world-hierarchy labels.
-- Path and River are **freehand brushes** (v2.11). No points, no draft bar, no Finish: "we can be trusted to draw roads on our own". River is a god-sim wand with **one setting, Carve depth**; the brush size is the width and **the river goes where the hand draws it** (no meander). A stroke leaves a readable creek and only a little water; **more water is a deliberate act with the droplet**; Shift + River dries a stretch to try again. Inspired by the WorldBox approach of laying out a shallow channel, inspecting it, then adding water. Carving and erosion happen only while drawing.
-- Living World effects are optional visual atmosphere, behind one World Settings toggle.
+- Path and River are **freehand brushes** (v2.11). No points, no draft bar, no Finish: "we can be trusted to draw roads on our own". River is a god-sim wand with **one setting, Carve depth**; the brush size is the width and **the river goes where the hand draws it** (no meander). A stroke leaves a creek that **flows for good from its head** (Dec 1, 2026, at the user's request; the old "one pass never floods" rule is gone: a creek that ends in a closed hollow fills it into a lake that eventually spills); the droplet adds more water; Shift + River dries a stretch to try again. Inspired by the WorldBox approach of laying out a shallow channel, inspecting it, then adding water. Erosion happens only in an **edit window** (while drawing and a few seconds after), so flowing creeks never reshape a map by themselves.
+- **Removed December 1, 2026 at the user's request:** Walk (eye-level camera) and Living World (water shimmer and streaks, clouds and cloud shadows, canopy breeze, the animated ocean front). Do not restore them without asking; `docs/release-history.md` describes how they worked.
 - Maintain the tutorial and knowledge base with every user-visible change.
 
-Do not restore: Drawing, Details, Forest Scatter, generated tree stamps, the settlement right-panel editor, settlement selection cards, the old preview thumbnail, or preset-driven tool switching. Legacy modules and historical tests are not a reason to restore them.
+Do not restore: Drawing, Details, Forest Scatter, generated tree stamps, the settlement right-panel editor, settlement selection cards, the old *static* preview thumbnail, or preset-driven tool switching. (The live **3D preview** in the right panel, §4, was requested by the user on November 30, 2026; it replaces that thumbnail and is not a restoration of it.) Legacy modules and historical tests are not a reason to restore them.
 
 ## 4. Feature inventory
 
@@ -122,12 +122,12 @@ The **New world** tile in Worlds opens a modal over the library: world name (req
 | Wheel | Zoom |
 | D / E (Shift ×4; Flatten ×10) | Strength ±1% up to 10%, then ±5% (Raise/Lower/Smooth), Carve per stroke ±0.25 (River), Opacity ±5% (Paint/Path), target ±1 (Flatten). Implemented by `nudgeSlider`, which steps the slider, clamps it and fires its input handler |
 | Left drag | Apply the brush, or add route points while a route is active |
-| Space + left drag, middle drag | Pan (2D/3D), including during a route draft; a started pan stays a pan until release. In Walk, Space flies up and Shift descends |
+| Space + left drag, middle drag | Pan (2D/3D), including during a route draft; a started pan stays a pan until release |
 | Two-finger touch drag | Pan (2D map or 3D camera). If the first finger already started a stroke, pour or basin edit, it is rolled back and undo/redo history is left exactly as it was. Any new first touch, window blur or hidden page clears stale touch state. One finger edits as usual. No pinch zoom |
 | Right drag, Alt + drag (3D) | Orbit/tilt |
 | Shift + tool | Raise↔Lower reverse; Land removes; Paint erases the chosen target |
 | Enter / double-click | Finish a route draft |
-| Escape | Cancel a route draft or stop the current gesture; exits Walk |
+| Escape | Cancel a route draft or stop the current gesture |
 | Ctrl/Cmd + Z, + Shift + Z | Undo/redo; a route draft is cancelled first without consuming history |
 | Ctrl/Cmd + S | Save the open world now (it also autosaves) |
 | Ctrl/Cmd + O | Open or close Worlds |
@@ -158,7 +158,7 @@ Footprints: **Soft Round** `(1 − d²)²`; **Hard Round** full coverage inside 
 
 ### 4.4 Paint: ground materials and forest
 
-Paint shows eight ground materials as colour swatches (in family order; name and family on hover, accessible name on each), followed by a separate **Forest** density swatch.
+Paint shows eleven ground swatches and a **Forest** density swatch. The **Biomes** row offers Jungle, Volcanic Field, and Alpine Tundra. A biome paints editable Surface and Forests layers together with one undo entry, skips wet ground, and preserves elevation. Shift clears paint and canopy on editable layers.
 
 | ID | Material | Family | Swatch |
 | --- | --- | --- | --- |
@@ -170,10 +170,13 @@ Paint shows eight ground materials as colour swatches (in family order; name and
 | 9 | Mud | Wet ground | `#645841` |
 | 2 | Sand | Dry & cold | `#c2ae7d` |
 | 5 | Snow | Dry & cold | `#dde2d9` |
+| 10 | Moss | Living ground | `#576c2f` |
+| 11 | Lava | Stone | `#342623` |
+| 12 | Metamorphic Rock | Stone | `#7d7c84` |
 | 4 | Forest | — | density, not a ground color |
 
 - **Ground texture** is procedural (`earthen.mjs`) and responds to slope, curvature/shelter, light and proximity to sea and river water. It is visual, not erosion or sediment transport. Diagnostic views bypass it.
-- **Coverage** is stored per cell as eight bytes, one per ground material (`material-paint.mjs`), alongside legacy blended RGB/alpha. Within one held stroke, coverage is capped against the pre-stroke state so repeated samples do not compound opacity; separate strokes build up.
+- **Coverage** is stored per cell as eight bytes in schema 9 or eleven in schema 10, one per ground material (`material-paint.mjs`), alongside legacy blended RGB/alpha. Within one held stroke, coverage is capped against the pre-stroke state so repeated samples do not compound opacity; separate strokes build up.
 - **Forest** paints a density field 0–1. Woodland (`forests.mjs`) is a continuous procedural canopy that grows only on eligible terrain: above sea +2, adjacent height difference ≤ 6, not under water, not on committed paths. Density is kept where trees cannot grow and reappears if the terrain changes. Canopy adds under 3 blocks of derived visual relief, never saved.
 - **Shift erase target** lists only targets that exist: Surface paint, Forests, River water, and legacy landmarks/drawings. Choosing a ground material resets the target to Surface; choosing Forest selects Forests. Surface/Forest erasing honors Opacity; whole-object targets ignore it.
 - Path surfaces: Loam (default), Bedrock, Sand.
@@ -182,17 +185,24 @@ Paint shows eight ground materials as colour swatches (in family order; name and
 
 Four kinds of water coexist. Hiding or disabling Water shows the bed; the Heightmap view and PNG always show bed elevations only.
 
-1. **Ocean (`reactive-water.mjs`).** Cells below sea level are wet only if a four-neighbor path below sea level reaches the map edge; enclosed basins start dry. When a cut connects a basin, water advances while you sculpt, with depth-sensitive speed (a shallow sill slows it). The front animates only in Terrain view with Living World and Water motion on; otherwise it settles immediately. Coverage is derived, never saved. Shift + Land makes a shallow below-sea cut. This estimates arrival times on a grid; it does not conserve volume or simulate momentum.
-2. **River wand** (River, default mode; `river-wand.mjs`). A brush with **one setting, *Carve depth*** (0.25–4 blocks, default 1.5, D/E ±0.25); width is the brush size, and the river follows the drawn stroke exactly (the v2.11 Meander and Water sliders were removed in v2.12). Each dab lowers the bed under the brush with the same per-stroke budget as Lower (respecting the floor and slope limit) and adds a fixed `STROKE_WATER` (15) at the center. **Grading** (`gradeChannel`): whenever the dab center moves at least one cell, the bed there is held 0.08 below the previous center (feathered over 0.55r), cutting through rises by at most max(6, 4 × carve) below the pre-stroke ground; holding still does not grade. While the stroke is held, every simulation tick feeds a little water along the trail (`feedTrail`), and `erodeStep` lets water moving downhill (surface drop > 0.04) cut its bed by up to 0.05 per step in proportion to depth × drop, carrying material to the lowest neighbor; sediment settles where the flow slows, at dead ends, and in the sea up to 0.2 below sea level (deltas). On release, remaining sediment settles (`settleSediment`, same sea rule), and:
-   - **Creek** (`creekRoute`, v2.12): the trail becomes a river route record whose water sits `CREEK_FILL` (0.35) above the carved bed and never rises downstream; width = 60% of the brush diameter (2–32), depth = Carve depth. Where the bed rises above the water arriving from upstream (a scour or settled sediment), the channel center is trimmed to just under it, feathered across the creek width, by at most 6 blocks, so the creek is continuous; a stretch over a taller ridge stays dry. Static water shows the course and (with Living World) its direction, and cannot spread, so one pass never floods. Project route limits apply; past them the channel is carved and a notice says no more creek water can be added. Creeks are ordinary river records: the River water layer, Reflow and Paint's Shift erase target all apply.
-   - **Short-lived spring** (PR #14, v2.11.2): the first trail cell becomes `{cell, rate, remaining}` with rate = `STROKE_WATER` and a total supply of rate/50; it feeds `rate/100 × 0.025` per tick until spent and is then removed. The remaining supply is saved, so reopening a project cannot refill a spent spring. Max 64.
+1. **Water field (`water-field.mjs`, Dec 1, 2026).** One shallow-water simulation for all water except creeks: a virtual-pipe model (O'Brien & Hornus; Mei et al. 2007) with **8 pipes per cell** (`STRAIGHT` 0.11, `DIAGONAL` 0.055) whose flow carries over between steps (`CARRY` 0.985). That carried flow is momentum: water surges through breaches, runs over lips and sloshes before settling. Outflow never exceeds what a cell holds, and volume is conserved to Float32 rounding. **The map edge is the boundary**: edge cells below sea level are held at sea level and feed their neighbors, so the sea pours in through any opening; edge cells above it are dry, so water reaching them leaves the map. Only the moving region is stepped (a box around cells that moved, plus 2), and the field sleeps after 3 calm steps; terrain tools wake the area under the brush. Cost: about 0.04 ms per step for a local pour and about 5 ms (256²) or 20 ms (512²) when the whole map moves. The app ticks every 30 ms and takes up to 8 steps within a 6 ms budget. **Sea placement:** when a world opens, the sea is placed at once in every cell `seaConnected()` reaches (bed below sea + `SPILL_MARGIN` 0.25, through edges or corners). The Sea level slider re-levels it at once (`relevel`). **Undo/redo:** if the restored state has the same bed (to the saved 0.001 rounding) and the same pours and basins, the water is kept; otherwise it is re-derived as on reopening, so undoing a cut also undoes its flood. **Reduced motion:** the sea takes newly reachable ground at once and other water settles in larger batches. **Drawing:** `writeWater` builds an N² RGBA layer (2D overlay and the 3D ocean texture) and the 3D surface. Colour is by depth, alpha rises as √ to full at 0.2 deep from `WET` (0.005), so thin sheets show as a sheen, and there is foam where `speed` exceeds 0.35. Moving water never rebuilds the ground texture; only bed changes do. Creeks and old route rivers are still drawn into the ground.
+2. **River wand** (River, default mode; `river-wand.mjs`). A brush with **one setting, *Carve depth*** (0.25–4 blocks, default 1.5, D/E ±0.25); width is the brush size, and the river follows the drawn stroke exactly (the v2.11 Meander and Water sliders were removed in v2.12). Each dab lowers the bed under the brush with the same per-stroke budget as Lower (respecting the floor and slope limit) and adds a fixed `STROKE_WATER` (15) at the center. **Grading** (`gradeChannel`): whenever the dab center moves at least one cell, the bed there is held 0.08 below the previous center (feathered over 0.55r), cutting through rises by at most max(`GORGE` 16, 8 × carve) below the pre-stroke ground (Dec 1, 2026: raised from max(6, 4 × carve) so water follows the drawn line through ridges; a taller ridge dams it into a lake); holding still does not grade. Water steps every 30 ms (see §4.5 item 1). While the stroke is held, every tick feeds a little water along the trail (`feedTrail`). **Erosion is `erosion.mjs` (Stage 3, Dec 1, 2026), run only in the edit window** described below. On release the creek is placed and starts flowing; the window stays open while the water works, and when it closes (`finishSession`) suspended sediment settles, the creek is refitted to the final bed, and the edit is saved:
+   - **Creek** (`creekRoute`): the trail becomes a river route record (width = 60% of the brush diameter, 2–32; depth = Carve depth). Before levels are computed, `containChannel` keeps the drawn line's center `CREEK_BANK` (0.4) below the lower of its two banks (sampled across the stroke just outside the creek width) and running downhill along it, by at most `TRIM_LIMIT` (16). Without this, flowing water left shallow channels on slopes that fall sideways: before the fix only 15 of 46 creek points carried water and 0.4 vs 4.4 units were on and off the path; after it, 13 on vs 1.7 off. The old bump trim remains. **Creeks flow** (Dec 1, 2026): every river route, including rivers from older maps, is a permanent source at `points[0]`, feeding `CREEK_FLOW` (0.25 per 90 ms for a width of 8, scaled by width) while the River water layer is visible. Nothing is drawn along the route any more; the water you see is the field running down the channel. The route `level` values are kept for older tools and Reflow. Project route limits apply. Creeks are ordinary river records: the River water layer, Reflow and Paint's Shift erase target all apply.
+   - **Springs** (PR #14, v2.11.2): River strokes no longer create springs, because creeks flow for good. Springs in older files (`{cell, rate, remaining}`, supply rate/50) still feed until spent and are saved as `[cell, rate]` (`springLog`), so reopening replays their full supply; a third `remaining` value in old files is honored. Max 64.
    - **Shift + drag** dries a stretch (`dryArea`): removes springs and standing water under the brush and any creek records it touches (`routeTouches`); the channel stays.
-   - **Drain floodwater** (PR #14) clears all springs and poured water in one undoable action.
-   - `drainToSea` removes water over open sea (ocean coverage) and the map edge drains too. No erosion happens outside a held stroke. One stroke is one undo step (bed, water, spring and creek).
-   - Because a spring keeps the simulation moving, the terrain is re-rendered only for visible water changes (more than 24 cells changing wet/dry or by more than 0.15), otherwise at most every 1.5 s. Measured: an idle map with a spring holds 60 fps (median and p95 16.7 ms); without this throttle p95 was ~83 ms.
+   - **Drain floodwater** (PR #14) clears all springs, pour records and inland water (`clearInland`, the sea stays) in one undoable action.
+   - Water reaching the sea joins it; water reaching a dry map edge leaves. One stroke is one undo step (bed, water, creek and everything carved in its window).
+   - Redraw cost: moving water only redraws the water layer. Carving redraws the ground at most every 90 ms (200 ms after release).
    - **Rivers from older maps** (route records drawn with the pre-v2.11 point tool) still load and draw: a sampled non-rising profile `level = max(0, min(previousLevel, ground − 0.5))`, carved channel, local water. **Reflow rivers** in World Settings resamples them against current terrain as one undoable action (repeated reflow can deepen beds).
-3. **Fill / drain basin** (River → *Fill / drain basin*). Click a low spot to fill an enclosed basin to *Fill depth* above the clicked bed; Shift-click inside to drain. Up to 32 fills, stored as `{cell, level}`. A fill that would reach the map edge is refused.
-4. **Pour water** (River → droplet icon): the deliberate way to add water, e.g. to flood a meadow or fill a lake. Click or hold to add water; *Pour amount* sets each dose. Water flows by surface-height difference, pools, spills over rims, drains at the map edge and (since v2.11) into the open sea. Shift-click removes water at that spot. Saved as sorted `[cell, amount]` pairs; the river wand and springs use the same field.
+   - **Finished cuts** (`finishSeaCut`, Dec 1, 2026): when a Raise, Lower, Smooth, Flatten, Land or River stroke ends, every cell it lowered to between sea level and sea + 0.25 is finished to 0.15 below sea level (never below the floor). Ground the stroke did not lower is untouched.
+3. **Fill / drain basin** (River → *Fill / drain basin*). Click a low spot to fill an enclosed basin to *Fill depth* above the clicked bed; Shift-click inside to drain. Up to 32 fills, stored as `{cell, level}`. A fill that would reach the map edge is refused. A basin is a **source**: its cells (cached until the bed changes) rise `BASIN_RISE` (0.15) per tick until they reach the level, and are topped up if water leaves. If later carving opens an outlet, the basin's seed cell keeps feeding (0.3 per tick) while below the level, so it becomes a lake feeding a river. Draining removes the record and the water in its cells.
+4. **Pour water** (River → droplet icon): the deliberate way to add water, e.g. to flood a meadow or fill a lake. Click or hold to add water; *Pour amount* sets each dose. The water joins the field and flows with momentum. The amount released at each cell is logged (`pourLog`) and saved as sorted `[cell, amount]` pairs; reopening releases each one over 1.5 s (`REFILL_MS`), so lakes visibly refill where they were poured. Old files' `pouredWater` (saved depth) is read the same way. Shift-click removes the water and the pour record at that spot. **Hold to keep pouring** works again: before Dec 1, 2026, `selectTool(sameTool)` from `renderLayers` ended the held pour after the first dose, so it released one dose (1.6) instead of 72 in 1.5 s. `selectTool` now ends a stroke only when the tool changes.
+6. **Relief in motion (`relief.mjs`, Stage 4, Dec 1, 2026).** Raise, Lower, Smooth, Flatten and Land write a **target** map (`terrainBed()` → `relief.begin`), and the real bed moves toward it each frame (`stepRelief`) **like a damped spring** (`DAMPING` ζ 0.6, `OMEGA` 5.6 rad/s, semi-implicit Euler in substeps of at most 16 ms). It starts gently, heaves past the target by about `OVERSHOOT` (9.5%) and settles. The user asked for "slower and more dramatic" after a first version that eased exponentially in about 0.3 s. In the browser, a single Raise click reached 86% at 0.28 s, peaked at 107% around 0.5–0.8 s, dipped to 99% at 1.4 s and landed exactly by about 1.6 s. Sinking ground dips past its depth and rebounds. River stays instant. Every brush algorithm sees the target, so strokes behave exactly as before; the water, erosion and drawing see the ground move, so the sea sheds off rising land and pours into sinking ground. Erosion's changes during easing are carried into the target (`relief.shift`). `finishCut` works on the target. The ground lands at once (`relief.flush`) in `settleCarving()` (so before any new stroke, snapshot or world capture), `load()` and on hidden tabs (without scheduling a frame) and under reduced motion. Ground redraws while easing are throttled to every 33 ms. **Wet sheen:** cells that rise while under water are marked wet. Once dry, `writeWater` draws them as a dark sheen (`wet × 120` alpha) that fades by `WET_DRY` (0.01) per 30 ms tick, about 3 s. `state()` saves the **target** (`relief.target ?? heights`) without landing the motion: an earlier version flushed in `state()`, so the autosave 600 ms after every edit cut the heave short and hid the overshoot. Cost in headless Chromium: a Land stroke plus 4.5 s takes about 1.5 s of long tasks, and a Raise click about 0.9 s (the longer motion means more ground redraws; the quick version took 0.7 s and 0.3 s).
+5. **Erosion (`erosion.mjs`, Stage 3, Dec 1, 2026).** Runs only in the **edit window**. A window opens when a Raise, Lower, Smooth, Flatten, Land, River (not Shift-drying) or droplet edit starts (`startSession`). It covers the brush area plus 8 cells, or 24 for River and droplet, since their water runs on downhill (`growSession`). It stays open after release for up to 4 s, or until 10 ticks pass with no change above 0.002, and everything belongs to that edit's undo step. Hidden tabs and reduced motion close it at release. `settleCarving()` closes it before any new pointerdown, `snapshot()`, undo/redo (`cancelStroke` → `finishSession`) or `captureCurrent()`. Outside a window running water never carves; a test checks that the bed is unchanged while a creek flows.
+   - **Capacity (stream power):** C = `CAPACITY` 400 × power × sin(slope) × discharge × min(1, `DEEP` 1 / depth). Discharge is the field's `flow`; the depth factor makes deep water count by speed, so a slow current in the sea barely carries. Below capacity the bed dissolves at a rate rising with speed from `DISSOLVE_SLOW` 0.03 to `DISSOLVE_FAST` 0.25 (Štava et al.'s dissolution and force split), capped at `MAX_CUT` 0.08 × power per step and never below the floor. Above capacity `DEPOSIT` 0.08 of the excess drops, never through the water surface. Nothing is picked up from ground within `SHORE` (0.25) of sea level: after the user saw "mud rising from the edge of the landform", it turned out the sea's ripples were eroding beaches within the window. Rules found in testing: water in a hollow has no capacity (otherwise a pour or creek head drills a pit tens of blocks deep), and **the sea never picks up its own floor**. Without that rule, a stroke turned the whole coastal shelf in its window brown and left a sand bar along the coast. In the sea, deposits stop `SEA_TOP` (0.2) below sea level (deltas). Sediment rides with the water (`field.sediment`, mass-conserving upwind transport) and tints it brown. **Settling phase:** when carving ends, the window stays open for up to `SETTLE_MS` (1.2 s) with no pick-up and faster deposition (`SETTLE_RATE` 0.12 per step), until less than 0.05 is carried. Before this, all the mud dropped in one frame (the "settles after about 3 seconds" pop the user saw). The rest then settles in place (in the sea, only up to sea − 0.2; the rest washes out). The brown tint is capped at 50%.
+   - **Slumping:** banks steeper than their material's talus slide toward lower neighbors, mass-conserving, every other tick. Talus is sand, scree, mud and snow 33°, bedrock, lava and metamorphic rock 58°, everything else 42°, as drawn in 3D (`tan θ / verticalScale(n)`).
+   - **World Settings → Erosion** (`landwright-erosion` in localStorage, default **Gentle**: the user tested all four and asked for the most consistent as the default): Off (0), Gentle (power 0.5, no slumping), Lively (1, slump 0.25), Wild (2.5, slump 0.5). On the reference 128² River stroke, beyond the brush's own 368-unit cut: Gentle +9 while held and 2.9 after release, Lively +28 and 8.8, Wild +149 and 45.8 (deepest 1.5 / 1.83 / 3.6). Stage 2 was 3.3 after release.
+   - **Cost:** in headless Chromium, a 46-move River stroke plus 4.5 s takes 3.1–4.2 s of long tasks at Lively and Wild, against 0.24–0.6 s with erosion Off and 0.48–0.93 s on Stage 2. Total CPU is similar; more frames exceed 50 ms because erosion changes the ground across the window, so ground repaints are larger. Mitigations: erosion does not trigger ground redraws while the pointer is down (the stroke already does), redraws after release are at most every 600 ms, and the tree mask only changes when cells switch between wet and dry. Idle with creeks flowing: 0 long tasks in 5 s (creeks alone run 2 steps per tick). Not measured on real hardware.
 
 Fills and pours leave the bed intact; the river wand changes the bed only while drawing. All are undoable and saved. This is a grid approximation for play, not hydrology: no momentum, sediment capacity is not physical, and flow does not conserve volume against evaporation.
 
@@ -211,31 +221,23 @@ Fills and pours leave the bed intact; the river wand changes the bed only while 
 
 Work estimate: `(1 + Σ max(1, ceil(segmentLength × 2))) × (ceil(width × 1.5) + 3)²`. Keep the work-budget checks in `validRoute` and normalization; point limits alone once allowed billions of raster operations from imported files.
 
-### 4.7 Views, layers and Walk
+### 4.7 Views and layers
 
-- **3D proportions.** `verticalScale(n) = 0.65 × n / 512` height units per map block, used by the WebGL shader, Canvas 3D, picking, Walk and sprite depth. Every map size therefore has the same proportions (a 128 map is a 512 one in miniature). Before v2.10, 0.65 was used at every size, so smaller maps were drawn far steeper (64% of the default 256 island was steeper than 45° in 3D). This changes drawing only; saved heights are untouched.
-- **Workspace:** 2D Map, 3D Terrain, **Walk**: an eye-level WebGL camera (`walk.mjs`). It arrives hovering 14 blocks above lowland (the lowest quarter of dry, gentle ground nearest the land's centroid) facing the centroid, so the first view is a landscape rather than the face of the central summit. W/A/S/D move; **Space** flies up and **Shift** descends at 12 blocks/s; with neither held the camera hovers at its altitude (pushed up over higher ground, capped at 60 blocks above the highest possible peak). Descending to eye height lands, after which the camera follows the ground. Arrow keys or click-to-look; Esc or *Exit walk* restores the previous view. Walk's key handler runs first, so Space does not start a map pan while walking. Walk is transient: no project field, editing or export effect.
+- **3D proportions.** `verticalScale(n) = 0.65 × n / 512` height units per map block, used by the WebGL shader, Canvas 3D, picking and sprite depth. Every map size therefore has the same proportions (a 128 map is a 512 one in miniature). Before v2.10, 0.65 was used at every size, so smaller maps were drawn far steeper (64% of the default 256 island was steeper than 45° in 3D). This changes drawing only; saved heights are untouched.
+- **Workspace:** 2D Map and 3D Terrain.
+- **Parchment view:** Map and Orbit render an ink chart on sharper paper folds. Raise, Lower and Land redraw the chart live. Contours controls elevation lines and shoreline echoes. Paint offers Hatch, Stipple, Woodland and Fine Line alongside all eleven materials, Forest and the three biome brushes. Materials use their own ink patterns and the biomes combine those patterns with the existing canopy coverage. The inks use existing Grass, Sand, Forest density and Loam channels respectively, so project files retain the edits without another schema change. The selected view controls Map artwork downloads.
 - **Views:** Terrain, Heightmap, Biomes (a visualization, not Minecraft biome data). Toggles: Grid, Contours, Water, Hill shading. Sea level 10–150, default 62. World Settings also holds the height range: *Seabed floor* 0–120 (default 20) and *Highest peak* 100–255 (default 190), at least 30 apart; changes are undoable and saved. **Smooth spikes** runs `removeSpikes` over the whole map in one undoable step (refused while Relief is hidden or locked; says so when nothing matches). On the user's Evergreen Island it changed 216 cells (0.33%); on a freshly generated island it changes about 11 (the summit crease).
 - **Close zoom:** in Terrain view, world-aligned shader detail for stone, ground and canopy fades in, hill shading adds nearby occlusion, and WebGL 3D adds distance haze (`terrain-detail.mjs`). Screen-space only; exports and saved data are unchanged.
 - **Layers** (rows appear only when relevant): Surface, Relief (`elevation`), Forests, River water (`rivers`), legacy Landmarks, legacy Drawings. Hidden or locked layers are protected from editing. River creation also needs Relief visible and unlocked.
 
-### 4.8 Living World
-
-One World Settings toggle (default on), with *Water motion*, *Clouds & soft shadows* and *Canopy breeze* options stored in browser preferences only. Everything draws on a separate `living-overlay` canvas in a capped 30 Hz loop (`living.mjs`). It pauses while editing, orbiting/panning, during route drafts, in diagnostic views and Walk, on hidden tabs and under reduced motion. It is excluded from project data, undo history and PNG exports.
-
-- **Water motion (v2.9.4):** wave crests, sun glints, streaks following river direction, and the advancing ocean front.
-  - *Crests* are tapered, slightly curved lenses (thickness in screen pixels, so they stay legible at any zoom). They sit on a jittered lattice (step ≈ n/40), thinned by low-frequency patch noise so they cluster, with orientation from a second, broader noise field plus per-crest jitter. Each fades in, drifts about one cell along the swell (south, slightly east) and fades out on its own 5–10 s cycle, so nothing pulses in unison or pops.
-  - *Glints* are brief, flat sparkles on their own 2–5 s cycles.
-  - At most 260 crests and 140 glints, chosen by a per-mark rank so they spread evenly over the map (the old cap filled the top rows first). Each mark is re-checked against the current wet mask every frame, so marks follow the moving ocean front. JS cost is about 0.1 ms per frame.
-- **Canopy breeze:** up to 256 subtle moving foliage glints.
-- **Clouds (v2.9.3):** six deterministic cumulus clouds (`cloudField(n, time)`). Each is painted once into a cached 640×400 sprite: a flat base row of puffs, one or two towers and shoulder puffs; an opaque body pass so overlaps never seam; then a cool underside, crescent creases and upper-left sun highlights; a feathered base. A second sprite gives the shadow, affine-mapped onto the ground plane so it foreshortens in 3D. In 3D, bodies float at absolute elevation 235 (above the default 190 ceiling) (`livingProject(x, y, z, absolute)`) instead of riding over peaks. Clouds drift east-south-east and fade at the 0..n−1 map edges, fully transparent at least 0.35r outside, so the wrap is never visible (tested). Without an offscreen canvas (Node/jsdom), clouds are skipped.
-
-### 4.9 Layout and appearance
+### 4.8 Layout and appearance
 
 - Toolbox: default 228px, stored 180–360px, effective width `max(128, min(preferred, 360, viewport − reserve))` with reserve 180 (≤800px), 470 (≤1100px), else 510. Collapsed rail: 64px track, 40px buttons, 28px icons. New visitors below 800px start collapsed; saved preferences win.
+- Right panel (Nov 30, 2026): header *World overview* with a collapse button (`#collapse-right`) mirroring the toolbox. Collapsed, the right track is a 64px rail with the expand button and a **3D preview** button (`#rail-preview3d`, cube icon, pressed when on). Expanded, a *3D preview* section sits under the world info with a switch (`#preview3d-toggle`); both controls set the same preference. With the panel collapsed and the preview on, the preview floats as a card left of the rail and the compass moves down below it. At ≤800px the panel is the existing Layers overlay and the collapse/rail controls are hidden.
+- 3D preview (`preview3d.mjs`): a live Canvas 2D render of `surfaceHeights` colored from the ground, ocean and visible forest rasters, step `max(2, round(N/64))`, at most one render per 140ms and always ending on the latest state. Drag (or ←/→ when focused) rotates its own camera, not the workspace camera, at full detail (about 18 ms per frame at 256²; a half-detail drag mode looked pixelated and was removed); double-click or Enter, or *Open 3D ↗*, switches to 3D Terrain. In 3D Terrain the section is titled *Map overview* and shows a north-up **top-down 2D map** (ground, ocean, visible forest rasters) with a dot outside the centre on the orbit camera's side and a view cone toward the centre (`viewDirection(yaw)`). It redraws after each 3D frame (throttled), so it follows orbiting and edits. Drag-rotate is off there; double-click or *Back to 2D* returns to the 2D map. Off = no rendering work. It writes nothing to the project, history or exports.
 - Toolbox order (v2.13): one 4×2 tool grid with key badges → **dials** (`#brush-controls`: Size with W/S, then the tool's main D/E dial: Strength for Raise/Lower/Smooth, Strength + Target height for Flatten, Carve depth for River, Opacity for Paint/Path; none for Land) → brush icon row with the selected name → tool extras (Flatten edge option, River/Path settings, Paint swatches, Shift erase target). At 1440×900 with the default width, no tool scrolls. Below ~210px tile labels hide; icons and key badges stay. The collapsed rail hides badges.
 - Header: world name, autosave badge ("Saving…", "Saved in browser", "Not saved · open Worlds"), theme toggle naming the destination mode, Shortcuts, **Worlds** (primary; its label stays visible at every width).
-- Nav: undo/redo, 2D/3D/Walk, view choices (filled selected state) and Grid/Contours **toggles** (dot indicator, `aria-pressed`), which are deliberately styled unlike the view choices.
+- Nav: undo/redo, 2D/3D, view choices (filled selected state) and Grid/Contours **toggles** (dot indicator, `aria-pressed`), which are deliberately styled unlike the view choices.
 - Selected tool: filled background, inset accent ring, semibold label, 4px edge marker. Layer rows use SVG eye and padlock icons in 32×32 targets.
 - Canvas chip reads **MAP** plus dimensions; the overview subtitle is "Custom terrain".
 
@@ -269,23 +271,24 @@ Semantic color tokens live in `theme.css`, loaded after `style.css`:
 | `app.mjs` | State, events, history/autosave, composition, rendering orchestration, import/export, the Worlds controller (open/switch, artwork for closed worlds, delete/restore) |
 | `library.mjs` | World storage: IndexedDB `landwright` with `worlds` (metadata, thumbnail) and `projects` (JSON text) stores; memory fallback; sorting, trash expiry, copy names |
 | `library-view.mjs` | Draws library cards, Recently deleted and the per-world menu; no storage |
-| `editor.mjs` | Project validation, migration (v1–v9), sizes, default layers, brush-size helpers |
+| `editor.mjs` | Project validation, migration (v1–v10), sizes, default layers, brush-size helpers |
 | `terrain.mjs` | Deterministic generation and bounded sculpt strokes |
 | `brushes.mjs` | Material table, footprints, alpha compositing, Land operation |
 | `earthen.mjs` | Earthen material definitions and procedural ground renderer |
 | `material-paint.mjs` | Per-cell material coverage, blending and Base64 codec |
 | `forests.mjs` | Forest density strokes, woodland canopy, derived canopy relief, habitat cache |
 | `routes.mjs` | Curve sampling, validation and work budget, path/channel rasterization, river field |
-| `reactive-water.mjs` | Sea-connected ocean coverage and advancing front |
-| `water-dropper.mjs` | Basin fill/drain and poured-water simulation |
-| `river-wand.mjs` | River wand: carving dab, trail feeding, erosion and sediment, springs, drying, sea drain |
+| `water-field.mjs` | The live water field (virtual pipes, sea boundary, sleeping region), `seaConnected`, `writeWater` |
+| `water-dropper.mjs` | Basin fill flood test (`createBasinFill`) |
+| `river-wand.mjs` | River wand: carving dab and grading, trail feeding, old-file springs, drying, creeks and their banks |
+| `relief.mjs` | Terrain changes in motion: target map, damped-spring heave, flush, erosion hand-off |
+| `erosion.mjs` | Edit-window erosion: stream-power capacity, deposition, slumping by material, intensity levels, settling |
 | `raster-cache.mjs` | Retained RGBA rasters with dirty-rectangle rerendering |
 | `terrain-detail.mjs` | Close-zoom detail data and GLSL |
 | `terrain3d.mjs` | Projection, Canvas 3D fallback, sampling, full-grid picking, frame scheduler |
 | `gpu-terrain.mjs` | WebGL mesh, buffers, shaders, textures |
-| `walk.mjs` | Walk camera start and movement |
-| `living.mjs` | Living World scene, loop and overlay drawing (including clouds) |
-| `ui.mjs` | Theme and sidebar preferences, resize/collapse/flyout |
+| `ui.mjs` | Theme and sidebar preferences, resize/collapse/flyout, right-panel collapse and 3D preview preference |
+| `preview3d.mjs` | Right-panel live 3D preview: throttled coarse render, drag-to-rotate, open 3D |
 | `icons.mjs` | Tool and settings icons |
 | `landmarks.mjs`, `shapes.mjs`, `eraser.mjs` | Legacy landmark atlas, legacy drawing geometry and hit testing |
 | `contrast.mjs` | Contrast utilities for tests |
@@ -300,14 +303,14 @@ All cell arrays are row-major `i = y × N + x`. Internally X/Y are horizontal; t
 | --- | --- | --- | --- |
 | `heights` | Float32Array N² | yes | Authoritative bed |
 | `paint`, `paintColors`, `paintAlpha` | Uint8 N², Uint8Clamped 3N², Float32 N² | yes | Legacy material marker, blended RGB, coverage |
-| `surfaceMaterials` | 8 bytes × N² | yes (Base64) | Ground material coverage |
+| `surfaceMaterials` | 11 bytes × N² | yes (Base64) | Ground material coverage |
 | `forest` | Float32Array N² | yes | Forest density 0–1 |
 | `routes` | Array | yes | Committed Path/River records |
-| `waterDrops`, poured water | Arrays | yes, when non-empty | Basin fills, poured water |
+| `waterDrops`, `pouredWater`, `springs` | Arrays | yes, when non-empty | Water **sources**: basin levels, droplet amounts released per cell, springs. The water itself is derived and never saved |
 | `marks`, `drawings` | Arrays | yes | Legacy content (no `town` marks) |
 | `riverWater`, ocean coverage, `surfaceHeights` | Derived | no | Local and ocean water, effective display/picking surface |
 | woodland, earthen and detail rasters | Derived | no | Textures and caches |
-| `routeDraft`, Walk camera, Living World state | Transient | no | UI state |
+| `routeDraft` | Transient | no | UI state |
 
 Data flow: a gesture checks visibility/locks and snapshots history → edits authoritative arrays → `refresh()` marks surfaces and textures dirty and requests one coalesced frame → `updateSurface()` refreshes effective geometry for picking → `flushTexture()` rerenders only the dirty rectangle (plus two cells of padding) during scheduled frames, never per pointer event → GPU/Canvas rendering, sampling and picking all read the same effective surface. Save and history store authoritative data only.
 
@@ -326,23 +329,23 @@ Keep effective water geometry consistent across rendering, cursor projection and
 Downloads are JSON named `<sanitized-name>.world.json` (not the WorldPainter desktop format).
 
 ```ts
-type ProjectV9 = {
-  version: 9;
+type Project = {
+  version: 9 | 10;
   size: 128 | 192 | 256 | 512;      // missing size → 256
   floor: number; ceiling: number;    // integers; floor 0..120, ceiling 100..255, ≥ 30 apart; missing → 20 / 190
   name: string;                      // ≤ 80 chars
   heights: number[];                 // N², 0..255 (3 decimals)
-  paint: number[];                   // N², 0..9
+  paint: number[];                   // N², 0..9 in v9 or 0..12 in v10
   paintColors: number[];             // 3N², 0..255
   paintAlpha: number[];              // N², 0..1 (4 decimals)
-  surfaceMaterials: string;          // Base64 of N×N×8 coverage bytes, '' when empty
+  surfaceMaterials: string;          // Base64 of N² × 8 (v9) or N² × 11 (v10) bytes, '' when empty
   forest: number[];                  // N², 0..1 (4 decimals)
   sea: number;                       // 10..150
   water: boolean; shade: boolean;
   routes: (PathRoute | RiverRoute)[];
   waterDrops?: { cell: number; level: number }[];   // ≤ 32
-  pouredWater?: [cell: number, amount: number][];   // sorted by cell; amount 1e-5..1e8
-  springs?: [cell: number, rate: number][];         // ≤ 64; rate 0 < r ≤ 100 (Water %)
+  pouredWater?: [cell: number, amount: number][];   // sorted by cell; amount the droplet released there (old files: settled depth), 1e-5..1e8
+  springs?: [cell: number, rate: number][];         // ≤ 64; rate 0 < r ≤ 100; replayed with full supply (old files may carry a third `remaining`)
   marks: LegacyLandmark[];           // tree | mountain
   shapes: LegacyShape[];
   layers: Record<'surface'|'landmarks'|'shapes'|'elevation'|'rivers'|'forests',
@@ -370,8 +373,8 @@ Worlds live in IndexedDB database `landwright` (version 1):
 | --- | --- |
 | `landwright-current` | Id of the world to reopen next visit |
 | `worldpainter-project` | Before v2.14, the single saved project. On the first v2.14 visit it becomes the first library world and the key is removed once IndexedDB has it. Still written as the only save when IndexedDB is unavailable. |
-| `landwright-ui` | `{ theme, sidebarWidth, collapsed }` |
-| `landwright-living` | `{ enabled, clouds, waterMotion, vegetationMotion }` |
+| `landwright-ui` | `{ theme, sidebarWidth, collapsed, rightCollapsed, preview3d }` (preview defaults on) |
+| `landwright-erosion` | `off` / `gentle` (default) / `lively` / `wild` |
 
 Startup: the editor draws (hidden for up to 1.5 s), the library opens, worlds deleted 30+ days ago are purged, then the remembered world (or the most recently edited) loads. If IndexedDB is empty, whatever the editor shows (the old single save, or the default island) is stored as the first world. If every world is in Recently deleted, Worlds opens and cannot be dismissed until one is restored or created.
 
@@ -379,14 +382,14 @@ Autosave is debounced by 600 ms and writes only the open world; the thumbnail re
 
 Artwork for a closed world: `withWorld` loads its project into the editor behind the full-screen library, composes the image, and loads the open world back with its undo history, camera and pending-save state. Nothing is saved during the swap.
 
-Not saved: undo/redo, current tool/material/footprint, slider settings, workspace mode, camera, zoom, view, grid/contours, generation options, route drafts, Living World state.
+Not saved: undo/redo, current tool/material/footprint, slider settings, workspace mode, camera, zoom, view, grid/contours, generation options, route drafts.
 
 Undo keeps 35 full project snapshots for the open world and is cleared when another world opens. A new edit clears redo. Route commits and basin fills are single undo steps, and pouring is undoable; name typing groups per focus session. Undo with an open route draft cancels the draft first. Escape stops a brush stroke but does not roll it back.
 
 | Export | Size | Content |
 | --- | --- | --- |
 | Project | JSON | Authoritative data (§7) |
-| Map PNG | 1024² / 2048² (default) / 4096², chosen in the world's menu | Top-down visible terrain, materials, settled water, woodland, legacy overlays. No grid, cursor, drafts, UI, HUD or Living World. |
+| Map PNG | 1024² / 2048² (default) / 4096², chosen in the world's menu | Top-down visible terrain, materials, settled water, woodland, legacy overlays. No grid, cursor, drafts, UI or HUD. |
 | Heightmap PNG | N², 8-bit gray | Rounded bed elevations; no water, canopy or detail |
 
 ## 9. Development, verification and release
@@ -406,7 +409,6 @@ Open `http://localhost:8000/` (serve over HTTP; do not open the file directly). 
 214 tests in `tests/` (Node unit tests plus jsdom interaction tests with stubbed canvas). They verify data, events, history and rendering logic, not GPU pixels, PNG encoding, touch, or perceived quality. Notes:
 
 - `interactions.test.mjs` compares whole project states. A failing `deepEqual` on large arrays can exhaust memory and kill the process instead of printing a diff; run the file alone with `node --test --test-reporter=spec tests/interactions.test.mjs` to find the test.
-- Living World tests need queued animation frames: bind the loop to `document.defaultView.requestAnimationFrame`, not a synchronous stub (see `living-interactions.test.mjs`).
 
 Also run `node --check` on changed modules and `git diff --check`.
 
@@ -417,24 +419,22 @@ Also run `node --check` on changed modules and `git diff --check`.
 3. Raise/Lower/Smooth/Flatten and Land near edges; Flatten rim opt-out; D/E behavior per tool.
 4. Path and River drafts in 2D and 3D: Enter, double-click, Finish, Escape, one-point no-op, middle-pan during a draft, undo during a held drag.
 5. Water: cut a channel into a dry basin, fill/drain a basin, pour and remove water, Water off, River water hidden/locked, Reflow.
-6. Walk in and out; Esc restores the previous view.
-7. Living World on/off and each option; pauses during edits and reduced motion; absent from exports.
-8. Both themes, collapsed rail, narrow sidebar, ~500px window, settings flyout.
-9. Map PNG at each size and Heightmap PNG in a real browser, for the open world and a closed one.
-10. A real GPU browser and the Canvas fallback.
+6. Both themes, collapsed rail, narrow sidebar, ~500px window, settings flyout.
+7. Map PNG at each size and Heightmap PNG in a real browser, for the open world and a closed one.
+8. A real GPU browser and the Canvas fallback.
 
 ### Releasing
 
 GitHub Pages builds `main:/` automatically (legacy build; no workflow file). Before merging a release PR:
 
-- Bump the cache revision **everywhere at once**: the `?v=` query on `style.css`, `theme.css` and `app.mjs` in `index.html`, and on every local module import. `assets.test.mjs` checks they match. Current value: `2.14.0`. Update the footer version when appropriate. Documentation-only changes need no bump.
+- Bump the cache revision **everywhere at once**: the `?v=` query on `style.css`, `theme.css` and `app.mjs` in `index.html`, and on every local module import. `assets.test.mjs` checks they match. Current value: `2.16.0`. Update the footer version when appropriate. Documentation-only changes need no bump.
 - Check help text, tutorial and KB against the implemented controls.
 
 After merging, find the Pages run for the exact merge commit, wait for success, then load the live site and confirm the footer and the changed flow. A push is not a deployment. To roll back, revert the faulty commits through a PR and verify Pages again; note any schema implications for files saved by the newer version.
 
 ## 10. Reusable development skill
 
-This skill folder contains [`SKILL.md`](../SKILL.md) and `references/handoff.md`, a snapshot of this document with links rebased for use outside the repository. Refresh the snapshot in the same PR whenever this document changes. In a checkout, this file and the code take precedence over any installed snapshot.
+`.agents/skills/landwright-development/` contains `SKILL.md` and `references/handoff.md`, a snapshot of this document with links rebased for use outside the repository. Refresh the snapshot in the same PR whenever this document changes. In a checkout, this file and the code take precedence over any installed snapshot.
 
 Fresh-session prompt: **"Use landwright-development to continue Landwright. Read the current handoff, inspect HEAD and open PRs, and implement the requested change on a branch while keeping the tutorial and KB current."**
 

@@ -1,5 +1,5 @@
-import {rasterFrame} from './raster-cache.mjs?v=2.15.0';
-import {MATERIAL_IDS} from './material-paint.mjs?v=2.15.0';
+import {rasterFrame} from './raster-cache.mjs?v=2.16.0';
+import {MATERIAL_IDS} from './material-paint.mjs?v=2.16.0';
 
 export const INK_BRUSHES = [
   {id:1,name:'Hatch',swatch:'#826447',description:'Slope-following pen strokes'},
