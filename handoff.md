@@ -33,7 +33,7 @@ This document describes **the app as it is now**. It is edited in place whenever
 
 Several agents and people change this repository. These rules exist because earlier work drifted when they were not followed.
 
-- **Roles.** The user decides product direction. ChatGPT/Codex handles art direction and, task by task, implementation. Claude handles UI/app review and, when asked, implementation. Whoever is assigned a task owns those files until it merges.
+- **Roles** (set by the user on December 1, 2026). The user decides product direction. **Claude owns the code**: it implements, reviews and merges changes, and keeps the tests and this handoff current. **ChatGPT/Codex handles art direction** (look and visual style: materials, palettes, textures, illustration, map style). Codex still contributes, including code for art work, but through a branch and PR that Claude reviews and merges; Codex does not merge to `main` itself. Before starting work, check open PRs so two agents do not change the same files at once.
 - **Branches and pull requests.** Every change goes through a branch and a PR; do not push to `main` directly. A PR description says what changed, how it was verified, and what was not verified (real GPU, touch, etc.).
 - **This document.** The agent that changes behavior updates the relevant section here in the same PR, by editing it. Add release notes, measurements and rationale to `docs/release-history.md` instead of new sections here. Keep the skill snapshot (§10) in sync.
 - **No CI yet.** There is no `.github/workflows`. Run `npm test` before every PR. Adding a test workflow is an open item (§11).
