@@ -1,29 +1,29 @@
-import {INK_BRUSHES,parchmentRelief,renderParchment} from './parchment.mjs?v=2.16.0';
-import {BIOME_BRUSHES,biomeCell} from './biome-paint.mjs?v=2.16.0';
-import{wandDab,springSupply,dryArea,feedSprings,feedTrail,WAND_DEFAULTS,STROKE_WATER,creekRoute}from'./river-wand.mjs?v=2.16.0';
-import{erodeField,slump,settleSuspended,talusSlope,EROSION_LEVELS,DEFAULT_EROSION}from'./erosion.mjs?v=2.16.0';
-import{createRelief}from'./relief.mjs?v=2.16.0';
-import {createCanvasRaster} from './raster-cache.mjs?v=2.16.0';
-import {createMapDetail, packTerrainDetail} from './terrain-detail.mjs?v=2.16.0';
-import {createBasinFill,MAX_WATER_DROPS} from './water-dropper.mjs?v=2.16.0';
-import{EARTHEN_MATERIALS,renderEarthen}from'./earthen.mjs?v=2.16.0';
-import{MATERIAL_IDS,encodeProjectMaterials,loadProjectMaterials,applyMaterialCoverage}from'./material-paint.mjs?v=2.16.0';
-import{forestStroke,buildWoodland,renderWoodland,woodlandSurface,createForestHabitatCache}from'./forests.mjs?v=2.16.0';
-import{makeRoute,applyRoute,riverField,routeTouches,waterSurface,routeWork,PROJECT_WORK_LIMIT,routeRadius,routeFractions,reflowRivers,validRoute,MAX_ROUTES,MAX_ROUTE_POINTS}from'./routes.mjs?v=2.16.0';
-import{generate,stroke,heightStroke,strengthStroke,removeSpikes,fitHeightRange,DEFAULT_FLOOR,DEFAULT_CEILING,FLOOR_MAX,CEILING_MIN,MIN_RANGE,finishSeaCut}from'./terrain.mjs?v=2.16.0';
-import{brushDelta,resizeBrush,normalizeProject,defaultLayers,isWorldSize}from'./editor.mjs?v=2.16.0';
-import{openLibrary,worldMeta,activeWorlds,deletedWorlds,sortWorlds,copyName}from'./library.mjs?v=2.16.0';
-import{renderWorldCards,renderTrash,renderWorldMenu,libraryFootText}from'./library-view.mjs?v=2.16.0';
-import{drawLandmark,createLandmarkAtlas,ATLAS_TYPES}from'./landmarks.mjs?v=2.16.0';
-import{MATERIALS,blendPaint,brushWeight,coastStroke}from'./brushes.mjs?v=2.16.0';
-import{drawShape,drawProjectedShape}from'./shapes.mjs?v=2.16.0';
-import{renderTerrain,projectTerrain,pickTerrain,sampleTerrain,terrainScale,verticalScale,createFrameScheduler}from'./terrain3d.mjs?v=2.16.0';
-import{initUI}from'./ui.mjs?v=2.16.0';
-import{createTerrainPreview,viewDirection}from'./preview3d.mjs?v=2.16.0';
-import{toolIcon}from'./icons.mjs?v=2.16.0';
-import{touchesShape}from'./eraser.mjs?v=2.16.0';
-import {createWaterField, writeWater, seaConnected, SPILL_MARGIN, WET} from './water-field.mjs?v=2.16.0';
-import{createGPUTerrain}from'./gpu-terrain.mjs?v=2.16.0';
+import {INK_BRUSHES,parchmentRelief,renderParchment} from './parchment.mjs?v=2.17.0';
+import {BIOME_BRUSHES,biomeCell} from './biome-paint.mjs?v=2.17.0';
+import{wandDab,springSupply,dryArea,feedSprings,feedTrail,WAND_DEFAULTS,STROKE_WATER,creekRoute}from'./river-wand.mjs?v=2.17.0';
+import{erodeField,slump,settleSuspended,talusSlope,EROSION_LEVELS,DEFAULT_EROSION}from'./erosion.mjs?v=2.17.0';
+import{createRelief}from'./relief.mjs?v=2.17.0';
+import {createCanvasRaster} from './raster-cache.mjs?v=2.17.0';
+import {createMapDetail, packTerrainDetail} from './terrain-detail.mjs?v=2.17.0';
+import {createBasinFill,MAX_WATER_DROPS} from './water-dropper.mjs?v=2.17.0';
+import{EARTHEN_MATERIALS,renderEarthen}from'./earthen.mjs?v=2.17.0';
+import{MATERIAL_IDS,encodeProjectMaterials,loadProjectMaterials,applyMaterialCoverage}from'./material-paint.mjs?v=2.17.0';
+import{forestStroke,buildWoodland,renderWoodland,woodlandSurface,createForestHabitatCache}from'./forests.mjs?v=2.17.0';
+import{makeRoute,applyRoute,riverField,routeTouches,waterSurface,routeWork,PROJECT_WORK_LIMIT,routeRadius,routeFractions,reflowRivers,validRoute,MAX_ROUTES,MAX_ROUTE_POINTS}from'./routes.mjs?v=2.17.0';
+import{generate,stroke,heightStroke,strengthStroke,removeSpikes,fitHeightRange,DEFAULT_FLOOR,DEFAULT_CEILING,FLOOR_MAX,CEILING_MIN,MIN_RANGE,finishSeaCut}from'./terrain.mjs?v=2.17.0';
+import{brushDelta,resizeBrush,normalizeProject,defaultLayers,isWorldSize}from'./editor.mjs?v=2.17.0';
+import{openLibrary,worldMeta,activeWorlds,deletedWorlds,sortWorlds,copyName}from'./library.mjs?v=2.17.0';
+import{renderWorldCards,renderTrash,renderWorldMenu,libraryFootText}from'./library-view.mjs?v=2.17.0';
+import{drawLandmark,createLandmarkAtlas,ATLAS_TYPES}from'./landmarks.mjs?v=2.17.0';
+import{MATERIALS,blendPaint,brushWeight,coastStroke}from'./brushes.mjs?v=2.17.0';
+import{drawShape,drawProjectedShape}from'./shapes.mjs?v=2.17.0';
+import{renderTerrain,projectTerrain,pickTerrain,sampleTerrain,terrainScale,verticalScale,createFrameScheduler}from'./terrain3d.mjs?v=2.17.0';
+import{initUI}from'./ui.mjs?v=2.17.0';
+import{createTerrainPreview,viewDirection}from'./preview3d.mjs?v=2.17.0';
+import{toolIcon}from'./icons.mjs?v=2.17.0';
+import{touchesShape}from'./eraser.mjs?v=2.17.0';
+import {createWaterField, writeWater, seaConnected, SPILL_MARGIN, WET} from './water-field.mjs?v=2.17.0';
+import{createGPUTerrain}from'./gpu-terrain.mjs?v=2.17.0';
 let terrainPreview=null;let N=256;const $=id=>document.getElementById(id),map=$('map'),ctx=map.getContext('2d'),mini=$('preview'),mc=mini.getContext('2d'),off=document.createElement('canvas');off.width=off.height=N;const oc=off.getContext('2d');let heights=fitHeightRange(generate(N,42)),paint=new Uint8Array(N*N),tool='raise',material=1,view='terrain',sea=62,water=true,shade=true,contours=true,grid=false,zoom=1,pan={x:0,y:0},undo=[],redo=[],down=false,last=null,modified=false,rotation=0,saveTimer,marks=[],layers=defaultLayers(),selectedShape='island',brushPosition=null,nameEditSnapshot=null,paintColors=new Uint8ClampedArray(N*N*3),paintAlpha=new Float32Array(N*N),drawings=[],brushPreset='soft',workspaceMode='2d',camera={yaw:-.65,pitch:.65,zoom:1},orbitPointer=null,paintStroke=null,textureDirty=true,sceneDirty=true,gpu=null,gpuFailed=false,gpuFailureReason='',orbitMode=false,lastFrameTime=0,averageFps=0,eraseTarget='surface',routes=[],routeDraft=null,routeHover=null,riverWater=new Float32Array(N*N).fill(-1),surfaceHeights=heights,riverWaterDirty=true;
 document.querySelectorAll('[data-tool]').forEach(button=>{button.querySelector('b').outerHTML=toolIcon(button.dataset.tool);button.title={path:'Place a path (J)',river:'Carve a river (V)',land:'Build a coast · Shift cuts channels from the ocean (C)',raise:'Raise terrain (R)',lower:'Lower terrain (L)',smooth:'Smooth terrain (Q)',flatten:'Flatten terrain (F)',paint:'Paint surface (B / P)'}[button.dataset.tool];button.setAttribute('aria-label',button.title);});
 $('rail-settings').innerHTML=toolIcon('settings');
@@ -739,9 +739,9 @@ function renderLayers(){riverWaterDirty=true;let hasRivers=routes.some(r=>r.type
  $('layers').innerHTML=Object.entries(names).map(([key,[name,desc]])=>`<div class="layer-row ${layers[key].visible?'':'is-hidden'}"><button data-layer="${key}" data-action="visible" aria-label="${layers[key].visible?'Hide':'Show'} ${name}" aria-pressed="${layers[key].visible}" title="Toggle visibility"><svg class="layer-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z"/>${layers[key].visible?'<circle cx="12" cy="12" r="3"/>':'<path d="M4 4l16 16"/>'}</svg></button><div class="layer-name">${name}<small>${desc}</small></div><button data-layer="${key}" data-action="locked" aria-label="${layers[key].locked?'Unlock':'Lock'} ${name}" aria-pressed="${layers[key].locked}" title="${layers[key].locked?'Unlock':'Lock'} layer"><svg class="layer-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/>${layers[key].locked?'<path d="M8 11V8a4 4 0 0 1 8 0v3"/>':'<path d="M8 11V8a4 4 0 0 1 7.5-2"/>'}</svg></button></div>`).join('');selectTool(tool);}
 $('reflow-rivers').onclick=()=>{if(!routes.some(r=>r.type==='river')||layers.elevation.locked||!layers.elevation.visible||layers.rivers.locked||!layers.rivers.visible)return;cancelStroke();let updated=reflowRivers(routes,heights,N);snapshot();routes=updated;for(let route of routes)if(route.type==='river')applyRoute(route,heights,paint,paintColors,paintAlpha,N);riverWaterDirty=true;renderLayers();refresh();persist();notify('Rivers reflowed and channels recut. Undo restores the previous state.');};
 $('layers').onclick=e=>{let b=e.target.closest('[data-layer]');if(!b)return;snapshot();layers[b.dataset.layer][b.dataset.action]=!layers[b.dataset.layer][b.dataset.action];renderLayers();refresh();persist();};
-const shapes=[['island','Island'],['archipelago','Archipelago'],['continent','Continent'],['atoll','Atoll'],['blank','Open ocean'],['flat','Flat grass']];
+const shapes=[['island','Island'],['archipelago','Archipelago'],['continent','Continent'],['atoll','Atoll'],['highlands','Ridge Country'],['blank','Open ocean'],['flat','Flat grass']];
 $('shape-presets').innerHTML=shapes.map(([id,name])=>`<button type="button" data-shape="${id}" aria-pressed="${id===selectedShape}" class="${id===selectedShape?'selected':''}"><canvas width="80" height="80" aria-hidden="true"></canvas>${name}</button>`).join('');
-const shapeDescriptions={island:'A connected landmass surrounded by open water.',archipelago:'Scattered islands, sheltered channels and room to explore.',continent:'Broad connected land with an open coast.',atoll:'A ring of land around a low basin. Cut a channel to let in seawater.',blank:'Open ocean. Add land wherever your story begins.',flat:'Completely level grass at height 80. A blank slate for deliberate sculpting.'};
+const shapeDescriptions={island:'A connected landmass surrounded by open water.',archipelago:'Scattered islands, sheltered channels and room to explore.',continent:'Broad connected land with an open coast.',atoll:'A ring of land around a low basin. Cut a channel to let in seawater.',highlands:'Long folded ridges and sheltered valleys, ready to sculpt.',blank:'Open ocean. Add land wherever your story begins.',flat:'Completely level grass at height 80. A blank slate for deliberate sculpting.'};
 function paintTerrainPreview(canvas,n,shape){canvas.width=canvas.height=n;let cx=canvas.getContext('2d'),a=fitHeightRange(generate(n,Number.isFinite(+$('seed').value)?+$('seed').value:42,{shape,relief:+$('relief').value/100})),img=cx.createImageData(n,n),wet=seaConnected(a,n,62);for(let i=0;i<a.length;i++){let h=a[i],v=wet[i]?[34,68,73]:h<66?[175,166,116]:h>180?[216,216,195]:h>145?[140,145,116]:h>110?[108,132,84]:[93,126,73],x=i%n,y=Math.floor(i/n),light=wet[i]?1:Math.max(.47,Math.min(1.4,1+((a[y*n+Math.min(n-1,x+1)]-a[y*n+Math.max(0,x-1)])+(a[Math.min(n-1,y+1)*n+x]-a[Math.max(0,y-1)*n+x]))*.055));img.data.set([...v.map(c=>Math.round(Math.min(255,c*light))),255],i*4);}cx.putImageData(img,0,0);}
 function renderNewWorldPreview(){let n=+$('world-size').value;if(!isWorldSize(n))return;paintTerrainPreview($('world-preview'),n,selectedShape);$('shape-title').textContent=shapes.find(s=>s[0]===selectedShape)[1];$('shape-description').textContent=shapeDescriptions[selectedShape];$('new-world-summary').textContent=({128:'Quick sketch',192:'Standard',256:'Detailed',512:'Experimental'})[n]+' · '+n+' × '+n+' samples';$('world-size-help').textContent=({128:'Lightest editing workload. Good for quick ideas.',192:'A balance of detail and editing speed.',256:'Four times the samples of Quick sketch for finer edits.',512:'Four times the samples of Detailed. Editing may be slower.'})[n]+' Image export resolution is chosen separately.';let level=['flat','blank'].includes(selectedShape);$('relief').disabled=level;$('generation-note').textContent=level?'This start is completely level; seed and relief do not change it.':'The same seed and settings recreate the same terrain.';}
 function renderPresets(){document.querySelectorAll('[data-shape]').forEach(b=>paintTerrainPreview(b.querySelector('canvas'),80,b.dataset.shape));renderNewWorldPreview();}

@@ -439,6 +439,10 @@ Found while testing: an autosave redraw of the library threw away a rename in pr
 Verified: 220 tests, including storage tests against an in-process IndexedDB stand-in and app tests for migration, switching, rename, duplicate, delete/restore/purge, import, artwork and reopening. In headless Chromium: a single-slot save migrated and the old key cleared; a 2048² map PNG (3.2 MB) downloaded from a closed world while another stayed open; a reload reopened the last world with its edit; both themes and a 390px width had no horizontal overflow and no console errors. Real-GPU and touch checks remain outstanding.
 
 
+## v2.16 — Ridge Country procedural start
+
+New World adds a seventh terrain start: **Ridge Country**. A seed-driven domain warp bends multi-scale ridged noise into long folded ranges with smaller broken ridges, while a broad land mask keeps the coast usable. The preset joins the existing preview and relief controls; it adds no new tools, project fields, assets or runtime dependencies. Existing starts are unchanged. Generation is tested for repeatability, distinct output, and land/sea coverage.
+
 ## v2.15 — Parchment cartography
 
 Parchment renders the existing editable terrain as a paper map in 2D and 3D. Raise, Lower, and Land redraw elevation ink as the terrain changes. The paper relief sharpens folds visually. All eleven materials use distinct pen textures, and existing biome brushes mix those textures with canopy coverage. The Ink brushes write existing material and Forest channels. Parchment Map PNGs use the same raster as the workspace.
@@ -517,3 +521,7 @@ The user wanted terrain to visibly rise out of the ocean. They asked for Stage 4
 - **Tests:** 245 pass. New tests cover the relief module (easing curve, exact arrival, flush, strokes building on the target, erosion hand-off), the wet sheen in the water layer, and an interaction test (still rising just after release, arrived a moment later, a new stroke lands the previous one, one undo per stroke). A read-only `liveBed()` test hook was added next to `waterDepth()`.
 - **"Make it slower and more dramatic"** (same day). The exponential ease, whose fastest movement was at the start, was replaced by a damped spring (ζ 0.6, ω 5.6 rad/s): a gentle start, a surge about 9.5% past the target, and settling by about 1.6 s. Sinking ground dips and rebounds. Measured after a Raise click: 86% at 0.28 s and 107% at its peak around 0.5–0.8 s.
 - **Bug found while measuring it:** `state()` landed the motion, so the autosave 600 ms after each edit cut the heave short (90%, then a jump to 100%, with no overshoot). `state()` now saves the target and leaves the motion running. Cost rose with the longer motion: a Land stroke takes about 1.5 s of long tasks and a Raise click about 0.9 s (0.7 s and 0.3 s for the quick version). Tests: 246 pass; the relief tests now check the gentle start, the bounded overshoot and the dip on sinking.
+
+### Released as v2.17 (December 1, 2026)
+
+While PR #23 was in review, PR #24 (Ridge Country) shipped as v2.16, so this release took **v2.17** (cache revision `2.17.0`). `main` was merged into the branch first. The conflicts were the module import versions, Ridge Country's preset description in `app.mjs` (restored by hand after conflict resolution), the generator in `terrain.mjs`, the README preset list, and the handoff's release rows.
