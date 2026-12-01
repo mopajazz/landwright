@@ -506,3 +506,12 @@ The user tested the branch preview: the right panel, sea breach, River, Erosion 
 - **"Muddy at first, then settles … mud texture rising from the edge of the landform … after about 3 seconds the land calms down."** There were three causes. The sea's ripples lapping on beaches were eroded within the window; ground within 0.25 of sea level is now never picked up. The tint was too strong; it's now capped at 50% and half as sensitive. And all suspended sediment dropped in one frame when the window closed; a settling phase of up to 1.2 s now lets it drop gradually. Verified by re-running the stroke that showed the brown coastline (gone at Gentle and Wild). At Wild, foam at the river mouth still looks speckled for a moment.
 - **"Keep the most consistent setting the default":** the default Erosion setting is now Gentle. A stored choice in a browser still wins.
 - Tests: 240 pass, with new tests for beaches not being eroded and for gradual settling.
+
+## Stage 4: relief in motion — December 1, 2026
+
+The user wanted terrain to visibly rise out of the ocean. They asked for Stage 4 without choosing a speed, so the suggested defaults were used: a quick heave, all sculpting tools, and a wet sheen on risen ground.
+- **`relief.mjs`:** terrain tools write a target, and the bed eases toward it (TAU 90 ms). Measured in the browser after a single Raise click: 60% at about 130 ms and 94% at about 280 ms. Brush algorithms are unchanged because they operate on the target. The ground lands at once before any new stroke, undo, save or world switch, on hidden tabs and under reduced motion.
+- **The water reacts:** rising ground pushes the sea off and sinking ground lets it in, with the field woken over the moving region each frame. Erosion during easing is carried into the target.
+- **Wet sheen:** ground that rises while under water shows dark and wet once the water drains, and dries over about 3 s.
+- **Checked and not a bug:** after a Land stroke the new plateau stays darker than its surroundings. A depth probe showed no stranded water (dry within 1 s, 22 blocks above sea). It's the Land plateau's existing flat look; only the first ~3 s of darkening is the sheen.
+- **Tests:** 245 pass. New tests cover the relief module (easing curve, exact arrival, flush, strokes building on the target, erosion hand-off), the wet sheen in the water layer, and an interaction test (still rising just after release, arrived a moment later, a new stroke lands the previous one, one undo per stroke). A read-only `liveBed()` test hook was added next to `waterDepth()`.

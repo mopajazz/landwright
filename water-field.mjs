@@ -227,7 +227,9 @@ export function createWaterField(n, {sea = 62} = {}) {
 // authored creek surface). With `inland: false` only water on ground below
 // sea level shows (the River and lake water layer is hidden). Returns true when
 // any water is visible.
-export function writeWater(bed, field, base, rgba, surface, {inland = true, sea = -Infinity} = {}) {
+// `wet` (optional, 0..1 per cell): ground that has just risen out of the water,
+// drawn as a dark sheen that fades as it dries.
+export function writeWater(bed, field, base, rgba, surface, {inland = true, sea = -Infinity, wet = null} = {}) {
   const {depth, speed, sediment} = field;
   let any = false;
   for (let i = 0; i < bed.length; i++) {
@@ -236,7 +238,12 @@ export function writeWater(bed, field, base, rgba, surface, {inland = true, sea 
     const visible = d > WET && level >= base[i] && (inland || bed[i] < sea);
     if (surface) surface[i] = visible ? Math.max(base[i], level) : base[i];
     if (!rgba) { any ||= visible; continue; }
-    if (!visible) { rgba[o + 3] = 0; continue; }
+    if (!visible) {
+      const damp = wet ? wet[i] : 0;
+      if (damp > 0) { any = true; rgba[o] = 22; rgba[o + 1] = 30; rgba[o + 2] = 26; rgba[o + 3] = damp * 120; }
+      else rgba[o + 3] = 0;
+      continue;
+    }
     any = true;
     const tint = Math.min(1, d / 65), foam = Math.min(1, Math.max(0, speed[i] - .35) * 1.4) * Math.min(1, d * 2);
     // water carrying sediment turns the colour of the ground it carved

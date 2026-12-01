@@ -184,3 +184,15 @@ test('sediment rides with the water, is conserved, and tints it', () => {
   writeWater(bed, field, bed.slice(), rgba, null);
   assert.ok(muddy[i * 4] > rgba[i * 4] + 10, 'water carrying sediment is browner');
 });
+
+test('freshly risen ground shows a fading wet sheen; water and dry ground are unaffected', () => {
+  const n = 6, bed = new Float32Array(n * n).fill(70), field = createWaterField(n, {sea: 0});
+  field.depth[7] = 1;
+  const wet = new Float32Array(n * n); wet[8] = 1; wet[9] = .25;
+  const rgba = new Uint8ClampedArray(n * n * 4);
+  writeWater(bed, field, bed.slice(), rgba, null, {wet});
+  assert.ok(rgba[8 * 4 + 3] > rgba[9 * 4 + 3] && rgba[9 * 4 + 3] > 0, 'wetter ground is darker');
+  assert.ok(rgba[8 * 4] < 40, 'and dark');
+  assert.equal(rgba[10 * 4 + 3], 0, 'dry ground has no sheen');
+  assert.equal(rgba[7 * 4 + 3], 255, 'water draws as water');
+});
