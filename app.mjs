@@ -826,7 +826,7 @@ function storedCurrent(){try{return localStorage.getItem(CURRENT_KEY)}catch{retu
 const metaFor=id=>libraryWorlds.find(w=>w.id===id);
 function setMeta(meta){const i=libraryWorlds.findIndex(w=>w.id===meta.id);if(i<0)libraryWorlds.push(meta);else libraryWorlds[i]=meta;}
 function thumbnail(){try{const url=composeMap(THUMB_SIZE).toDataURL('image/png');return typeof url==='string'&&url.startsWith('data:image/')&&url.length>64?url:undefined}catch{return undefined}}
-function setSaveStatus(kind){const[long,short]={saving:['Saving changes…','Saving…'],saved:['All changes saved locally','Saved in browser'],failed:['Not saved · download a backup from Worlds','Not saved · open Worlds']}[kind];$('save-status').textContent=long;$('save-badge').textContent=short;}
+function setSaveStatus(kind){const[long,short]={saving:['Saving changes…','Saving…'],saved:['All changes saved locally','Saved in browser'],failed:['Not saved · download a backup from Worlds','Not saved · open Worlds']}[kind];$('save-status').textContent=long;$('save-badge').textContent=short;$('save-badge').dataset.state=kind;}
 function saveNow(){clearTimeout(saveTimer);saveTimer=null;if(!document.defaultView||!$('worldname'))return Promise.resolve(false);saving=saving.then(writeCurrent,writeCurrent);return saving}
 async function writeCurrent(){
  await libraryReady;if(!document.defaultView||!$('worldname'))return false;if(!modified&&!thumbDue)return true;

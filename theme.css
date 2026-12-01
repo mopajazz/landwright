@@ -54,11 +54,11 @@ input[type=range]::-moz-range-track{height:4px;background:var(--border);border-r
 .sidebar-collapsed{--sidebar-track:64px}.sidebar-collapsed .sidebar-head{padding:10px 6px;justify-content:center}.sidebar-collapsed .sidebar-head>span{display:none}.sidebar-collapsed #collapse-sidebar svg{transform:rotate(180deg)}
 .sidebar-collapsed .tools{grid-template-columns:minmax(0,1fr);padding:0 7px 8px;gap:5px}.sidebar-collapsed .tools button,.sidebar-collapsed .tools button:last-child{font-size:0;flex-direction:row;justify-content:center;height:43px;padding:6px;gap:0;grid-column:auto}.sidebar-collapsed .tools button>span{display:none}.sidebar-collapsed .tools .tool-icon{width:25px;height:25px}
 .sidebar-collapsed .rail-settings{display:flex;justify-content:center;align-items:center;flex-shrink:0;width:43px;height:40px;margin:6px auto 12px;border:1px solid var(--border);background:var(--surface)}
-.sidebar-collapsed .tool-settings{display:none}.sidebar-collapsed.tool-settings-open .tool-settings{display:flex;position:fixed;left:70px;top:92px;bottom:26px;width:280px;max-width:calc(100vw - 82px);background:var(--panel);border:1px solid var(--border);border-radius:7px;overflow:auto;z-index:35;box-shadow:0 12px 35px #0005}
+.sidebar-collapsed .tool-settings{display:none}.sidebar-collapsed.tool-settings-open .tool-settings{display:flex;position:fixed;left:70px;top:var(--chrome-h,52px);bottom:26px;width:280px;max-width:calc(100vw - 82px);background:var(--panel);border:1px solid var(--border);border-radius:7px;overflow:auto;z-index:35;box-shadow:0 12px 35px #0005}
 .sidebar-collapsed .settings-popover-head{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--line);z-index:1;font-size:10px;letter-spacing:1px}.settings-popover-head button{font-size:22px;width:32px;height:32px;padding:0;border:1px solid var(--border)}
 @media(max-width:1100px){:root{--right-width:220px}.filename{margin-left:0}.brand{font-size:19px}.header-actions{gap:6px}}
 @media(max-width:800px){main{grid-template-columns:var(--sidebar-track) minmax(0,1fr)}.sidebar-collapsed .tools button>span{display:none}}
-@media(max-width:600px){.sidebar-collapsed.tool-settings-open .tool-settings{top:124px}header{gap:8px}.brand{font-size:17px}.header-actions #theme-toggle{display:flex}.header-actions #theme-toggle span{display:none}.brand>span{font-size:7px;letter-spacing:1.7px}.sidebar-head{padding-left:12px}}
+@media(max-width:600px){header{gap:8px}.brand{font-size:17px}.header-actions #theme-toggle{display:flex}.header-actions #theme-toggle span{display:none}.brand>span{font-size:7px;letter-spacing:1.7px}.sidebar-head{padding-left:12px}}
 #world-size{display:block;width:100%;margin:8px 0 18px;padding:10px;background:var(--input);color:var(--fg);border:1px solid var(--border);border-radius:5px}
 .brush-symbol.hard{background:var(--accent);border-radius:50%}
 #sculpt-settings:empty{display:none}
@@ -319,3 +319,12 @@ main{grid-template-columns:var(--sidebar-track) minmax(0,1fr) var(--right-track)
  .right-collapsed.preview3d-on .compass{top:250px}
 }
 @media(max-width:800px){main{grid-template-columns:var(--sidebar-track) minmax(0,1fr)}#collapse-right,.rail-preview3d{display:none}}
+
+/* Single-row app chrome: the view toolbar sits inside the header and wraps to its own row only when it cannot fit. */
+nav button{white-space:nowrap}
+@media(max-width:1599px){.header-actions #theme-toggle span,.header-actions #help span,nav .muted{display:none}}
+@media(max-width:1339px){header{gap:14px}nav button{padding:5px 7px}nav i{margin:0 5px}}
+@media(max-width:1439px){#save-badge:not([data-state=failed]){display:none}}
+@media(max-width:1279px){:root{--chrome-h:92px}header{--hpad:18px;display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-rows:51px minmax(40px,auto);gap:0 20px;padding:0 var(--hpad)}header>.brand{grid-column:1}header>.filename{grid-column:2}header>.header-actions{grid-column:-2;justify-self:end}header>nav{grid-row:2;grid-column:1/-1;margin:0 calc(-1*var(--hpad));padding:0 14px;border-top:1px solid var(--line)}}
+@media(max-width:800px){header{--hpad:12px}}
+@media(max-width:600px){:root{--chrome-h:124px}}
