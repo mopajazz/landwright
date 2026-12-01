@@ -23,10 +23,6 @@ Trees avoid heights below sea level +2, neighboring height changes over 6 blocks
 
 Density is retained beneath unsuitable terrain: flood or steepen a woodland and trees disappear; restore suitable land and they return. Erase Forests to remove that saved density. Path blockers follow saved route geometry, so surface-erasing a path does **not** release its corridor; undo the Path commit to remove that record. Finished route editing/management is still future work.
 
-## Living World canopy breeze
-
-World Settings → Living World → Atmosphere settings includes **Canopy breeze** (on by default). It animates subtle foliage glints at up to 256 canopy locations, without changing the terrain or regenerating the woodland texture each animation frame. The forest itself stays visible when motion is off, paused, or reduced motion is enabled. The existing edit/route/orbit/hidden-tab/diagnostic pause behavior applies. Motion preferences belong to this browser, not the map.
-
 ## Saves, exports and compatibility
 
 New project downloads/autosaves use **schema v5**, including a density value per map cell and a Forests visibility/lock state. Versions 1–4 still import. Their old dark-green Forest paint remains unchanged; it is not automatically converted into trees. Paint Forest over it to add woodland deliberately. Older application versions do not load v5 projects.

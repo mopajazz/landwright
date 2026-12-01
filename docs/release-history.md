@@ -446,3 +446,82 @@ New World adds a seventh terrain start: **Ridge Country**. A seed-driven domain 
 ## v2.15 — Parchment cartography
 
 Parchment renders the existing editable terrain as a paper map in 2D and 3D. Raise, Lower, and Land redraw elevation ink as the terrain changes. The paper relief sharpens folds visually. All eleven materials use distinct pen textures, and existing biome brushes mix those textures with canopy coverage. The Ink brushes write existing material and Forest channels. Parchment Map PNGs use the same raster as the workspace.
+
+## Right panel, 3D preview, and removal of Walk and Living World — November 30 – December 1, 2026
+
+**Right panel.** The user asked for the right panel to collapse like the toolbox and for a toggle for a 3D preview there. The panel now collapses to a 64px rail. A live Canvas 2D render of the terrain (`preview3d.mjs`) sits under the world info, and while 3D Terrain is open it becomes a top-down map with a marker for the camera. The handoff's "do not restore the old preview thumbnail" note was reworded: this preview was requested and is live, not the old static thumbnail.
+
+**Removed at the user's request (December 1).** "Remove the walk feature completely. Also the entire living world system."
+
+- Walk: `walk.mjs`, the nav button, the walk controls, keyboard and pointer-lock handling, and the WebGL shader's eye-level camera branch (`u_walk`, `u_walkPitch`).
+- Living World: `living.mjs`, the overlay canvas, the World Settings switch and Atmosphere options, the `landwright-living` preference, and woodland `accents` (used only by Canopy breeze). The animated ocean front was a Living World option (*Water motion*), so the ocean now always settles at once when a cut connects a basin. `reactive-water.mjs` still exports `advance()` and its unit tests still cover it, but the app no longer calls it.
+- Tests: deleted `walk.test.mjs`, `living.test.mjs` and `living-interactions.test.mjs`. The basin-cut interaction test now checks that the basin fills in the same frame and drains on undo. An interface test checks that no Walk or Living World controls remain. Suite: 234 passed, 0 failed.
+- Docs: the tutorial lost its Walk paragraph and the "Let the landscape breathe" section (later sections renumbered). `docs/kb/living-world.md` was deleted and unlinked. References were removed from the README, the forests, projects and routes KB pages, and the handoff. The older plans and specs under `docs/` still mention both features as history.
+- Stale browser data: an existing `landwright-living` key in localStorage is now ignored.
+
+## Reactive water, Stage 1 — December 1, 2026
+
+The user asked for world edits to feel "reactive and alive, almost to an extreme", and would rather turn carving down than have a gap water won't cross. Research and the staged plan are in [docs/research/2026-12-01-reactive-water-and-carving.md](research/2026-12-01-reactive-water-and-carving.md). This entry covers what shipped first.
+
+- **Sea front restored** (with no Living World switch now): it spreads in Terrain view and settles at once under reduced motion.
+- **Spill margin and corner connections.** The sea reaches cells below sea + 0.25, through edges or corners. Measured on a 64² fixture before the change: a channel 0.05 above sea level, and a 45° one-cell channel 12 below sea level, both held the sea back. Both now flood, and a sill 0.6 above sea level still holds.
+- **Finished cuts.** Cells a stroke lowered into that band are finished 0.15 below sea level on release.
+- **Poured water** flows to 8 neighbors and steps every 30 ms instead of 3 steps every 90 ms. One step costs about 2.0 ms at 256² and 9 ms at 512² (Node, 20% wet), up from 1.3 and 5.4 with 4 neighbors, so each tick is capped at 7 ms of work.
+- **Water keeps carving after release** (the user's choice from decision 3) for up to 4 s, within the same undo step. The creek appears at release and is refitted to the final bed. The first version delayed the creek until carving ended, which read as the water vanishing and a lake popping in, so that was changed.
+- **Cost.** In headless Chromium with SwiftShader, a 40-point River stroke followed by 4.5 s of watching produced 3.8–5.1 s of long tasks, against 3.2–3.3 s before this change. Most of the difference is the added 4 s of carving. Redraws are throttled to 90 ms while drawing and 200 ms after release; the ground-texture rebuild is the expensive step. Not measured on a real GPU machine.
+
+## Reactive water, Stage 2: one water field with momentum — December 1, 2026
+
+The user chose decision 2(a): water refills visibly on reopen.
+
+- **`water-field.mjs` replaces `reactive-water.mjs` (the binary sea flood and its timed front) and `createPouredWater`** (diffusion without momentum). It uses virtual pipes with 8 pipes per cell and carried flow, and the sea is a boundary condition at the map edge. The old modules and their tests were deleted. New field tests cover breach timing, deep channels against shallow sills, conservation, dam-break settling, the wave overshoot, rims, corners, re-levelling, the layer writer and hidden inland water.
+- **Bug found while building it:** the diagonal pipes were paired with the wrong opposite (`(1,1)` with `(−1,1)`), so 4,000 units of water became 567. Caught by a conservation experiment before any app code used it.
+- **Performance:** a whole-map step cost 4.6 ms at 256², so the field now steps only the moving region and sleeps when calm. A local pour costs 0.04 ms per step. In headless Chromium, the River stroke scenario from Stage 1 (stroke plus 4.5 s) produced 1.4 s of long tasks, against 3.8–5.1 s on Stage 1 and 3.2 s before it, because moving water no longer rebuilds the ground texture.
+- **Erosion now follows discharge.** Momentum makes stroke water a fast film about 0.001 deep, which depth-based erosion ignored, so post-release carving became microscopic. `erodeStep` now takes the field's `flow` (`FLOW_GAIN` 24), calibrated on the same stroke against Stage 1 (402 vs 372 units carved while held, 3.3 vs 2.1 after release).
+- **Saving sources, not water.** Same file fields, new meaning: `pouredWater` holds amounts released per cell (old files: depth, read the same way), `springs` are replayed with their full supply, and basins are maintained levels. On reopen the sea appears at once and pours release over 1.5 s. Closed-world map exports prime and settle the water first (up to 1.2 s).
+- **Undo:** water is kept when the bed and sources are unchanged; otherwise it is re-derived, so undoing a cut undoes its flood.
+- **Thin water is visible.** `WET` went from 0.02 to 0.005, with a √ alpha curve, after a pour onto a flat meadow spread into an invisible 0.01-deep sheet.
+- **Fixed an existing bug: hold to keep pouring.** The droplet released one dose and stopped, because `renderLayers` re-selected the tool and ended the held stroke. This was confirmed on the Stage 1 build (1.6 units in 1.5 s; now 72). `selectTool` now ends strokes only when the tool changes.
+- **Not changed:** creeks are still static route water (decision 4 is open).
+- **Behavior change:** closing a channel no longer drains the basin behind it; the trapped water stays as a lake. Undo still restores the dry basin.
+
+## Reactive water, Stage 3: erosion, slumping, and flowing creeks — December 1, 2026
+
+The user asked for Stage 3 and for creeks to become flowing sources (decision 4).
+
+- **Edit-window erosion (`erosion.mjs`).** Stream-power capacity (sin slope × discharge, tapering to speed-like in water deeper than 1 block), dissolution vs force pick-up, deposition kept under the water surface, slumping by material talus, and sediment carried by the field and tinting it brown. Erosion runs while any terrain, River or droplet edit is held and up to 4 s after, inside that edit's undo step. Outside that window, water never carves, so permanent creeks cannot reshape a map by themselves.
+- **Erosion setting:** Off, Gentle, Lively (default), Wild, stored in `landwright-erosion`. Calibrated on the Stage 1/2 reference stroke: Lively removes 8.8 after release vs 3.3 in Stage 2, and Wild 45.8.
+- **Creeks flow.** Every river route (wand creeks and pre-v2.11 rivers) feeds the field from its first point, forever; nothing is drawn along the route. River strokes no longer create springs. The "one pass never floods" rule is retired: a creek that ends in a closed hollow fills it into a lake.
+- **Problems found and fixed while building it:**
+  - *The stepped region leaked.* Cells just outside the region kept stale flow, so inflow was counted from them without outflow, and water and sediment were created. Fixing that half lost water at the border instead (a dam break lost 0.38 of 4,000). The fix is a one-cell receiving ring around the region.
+  - *Speed for thin films.* Speed computed as discharge ÷ max(depth, 0.25) made fast films look still, so capacity is based on discharge.
+  - *Pits under point sources.* A minimum-slope floor let water in a hollow keep digging, down to 50 blocks under a pour. Hollows now have zero capacity.
+  - *The sea eroded its own shelf.* A River stroke turned the coastal shelf in its window brown and left a sand bar along the coast. Pick-up is now off below sea level.
+  - *Water left the drawn line.* On sideways-falling slopes, only 15 of 46 creek points were wet. `containChannel` now keeps the line below its banks, and the River's grading cut limit rose from max(6, 4 × carve) to max(16, 8 × carve). On the test stroke, 13 units of water ended up on the path vs 1.7 off it (before: 0.4 vs 4.4). The remaining stop is a 22-block ridge that dams the water into a lake.
+  - *Invisible creeks.* Creek water on steep ground was about 0.01 deep and nearly transparent. `CREEK_FLOW` went from 0.06 to 0.25, and water reaches full opacity at 0.1 deep instead of 0.2.
+  - *A flaky test* (creek level vs bed off by 0.007, from bump trims) now uses the same 0.05 tolerance as the `creekRoute` unit test.
+- **Cost (headless Chromium, 46-move stroke plus 4.5 s):** 3.1–4.2 s of long tasks at Lively/Wild, 0.24–0.6 s with Off, and 0.48–0.93 s on Stage 2. A CPU profile shows similar total work; the difference is larger ground repaints, which push more frames past 50 ms. Erosion itself is about 0.55 s. Mitigations: no erosion-triggered ground redraws while the pointer is down, redraws after release at most every 600 ms, and a wet/dry-only tree mask. An attempt to defer ground rebuilds inside the frame loop was reverted, because it gave no gain and broke synchronous-frame tests. Idle with creeks flowing: 0 long tasks. Not measured on real hardware.
+- **Tests:** 238 pass. New tests cover the erosion module (steep vs gentle, level ordering, mass conservation, floor, no pits, no sea-floor pick-up, talus by material), sediment transport, a creek that keeps flowing without changing the bed outside a window, the Off setting being remembered and disabling post-release carving, and a held droplet pour that carves after release and undoes in one step. The River tests were moved from `erodeStep` (deleted) to the new module.
+
+### After the user's first test of Stages 1–3 (December 1, 2026)
+
+The user tested the branch preview: the right panel, sea breach, River, Erosion levels, refill on reopen and undo.
+- **"The image becomes pixelated when clicked and moved"** (3D preview). Dragging rendered at half detail. It now always renders at full detail (about 18 ms per frame at 256²).
+- **"Muddy at first, then settles … mud texture rising from the edge of the landform … after about 3 seconds the land calms down."** There were three causes. The sea's ripples lapping on beaches were eroded within the window; ground within 0.25 of sea level is now never picked up. The tint was too strong; it's now capped at 50% and half as sensitive. And all suspended sediment dropped in one frame when the window closed; a settling phase of up to 1.2 s now lets it drop gradually. Verified by re-running the stroke that showed the brown coastline (gone at Gentle and Wild). At Wild, foam at the river mouth still looks speckled for a moment.
+- **"Keep the most consistent setting the default":** the default Erosion setting is now Gentle. A stored choice in a browser still wins.
+- Tests: 240 pass, with new tests for beaches not being eroded and for gradual settling.
+
+## Stage 4: relief in motion — December 1, 2026
+
+The user wanted terrain to visibly rise out of the ocean. They asked for Stage 4 without choosing a speed, so the suggested defaults were used: a quick heave, all sculpting tools, and a wet sheen on risen ground.
+- **`relief.mjs`:** terrain tools write a target, and the bed eases toward it (TAU 90 ms). Measured in the browser after a single Raise click: 60% at about 130 ms and 94% at about 280 ms. Brush algorithms are unchanged because they operate on the target. The ground lands at once before any new stroke, undo, save or world switch, on hidden tabs and under reduced motion.
+- **The water reacts:** rising ground pushes the sea off and sinking ground lets it in, with the field woken over the moving region each frame. Erosion during easing is carried into the target.
+- **Wet sheen:** ground that rises while under water shows dark and wet once the water drains, and dries over about 3 s.
+- **Checked and not a bug:** after a Land stroke the new plateau stays darker than its surroundings. A depth probe showed no stranded water (dry within 1 s, 22 blocks above sea). It's the Land plateau's existing flat look; only the first ~3 s of darkening is the sheen.
+- **Tests:** 245 pass. New tests cover the relief module (easing curve, exact arrival, flush, strokes building on the target, erosion hand-off), the wet sheen in the water layer, and an interaction test (still rising just after release, arrived a moment later, a new stroke lands the previous one, one undo per stroke). A read-only `liveBed()` test hook was added next to `waterDepth()`.
+- **"Make it slower and more dramatic"** (same day). The exponential ease, whose fastest movement was at the start, was replaced by a damped spring (ζ 0.6, ω 5.6 rad/s): a gentle start, a surge about 9.5% past the target, and settling by about 1.6 s. Sinking ground dips and rebounds. Measured after a Raise click: 86% at 0.28 s and 107% at its peak around 0.5–0.8 s.
+- **Bug found while measuring it:** `state()` landed the motion, so the autosave 600 ms after each edit cut the heave short (90%, then a jump to 100%, with no overshoot). `state()` now saves the target and leaves the motion running. Cost rose with the longer motion: a Land stroke takes about 1.5 s of long tasks and a Raise click about 0.9 s (0.7 s and 0.3 s for the quick version). Tests: 246 pass; the relief tests now check the gentle start, the bounded overshoot and the dip on sinking.
+
+### Released as v2.17 (December 1, 2026)
+
+While PR #23 was in review, PR #24 (Ridge Country) shipped as v2.16, so this release took **v2.17** (cache revision `2.17.0`). `main` was merged into the branch first. The conflicts were the module import versions, Ridge Country's preset description in `app.mjs` (restored by hand after conflict resolution), the generator in `terrain.mjs`, the README preset list, and the handoff's release rows.

@@ -27,8 +27,6 @@ Other starts include Island, Archipelago, Continent, Atoll, and Open ocean. Gene
 
 Switch to **3D Terrain** to inspect your slopes. Right-drag or Alt-drag orbits; hold Space and left-drag to pan from any tool, or middle-drag; the wheel zooms. All terrain tools work in 3D as well as 2D.
 
-Choose **Walk** to explore at eye level. You arrive hovering above lowland at the edge of the land, looking inland. Move with W/A/S/D, hold **Space** to fly up and **Shift** to descend; descend all the way to land and walk on the ground. Use the arrow keys to look, or click the terrain to enable mouse look. Press Esc or choose **Exit walk** to return to your previous view. Walk requires WebGL.
-
 If you need a level area, **Flatten (F)** approaches its target height. Press D/E to lower/raise that target by 1 block, or Shift+D/E by 10. These keys adjust the target, not Strength. Preserve map edges is on by default so flattening does not move the outer rim in 3D. Only turn it off when you want to reshape the border itself.
 
 ## 3. Paint a shoreline or rocky ridge
@@ -52,12 +50,13 @@ There are no points to place and nothing to finish: each drag is one stroke and 
 
 1. Choose **River (V)**. Its only setting is *Carve depth* (default 1.5 blocks; D/E to change). The brush size (W/S) sets the width.
 2. Drag from high ground toward the sea, down a valley if you can. The river goes where you draw it, so bend your stroke for bends. The ground under the brush is lowered, the channel is kept running downhill along your stroke, and a little water runs down it as you draw, deepening the bed and carrying sediment to where the flow slows.
-3. Release. The stroke leaves a **creek**: a thin film of water in the channel that shows its course. Turn on *Living World → Water motion* to see which way it runs. One pass never floods the land around it.
+3. Release. The stroke leaves a **creek** that keeps flowing from where you started, down your channel. For a few seconds the water keeps carving: the channel deepens, muddy water drops sediment where it slows, and steep banks slump. It is all one undo. If the creek ends in a hollow, it slowly fills it into a lake.
+   Too much or too little? **World Settings → Erosion** goes from Off to Wild.
 4. Want more water? Use the **droplet** and hold it at the head of the creek. Go over a river again to cut deeper. Hold **Shift** while dragging to dry a stretch and try again.
 
 If you draw over a ridge, the channel cuts through small rises; beyond that the stretch stays dry, because water does not run uphill. Erosion only happens while you are drawing.
 
-In the sea-connected water draft, a low basin stays dry until you open a channel from the ocean. Start with short Lower strokes at 5–10% Strength. With **Living World → Water motion** enabled in Terrain view, you can see the advance during sculpting. Turning motion off shows the settled water immediately.
+In the sea-connected water draft, a low basin stays dry until you open a channel from the ocean. Start with short Lower strokes at 5–10% Strength. When the channel connects, the sea rushes in and fills the basin. Hold the droplet to keep pouring; when you reopen the world, the water you poured refills its lakes.
 
 Use Water off/on to inspect the bed. The River water layer hides river water without undoing the channel.
 
@@ -74,19 +73,7 @@ To pour water without carving, use **River → droplet**. To add still water, ch
 
 Trees avoid water, steep slopes, and paths (new paths clear the trees they cross; older maps' saved path corridors still block them). Density remains saved where unsuitable terrain hides trees; erase it if you want permanent removal. See [Forests and clearings](kb/forests.md) for target density, old-map compatibility, and path-corridor limits.
 
-## 7. Let the landscape breathe
-
-World Settings contains **Living World**, enabled by default. It adds subtle water shimmer, downstream river streaks, drifting clouds, and gentle cloud shadows. Expand Atmosphere settings to choose Water motion, Clouds & soft shadows, or Canopy breeze separately. Canopy breeze adds subtle moving foliage glints; trees remain visible when animation is off.
-
-- These are visual effects, not terrain edits or a civilization simulation.
-- Effects pause while you sculpt, pan/orbit, or have a route preview open, leaving the editor clear.
-- Hidden tabs stop the animation loop. Reduced-motion preferences also pause it.
-- Heightmap and Biomes views stay free of atmospheric overlays.
-- Turn Living World off for a completely static workspace.
-
-The effects do not enter project history or exports. See [Living World](kb/living-world.md) for scope and performance details. Growth simulation, boats, travelers, day/night, and storytelling remain future topics.
-
-## 8. Save something you can return to
+## 7. Save something you can return to
 
 Your world saves itself as you work, and Ctrl/Cmd+S saves immediately. Every world is kept in **Worlds**, but only in this browser: clearing the site's data erases them. For anything you care about, open Worlds, select **⋯** on the world, then **Download backup file**. Keep the `.world.json` file: it contains editable terrain, paint, forest density, river records and layer settings, and **Import** in Worlds brings it back in any browser.
 
@@ -98,7 +85,6 @@ For a picture, open Worlds, select **⋯** on the world, then **Download artwork
 - [Brush strength and painting](kb/brushes.md)
 - [Rivers, paths, and reflow](kb/routes.md)
 - [Forests and clearings](kb/forests.md)
-- [Living World](kb/living-world.md)
 - [Saving, exporting, and troubleshooting](kb/projects.md)
 - [Engineering handoff](../handoff.md)
 

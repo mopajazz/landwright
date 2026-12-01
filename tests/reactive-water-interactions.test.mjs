@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {JSDOM} from 'jsdom';
 
-test('a held Lower stroke sends ocean coverage into the basin only through the cut', async () => {
+test('a held Lower stroke sends the sea spreading into the basin only through the cut', async () => {
   const size=128;
   const heights=Array.from({length:size*size},(_,i)=>{
     const x=i%size,y=Math.floor(i/size);
@@ -49,7 +49,6 @@ test('a held Lower stroke sends ocean coverage into the basin only through the c
   localStorage.setItem('worldpainter-project',JSON.stringify({
     version:2,size,name:'Channel cut',heights,paint:heights.map(()=>0),sea:62,water:true
   }));
-  localStorage.setItem('landwright-living',JSON.stringify({enabled:true,clouds:false,waterMotion:true}));
   await import('../app.mjs');
 
   const alpha=(x,y)=>visibleWater?.[(y*size+x)*4+3]??0;

@@ -1,5 +1,5 @@
-import{brushWeight}from'./brushes.mjs?v=2.15.0';
-import{verticalScale}from'./terrain3d.mjs?v=2.15.0';
+import{brushWeight}from'./brushes.mjs?v=2.17.0';
+import{verticalScale}from'./terrain3d.mjs?v=2.17.0';
 export function generate(n,seed=42,{shape="island",relief=1}={}){if(shape==='flat')return new Float32Array(n*n).fill(80);let hash=(x,y)=>{let v=Math.sin(x*127.1+y*311.7+seed*0.79)*43758.5453;return v-Math.floor(v)};let noise=(x,y)=>{let a=Math.floor(x),b=Math.floor(y),u=x-a,v=y-b;u=u*u*(3-2*u);v=v*v*(3-2*v);return (hash(a,b)*(1-u)+hash(a+1,b)*u)*(1-v)+(hash(a,b+1)*(1-u)+hash(a+1,b+1)*u)*v};let data=new Float32Array(n*n);for(let y=0;y<n;y++)for(let x=0;x<n;x++){let u=x/n*2-1,v=y/n*2-1;let angle=Math.atan2(v,u),radius=Math.hypot(u*1.04,v);let coast=.74+.09*Math.sin(angle*3+1)+.05*Math.sin(angle*7);let f=noise(x/n*4,y/n*4)*.55+noise(x/n*9,y/n*9)*.27+noise(x/n*22,y/n*22)*.12+noise(x/n*60,y/n*60)*.06;let mask=coast-radius,ridge=0;
 if(shape==='highlands'){
  mask=.83-Math.hypot(u*.82+.04,v*.94)+.09*Math.sin(v*5-u*2);
@@ -98,3 +98,13 @@ export function fitHeightRange(a,floor=DEFAULT_FLOOR,ceiling=DEFAULT_CEILING,sof
   if(max>ceiling&&v>top)v=top+(v-top)*(ceiling-top)/(max-top);
   if(min<floor&&v<bottom)v=bottom-(bottom-v)*(bottom-floor)/(bottom-min);
   a[i]=v;}return a;}
+
+// A cut that stops just above sea level reads as a channel but holds the sea
+// back. When a stroke ends, every cell it lowered into the band between sea
+// level and sea + margin is finished to just under sea level, so the water you
+// can see is the water you get. Ground the stroke did not lower is untouched,
+// and the world's floor still wins. Returns the number of cells finished.
+export function finishSeaCut(a,pre,{sea,margin=.25,floor=DEFAULT_FLOOR,below=.15}={}){
+ let count=0;const goal=Math.max(floor,sea-below);
+ for(let i=0;i<a.length;i++){const h=a[i];if(h<sea||h>=sea+margin||h>=pre[i]-1e-6||h<=goal)continue;a[i]=goal;count++;}
+ return count;}
