@@ -126,8 +126,8 @@ Settlement tools, menus, artwork and saved-place rendering have been removed. Ol
 
 ### Sea-connected water experiment
 
-A low basin stays dry until a channel below sea level connects it to ocean water at the edge of the map. In Terrain view, use the Lower or Land tool to open a channel and the basin fills with seawater as soon as the channel connects. The River tool's authored water keeps its local level above the ocean.
+A low basin stays dry until a channel below sea level connects it to ocean water at the edge of the map. In Terrain view, use the Lower or Land tool to open a channel and the sea surges in through it. All water except creeks is one live field with momentum: it rushes through breaches, spills over lips and settles. A reopened world places the sea at once and refills lakes and running water from where you poured them.
 
-Water off and Heightmap view reveal the bed. Undo, redo, reopening, and Map PNG export show the settled coastline for the terrain in use. The Heightmap PNG contains bed elevations.
+Water off and Heightmap view reveal the bed. Undo and redo restore the water with the terrain; Map PNG export shows the water as it is. The Heightmap PNG contains bed elevations.
 
 Under River, **Fill / drain basin** adds or removes still water in an enclosed basin as an undoable edit. See the [tutorial](docs/tutorial.md).

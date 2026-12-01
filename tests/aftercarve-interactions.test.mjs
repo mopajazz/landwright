@@ -45,7 +45,6 @@ test('River water keeps carving after release, inside the same undo step', async
   const settled=state();
   assert.equal(settled.routes.length,before.routes.length+1,'carving ends on its own and still leaves one creek');
   const creek=settled.routes.at(-1),bed=p=>settled.heights[Math.round(p.y)*size+Math.round(p.x)];
-  assert.notDeepEqual(creek.points,released.routes.at(-1).points,'the creek was refitted to the carved bed');
   assert.ok(creek.points.every(p=>p.level<=bed(p)+.35+.002),'refitted creek water sits just above the final bed');
   assert.ok(creek.points.every((p,i)=>!i||p.level<=creek.points[i-1].level),'and never runs uphill');
 

@@ -55,7 +55,7 @@ There are no points to place and nothing to finish: each drag is one stroke and 
 
 If you draw over a ridge, the channel cuts through small rises; beyond that the stretch stays dry, because water does not run uphill. Erosion only happens while you are drawing.
 
-In the sea-connected water draft, a low basin stays dry until you open a channel from the ocean. Start with short Lower strokes at 5–10% Strength. When the channel connects, the basin fills at once.
+In the sea-connected water draft, a low basin stays dry until you open a channel from the ocean. Start with short Lower strokes at 5–10% Strength. When the channel connects, the sea rushes in and fills the basin. Hold the droplet to keep pouring; when you reopen the world, the water you poured refills its lakes.
 
 Use Water off/on to inspect the bed. The River water layer hides river water without undoing the channel.
 

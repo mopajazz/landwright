@@ -1,21 +1,23 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {wandDab,erodeStep,settleSediment,drainToSea} from '../river-wand.mjs';
-import {createPouredWater} from '../water-dropper.mjs';
+import {wandDab,erodeStep,settleSediment} from '../river-wand.mjs';
+import {createWaterField,WET} from '../water-field.mjs';
+// The app's water: one field with the sea held at the map edge.
+const waterFor=(h,n)=>{const f=createWaterField(n,{sea:62});f.fillSea(h);return f;};
 
 // a slope falling east into the sea at x≈105
 const slope=n=>{const h=new Float32Array(n*n);for(let y=0;y<n;y++)for(let x=0;x<n;x++)h[y*n+x]=120-x*.55;return h;};
 function draw(h,n,{from=10,to=60,y=64,erode=true,depth=.75}={}){
- const poured=createPouredWater(n),stroke={pre:h.slice(),reach:new Float32Array(n*n),sediment:new Float32Array(n*n)};
- for(let x=from;x<=to;x++){wandDab(h,poured.depth,n,x,y,3,{depth,flow:60,stroke,floor:20,ceiling:190});for(let s=0;s<3;s++){poured.step(h);if(erode)erodeStep(h,poured.depth,stroke.sediment,n,{floor:20,sea:62});drainToSea(poured.depth,h,n,{sea:62});}}
+ const poured=waterFor(h,n),stroke={pre:h.slice(),reach:new Float32Array(n*n),sediment:new Float32Array(n*n)};
+ for(let x=from;x<=to;x++){wandDab(h,poured.depth,n,x,y,3,{depth,flow:60,stroke,floor:20,ceiling:190});poured.wake(x-4,y-4,x+4,y+4);for(let s=0;s<3;s++){poured.step(h);if(erode)erodeStep(h,poured.depth,stroke.sediment,n,{floor:20,sea:62,flow:poured.flow});}}
  settleSediment(h,stroke.sediment,190,{sea:62});return {poured,stroke};
 }
 
-test('a dab carves a bounded groove and releases water at the brush',()=>{const n=64,h=new Float32Array(n*n).fill(80),poured=createPouredWater(n),stroke={pre:h.slice(),reach:new Float32Array(n*n),sediment:new Float32Array(n*n)};
+test('a dab carves a bounded groove and releases water at the brush',()=>{const n=64,h=new Float32Array(n*n).fill(80),poured=createWaterField(n),stroke={pre:h.slice(),reach:new Float32Array(n*n),sediment:new Float32Array(n*n)};
  for(let k=0;k<200;k++)wandDab(h,poured.depth,n,32,32,4,{depth:.75,stroke,floor:20,ceiling:190});
  let deepest=0;for(const v of h)deepest=Math.max(deepest,80-v);assert.ok(Math.abs(deepest-.75)<1e-6,'held carving stops at the per-stroke depth');
  assert.ok(poured.depth[32*n+32]>0);
- const dry=createPouredWater(n);wandDab(h,dry.depth,n,32,32,4,{flow:0,stroke,floor:20,ceiling:190});assert.equal(dry.depth[32*n+32],0,'Water 0% carves without adding water');});
+ const dry=createWaterField(n);wandDab(h,dry.depth,n,32,32,4,{flow:0,stroke,floor:20,ceiling:190});assert.equal(dry.depth[32*n+32],0,'Water 0% carves without adding water');});
 
 test('flowing water deepens the drawn channel and carries sediment to a delta at the coast',()=>{const n=128,base=slope(n);
  const eroded=base.slice();draw(eroded,n);const carvedOnly=base.slice();draw(carvedOnly,n,{erode:false});
@@ -30,8 +32,10 @@ test('erosion never digs below the seabed floor, and without moving water nothin
  const water=new Float32Array(n*n).fill(3),sediment=new Float32Array(n*n);for(let k=0;k<500;k++)erodeStep(h,water,sediment,n,{floor:20,sea:10});for(const v of h)assert.ok(v>=20-1e-9);
  const still=new Float32Array(n*n).fill(80),copy=still.slice();erodeStep(still,new Float32Array(n*n),new Float32Array(n*n),n,{floor:20,sea:62});assert.deepEqual(still,copy);});
 
-test('the sea absorbs water so rivers can run out',()=>{const n=32,h=new Float32Array(n*n).fill(40),water=new Float32Array(n*n).fill(1);for(let k=0;k<20;k++)drainToSea(water,h,n,{sea:62});assert.ok(water.every(v=>v===0));
- const land=new Float32Array(n*n).fill(80),w2=new Float32Array(n*n).fill(1);drainToSea(w2,land,n,{sea:62});assert.ok(w2.every(v=>v===1),'water on land is kept');});
+test('rivers run out: water reaching the sea joins it, and water reaching a dry edge leaves the map',()=>{const n=32,sea=createWaterField(n,{sea:62}),deep=new Float32Array(n*n).fill(40);sea.fillSea(deep);sea.add(16*n+16,30);for(let k=0;k<800&&sea.awake;k++)sea.step(deep);
+ for(let i=0;i<n*n;i++)assert.ok(Math.abs(deep[i]+sea.depth[i]-62)<.05,'the sea is back at sea level');
+ const land=new Float32Array(n*n).fill(80),dry=createWaterField(n,{sea:62});for(let i=0;i<n*n;i++)dry.add(i,1);const before=dry.volume();for(let k=0;k<400;k++)dry.step(land);assert.ok(dry.volume()<before*.5,'flat land drains off the map edge');
+ const box=new Float32Array(n*n).fill(80);for(let y=8;y<24;y++)for(let x=8;x<24;x++)box[y*n+x]=60;const held=createWaterField(n,{sea:62});held.add(16*n+16,40);for(let k=0;k<600;k++)held.step(box);assert.ok(Math.abs(held.volume()-40)<.01,'water in a closed basin stays (to Float32 rounding)');});
 
 test('the channel is graded downhill along the stroke, through a rise, but holding still does not dig',()=>{
  const n=96,h=new Float32Array(n*n);for(let y=0;y<n;y++)for(let x=0;x<n;x++)h[y*n+x]=100-x*.3+(x>40&&x<48?3:0);// a slope with a 3-block ridge across it
@@ -44,12 +48,12 @@ test('the channel is graded downhill along the stroke, through a rise, but holdi
 
 test('a spring runs out instead of continuously filling a closed basin',async()=>{
  const {addSpring,feedSprings}=await import('../river-wand.mjs');
- const water=new Float64Array(64), springs=addSpring([],27,100,8);
+ const water=new Float64Array(64), springs=addSpring([],27,100,8), add=(i,v)=>{water[i]+=v;};
  const supply=springs[0].remaining;
  assert.ok(supply>0&&supply<=2);
- for(let i=0;i<1000;i++)feedSprings(water,springs);
+ for(let i=0;i<1000;i++)feedSprings(add,springs);
  assert.ok(Math.abs(water[27]-supply)<1e-9);
- assert.equal(feedSprings(water,springs),false);
+ assert.equal(feedSprings(add,springs),false);
 });
 
 import {feedSprings,feedTrail,addSpring,STROKE_WATER} from '../river-wand.mjs';
@@ -62,15 +66,15 @@ function creekWorld(n=128){const h=new Float32Array(n*n);
   else if(x<=63)v=130-61*.5+.6;          // a low lip at the foot of the slope
   else v=130-61*.5-1;                    // the meadow: flat, a block below the slope's foot
   h[y*n+x]=v;}return h;}
-function tick(h,poured,springs,n,stroke){if(springs.length){feedSprings(poured.depth,springs);}if(stroke)feedTrail(poured.depth,stroke.trail,STROKE_WATER);
- for(let s=0;s<3;s++){poured.step(h);if(stroke)erodeStep(h,poured.depth,stroke.sediment,n,{floor:20,sea:62});drainToSea(poured.depth,h,n,{sea:62});}}
+function tick(h,poured,springs,n,stroke){const add=(i,v)=>poured.add(i,v);if(springs.length){feedSprings(add,springs);}if(stroke)feedTrail(add,stroke.trail,STROKE_WATER);
+ for(let s=0;s<3;s++){poured.step(h);if(stroke)erodeStep(h,poured.depth,stroke.sediment,n,{floor:20,sea:62,flow:poured.flow});}}
 function drawCreek(h,n,poured){let springs=[];const stroke={pre:h.slice(),reach:new Float32Array(n*n),sediment:new Float32Array(n*n),trail:[]};
- for(let x=10;x<=60;x++){wandDab(h,poured.depth,n,x,56,3,{depth:1.5,flow:STROKE_WATER,stroke,floor:20,ceiling:190});const c=56*n+x;if(!stroke.trail.includes(c))stroke.trail.push(c);if(x%3===0)tick(h,poured,springs,n,stroke);}
+ for(let x=10;x<=60;x++){wandDab(h,poured.depth,n,x,56,3,{depth:1.5,flow:STROKE_WATER,stroke,floor:20,ceiling:190});poured.wake(x-4,52,x+4,60);const c=56*n+x;if(!stroke.trail.includes(c))stroke.trail.push(c);if(x%3===0)tick(h,poured,springs,n,stroke);}
  settleSediment(h,stroke.sediment,190,{sea:62});springs=addSpring(springs,stroke.trail[0],STROKE_WATER,n);return springs;}
-const wetIn=(poured,n,x0,x1,y0,y1,t=.02)=>{let c=0;for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(poured.depth[y*n+x]>t)c++;return c;};
+const wetIn=(poured,n,x0,x1,y0,y1,t=WET)=>{let c=0;for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(poured.depth[y*n+x]>t)c++;return c;};
 
 test('one River pass makes a readable creek that stays behind a low lip; flooding the meadow takes a deliberate pour',()=>{
- const n=128,h=creekWorld(n),before=h.slice(),poured=createPouredWater(n);let springs=drawCreek(h,n,poured);
+ const n=128,h=creekWorld(n),before=h.slice(),poured=createWaterField(n,{sea:62});let springs=drawCreek(h,n,poured);
  // readable: the channel is cut along the stroke and carries water at release
  let cut=0;for(let x=12;x<=58;x++)if(before[56*n+x]-h[56*n+x]>.5)cut++;assert.ok(cut>=40,`channel cut along the stroke (${cut}/47)`);
  assert.ok(wetIn(poured,n,10,70,54,58)>=20,'water shows the channel');
@@ -79,7 +83,7 @@ test('one River pass makes a readable creek that stays behind a low lip; floodin
  assert.equal(wetIn(poured,n,66,110,40,72),0,'the meadow beyond the lip stays dry after one pass');
  assert.ok(springs.every(s=>s.remaining<=1e-9),'the spring is spent');
  // a deliberate pour with the droplet floods the meadow
- for(let k=0;k<300;k++){poured.depth[56*n+20]+=1.2;tick(h,poured,[],n,null);}
+ for(let k=0;k<300;k++){poured.add(56*n+20,1.2);tick(h,poured,[],n,null);}
  assert.ok(wetIn(poured,n,66,110,40,72)>50,`a deliberate pour down the creek tops the lip and floods the meadow (${wetIn(poured,n,66,110,40,72)})`);});
 
 import {creekRoute,CREEK_FILL} from '../river-wand.mjs';

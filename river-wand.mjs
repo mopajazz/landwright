@@ -43,16 +43,20 @@ function gradeChannel(heights,n,x,y,r,stroke,{floor=0,limit=6}){
 // bed in proportion to depth and surface drop; the material is carried to the
 // lowest neighbor and deposited where the surface flattens or meets the sea.
 let incomingBuffer=new Float32Array(0);
-export function erodeStep(heights,water,sediment,n,{floor=0,sea=62,ocean=null}){
+// `flow` (optional) is the water passing through each cell per step. Fast thin
+// water carries as much as slow deep water, so with a moving field erosion
+// follows discharge: it acts as extra depth, FLOW_GAIN per unit of flow.
+export const FLOW_GAIN=24;
+export function erodeStep(heights,water,sediment,n,{floor=0,sea=62,ocean=null,flow=null}){
  if(incomingBuffer.length!==heights.length)incomingBuffer=new Float32Array(heights.length);
  const incoming=incomingBuffer;incoming.fill(0);let moved=false;
  for(let i=0;i<heights.length;i++){
-  const w=water[i],carried=sediment[i];if(w<WET&&carried<=0)continue;
+  const w=water[i],carried=sediment[i],carry=flow?w+flow[i]*FLOW_GAIN:w;if(carry<WET&&carried<=0)continue;
   const x=i%n,surface=heights[i]+w;let low=-1,drop=0;
   for(const j of [x>0?i-1:-1,x<n-1?i+1:-1,i>=n?i-n:-1,i<heights.length-n?i+n:-1]){if(j<0)continue;const d=surface-(heights[j]+water[j]);if(d>drop){drop=d;low=j;}}
   const inSea=ocean?ocean[i]>.95:heights[i]<sea;
-  if(w>=WET&&drop>FAST&&!inSea&&low>=0){
-   const cut=Math.min(MAX_CUT,EROSION*Math.min(w,2)*drop,Math.max(0,heights[i]-floor));
+  if(carry>=WET&&drop>FAST&&!inSea&&low>=0){
+   const cut=Math.min(MAX_CUT,EROSION*Math.min(carry,2)*drop,Math.max(0,heights[i]-floor));
    if(cut>0){heights[i]-=cut;incoming[low]+=cut;moved=true;}
   }
   if(carried>0){
@@ -73,21 +77,20 @@ export function erodeStep(heights,water,sediment,n,{floor=0,sea=62,ocean=null}){
 // the sea it can build up to just below sea level and the rest washes out.
 export function settleSediment(heights,sediment,ceiling=255,{sea=-Infinity}={}){for(let i=0;i<heights.length;i++)if(sediment[i]>0){const top=heights[i]<sea?Math.max(heights[i],sea-.2):ceiling;heights[i]=Math.min(top,heights[i]+sediment[i]);sediment[i]=0;}}
 
-// The open sea absorbs water that reaches it, so rivers can run out.
-export function drainToSea(water,heights,n,{sea=62,ocean=null}){let any=false;for(let i=0;i<water.length;i++){if(water[i]<=0)continue;if(ocean?ocean[i]>.95:heights[i]<sea-1){water[i]*=.35;if(water[i]<.005)water[i]=0;any=true;}}return any;}
-
 // While a stroke is held, the whole drawn trail stays wet so the channel fills
 // as you draw and erosion works along all of it, not only under the cursor.
-export function feedTrail(water,trail,flow){if(!trail.length)return;const each=flow/100*.10/trail.length;for(const i of trail)water[i]+=each;}
-// A short-lived spring keeps a stroke flowing after release. Its remaining
-// supply is saved so reopening a project cannot replenish a spent spring.
+// `add(cell, amount)` puts water into the world's water field; `scale` adjusts
+// for how often the caller ticks (1 = every 90 ms).
+export function feedTrail(add,trail,flow,scale=1){if(!trail.length)return;const each=flow/100*.10*scale/trail.length;for(const i of trail)add(i,each);}
+// A short-lived spring keeps a stroke flowing after release. A reopened world
+// replays each spring's full supply, because water itself is not saved.
 export const springSupply=rate=>rate/50;
-export function feedSprings(water,springs){
+export function feedSprings(add,springs,scale=1){
  let fed=false;
  for(const spring of springs){
-  const dose=Math.min(spring.remaining,spring.rate/100*.025);
+  const dose=Math.min(spring.remaining,spring.rate/100*.025*scale);
   if(dose<=0)continue;
-  water[spring.cell]+=dose;
+  add(spring.cell,dose);
   spring.remaining-=dose;
   fed=true;
  }
