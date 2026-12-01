@@ -53,9 +53,9 @@ test('a held Lower stroke sends the sea spreading into the basin only through th
 
   const alpha=(x,y)=>visibleWater?.[(y*size+x)*4+3]??0;
   const select=s=>d.querySelector(s).click();
-  const scale=(768-135)/size;
+  const scale=(768-96)/size;
   const stroke=type=>map['on'+type](new w.MouseEvent(type,{
-    clientX:(1024-size*scale)/2+28*scale,clientY:(768-size*scale)/2-6+62*scale,button:0
+    clientX:(1024-size*scale)/2+28*scale,clientY:(768-size*scale)/2-4+62*scale,button:0
   }));
   frame();
   assert.equal(alpha(10,62),255);

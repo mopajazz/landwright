@@ -54,11 +54,11 @@ input[type=range]::-moz-range-track{height:4px;background:var(--border);border-r
 .sidebar-collapsed{--sidebar-track:64px}.sidebar-collapsed .sidebar-head{padding:10px 6px;justify-content:center}.sidebar-collapsed .sidebar-head>span{display:none}.sidebar-collapsed #collapse-sidebar svg{transform:rotate(180deg)}
 .sidebar-collapsed .tools{grid-template-columns:minmax(0,1fr);padding:0 7px 8px;gap:5px}.sidebar-collapsed .tools button,.sidebar-collapsed .tools button:last-child{font-size:0;flex-direction:row;justify-content:center;height:43px;padding:6px;gap:0;grid-column:auto}.sidebar-collapsed .tools button>span{display:none}.sidebar-collapsed .tools .tool-icon{width:25px;height:25px}
 .sidebar-collapsed .rail-settings{display:flex;justify-content:center;align-items:center;flex-shrink:0;width:43px;height:40px;margin:6px auto 12px;border:1px solid var(--border);background:var(--surface)}
-.sidebar-collapsed .tool-settings{display:none}.sidebar-collapsed.tool-settings-open .tool-settings{display:flex;position:fixed;left:70px;top:123px;bottom:32px;width:280px;max-width:calc(100vw - 82px);background:var(--panel);border:1px solid var(--border);border-radius:7px;overflow:auto;z-index:35;box-shadow:0 12px 35px #0005}
+.sidebar-collapsed .tool-settings{display:none}.sidebar-collapsed.tool-settings-open .tool-settings{display:flex;position:fixed;left:70px;top:92px;bottom:26px;width:280px;max-width:calc(100vw - 82px);background:var(--panel);border:1px solid var(--border);border-radius:7px;overflow:auto;z-index:35;box-shadow:0 12px 35px #0005}
 .sidebar-collapsed .settings-popover-head{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--line);z-index:1;font-size:10px;letter-spacing:1px}.settings-popover-head button{font-size:22px;width:32px;height:32px;padding:0;border:1px solid var(--border)}
 @media(max-width:1100px){:root{--right-width:220px}.filename{margin-left:0}.brand{font-size:19px}.header-actions{gap:6px}}
 @media(max-width:800px){main{grid-template-columns:var(--sidebar-track) minmax(0,1fr)}.sidebar-collapsed .tools button>span{display:none}}
-@media(max-width:600px){.sidebar-collapsed.tool-settings-open .tool-settings{top:154px}header{gap:8px}.brand{font-size:17px}.header-actions #theme-toggle{display:flex}.header-actions #theme-toggle span{display:none}.brand>span{font-size:7px;letter-spacing:1.7px}.sidebar-head{padding-left:12px}}
+@media(max-width:600px){.sidebar-collapsed.tool-settings-open .tool-settings{top:124px}header{gap:8px}.brand{font-size:17px}.header-actions #theme-toggle{display:flex}.header-actions #theme-toggle span{display:none}.brand>span{font-size:7px;letter-spacing:1.7px}.sidebar-head{padding-left:12px}}
 #world-size{display:block;width:100%;margin:8px 0 18px;padding:10px;background:var(--input);color:var(--fg);border:1px solid var(--border);border-radius:5px}
 .brush-symbol.hard{background:var(--accent);border-radius:50%}
 #sculpt-settings:empty{display:none}
@@ -184,7 +184,7 @@ body:not(.sidebar-collapsed) #tools button.selected:before{left:8px;right:8px;to
 #basin-fill.active{background:var(--selected);border-color:var(--accent);color:var(--fg)}
 
 /* Worlds button and library (v2.13). The library is a full-screen modal dialog over the editor. */
-.header-actions #worlds{display:flex;align-items:center;gap:7px;min-height:34px}
+.header-actions #worlds{display:flex;align-items:center;gap:7px;min-height:32px}
 .header-actions #worlds .worlds-label{display:inline!important}
 .library-loading .workspace canvas{visibility:hidden}
 dialog.library{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:var(--bg);color:var(--fg);flex-direction:column;overflow:hidden;font-size:14px;line-height:1.45}

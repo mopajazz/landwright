@@ -27,7 +27,7 @@ test('River water keeps carving after release, inside the same undo step', async
   localStorage.setItem('worldpainter-project',JSON.stringify({version:2,size,name:'Slope',heights,paint:heights.map(()=>0),sea:62,water:true}));
   const app=await import('../app.mjs');
   const state=()=>JSON.parse(JSON.stringify(app.projectState()));
-  const scale=(768-135)/size,at=(x,y)=>({clientX:(1024-size*scale)/2+x*scale,clientY:(768-size*scale)/2-6+y*scale,button:0});
+  const scale=(768-96)/size,at=(x,y)=>({clientX:(1024-size*scale)/2+x*scale,clientY:(768-size*scale)/2-4+y*scale,button:0});
   const send=(type,x,y)=>map['on'+type](new w.MouseEvent(type,at(x,y)));
   frame(3);
 
