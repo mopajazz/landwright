@@ -1,7 +1,7 @@
 # Landwright — engineering and product handoff
 
-**Documentation date:** December 1, 2026 (America/New_York)<br>
-**Displayed release:** `v2.17` · **Cache revision:** `2.17.0` · **Project schema written:** `9` or `10`<br>
+**Documentation date:** December 2, 2026 (America/New_York)<br>
+**Displayed release:** `v2.17` · **Cache revision:** `2.17.1` · **Project schema written:** `9` or `10`<br>
 **Repository:** https://github.com/mopajazz/landwright · **Live app:** https://mopajazz.github.io/landwright/
 
 This document describes **the app as it is now**. It is edited in place whenever behavior changes; it is not appended to. Release-by-release engineering notes (why decisions were made, measurements, rejected directions) live in [docs/release-history.md](https://github.com/mopajazz/landwright/blob/main/docs/release-history.md). Source and tests are authoritative where this document and the code disagree; fix the document when that happens.
@@ -10,7 +10,7 @@ This document describes **the app as it is now**. It is edited in place whenever
 
 | Contract | Current state |
 | --- | --- |
-| Release | **v2.17** (Dec 1, 2026, PR #23) makes the world reactive: a collapsible right panel with a live 3D preview and map overview; Walk and Living World removed; one water field with momentum that refills from saved sources; edit-window erosion with an Off · Gentle · Lively · Wild setting; creeks that flow for good; terrain that heaves into shape. **v2.16** adds the seeded Ridge Country terrain start. **v2.15** adds Parchment view and ink brushes. **v2.14** introduced the **Worlds library**, a full-screen screen that holds every world in the browser (open, rename, duplicate, download artwork or a backup file, delete with 30-day recovery, New world, Import). Download and Export map left the header. On top of v2.13.0 (compact toolbox: one tool group with key badges, swatches, no Pan tool). |
+| Release | **v2.17** (Dec 1, 2026, PR #23; cache `2.17.1` on Dec 2 via PR #28 merges the header and toolbar into one 52 px row and trims the hint bar and footer, giving the map about 19% more height) makes the world reactive: a collapsible right panel with a live 3D preview and map overview; Walk and Living World removed; one water field with momentum that refills from saved sources; edit-window erosion with an Off · Gentle · Lively · Wild setting; creeks that flow for good; terrain that heaves into shape. **v2.16** adds the seeded Ridge Country terrain start. **v2.15** adds Parchment view and ink brushes. **v2.14** introduced the **Worlds library**, a full-screen screen that holds every world in the browser (open, rename, duplicate, download artwork or a backup file, delete with 30-day recovery, New world, Import). Download and Export map left the header. On top of v2.13.0 (compact toolbox: one tool group with key badges, swatches, no Pan tool). |
 | Live deployment | v2.17 is live: merged by PR #23 as `b559c24` on December 1, 2026; GitHub Pages run 46580097718 completed successfully for that exact commit. The live site was loaded in a browser: footer v2.17, the Erosion setting and 3D preview present, no failed requests or console errors. |
 | Runtime | Static HTML/CSS/ES modules served by GitHub Pages from `main:/`. No build step, backend, accounts or runtime packages. |
 | Project format | Writes **9 or 10**, imports **1–10**. Saved: terrain, paint, material coverage, forest density, routes, basin fills, **water sources** (droplet pours as released amounts, springs, basin levels; water itself is never saved), legacy drawings/landmarks, layer flags. |
@@ -236,6 +236,7 @@ Work estimate: `(1 + Σ max(1, ceil(segmentLength × 2))) × (ceil(width × 1.5)
 - Right panel (Nov 30, 2026): header *World overview* with a collapse button (`#collapse-right`) mirroring the toolbox. Collapsed, the right track is a 64px rail with the expand button and a **3D preview** button (`#rail-preview3d`, cube icon, pressed when on). Expanded, a *3D preview* section sits under the world info with a switch (`#preview3d-toggle`); both controls set the same preference. With the panel collapsed and the preview on, the preview floats as a card left of the rail and the compass moves down below it. At ≤800px the panel is the existing Layers overlay and the collapse/rail controls are hidden.
 - 3D preview (`preview3d.mjs`): a live Canvas 2D render of `surfaceHeights` colored from the ground, ocean and visible forest rasters, step `max(2, round(N/64))`, at most one render per 140ms and always ending on the latest state. Drag (or ←/→ when focused) rotates its own camera, not the workspace camera, at full detail (about 18 ms per frame at 256²; a half-detail drag mode looked pixelated and was removed); double-click or Enter, or *Open 3D ↗*, switches to 3D Terrain. In 3D Terrain the section is titled *Map overview* and shows a north-up **top-down 2D map** (ground, ocean, visible forest rasters) with a dot outside the centre on the orbit camera's side and a view cone toward the centre (`viewDirection(yaw)`). It redraws after each 3D frame (throttled), so it follows orbiting and edits. Drag-rotate is off there; double-click or *Back to 2D* returns to the 2D map. Off = no rendering work. It writes nothing to the project, history or exports.
 - Toolbox order (v2.13): one 4×2 tool grid with key badges → **dials** (`#brush-controls`: Size with W/S, then the tool's main D/E dial: Strength for Raise/Lower/Smooth, Strength + Target height for Flatten, Carve depth for River, Opacity for Paint/Path; none for Land) → brush icon row with the selected name → tool extras (Flatten edge option, River/Path settings, Paint swatches, Shift erase target). At 1440×900 with the default width, no tool scrolls. Below ~210px tile labels hide; icons and key badges stay. The collapsed rail hides badges.
+- One-row chrome (since `2.17.1`): `<nav>` sits inside `<header>` between the world name and the header actions, in a single 52 px row from 1280 px up. Below 1600 px the theme/Shortcuts labels and the nav's muted labels hide; below 1440 px the autosave badge shows only on failure; below 1340 px spacing tightens. At ≤1279 px the header becomes a two-row grid (nav on row 2). `--chrome-h` (52 / 92 / 124 px at ≤600) positions the popover, mobile panel and collapsed 3D preview. The canvas hint bar is 28 px and the footer 26 px; `transform()` fits the map with `(h-96)/N`.
 - Header: world name, autosave badge ("Saving…", "Saved in browser", "Not saved · open Worlds"), theme toggle naming the destination mode, Shortcuts, **Worlds** (primary; its label stays visible at every width).
 - Nav: undo/redo, 2D/3D, view choices (filled selected state) and Grid/Contours **toggles** (dot indicator, `aria-pressed`), which are deliberately styled unlike the view choices.
 - Selected tool: filled background, inset accent ring, semibold label, 4px edge marker. Layer rows use SVG eye and padlock icons in 32×32 targets.
@@ -406,7 +407,7 @@ Open `http://localhost:8000/` (serve over HTTP; do not open the file directly). 
 
 ### Tests
 
-214 tests in `tests/` (Node unit tests plus jsdom interaction tests with stubbed canvas). They verify data, events, history and rendering logic, not GPU pixels, PNG encoding, touch, or perceived quality. Notes:
+247 tests in `tests/` (Node unit tests plus jsdom interaction tests with stubbed canvas). They verify data, events, history and rendering logic, not GPU pixels, PNG encoding, touch, or perceived quality. Notes:
 
 - `interactions.test.mjs` compares whole project states. A failing `deepEqual` on large arrays can exhaust memory and kill the process instead of printing a diff; run the file alone with `node --test --test-reporter=spec tests/interactions.test.mjs` to find the test.
 
@@ -427,7 +428,7 @@ Also run `node --check` on changed modules and `git diff --check`.
 
 GitHub Pages builds `main:/` automatically (legacy build; no workflow file). Before merging a release PR:
 
-- Bump the cache revision **everywhere at once**: the `?v=` query on `style.css`, `theme.css` and `app.mjs` in `index.html`, and on every local module import. `assets.test.mjs` checks they match. Current value: `2.17.0`. Update the footer version when appropriate. Documentation-only changes need no bump.
+- Bump the cache revision **everywhere at once**: the `?v=` query on `style.css`, `theme.css` and `app.mjs` in `index.html`, and on every local module import. `assets.test.mjs` checks they match. Current value: `2.17.1`. Update the footer version when appropriate. Documentation-only changes need no bump.
 - Check help text, tutorial and KB against the implemented controls.
 
 After merging, find the Pages run for the exact merge commit, wait for success, then load the live site and confirm the footer and the changed flow. A push is not a deployment. To roll back, revert the faulty commits through a PR and verify Pages again; note any schema implications for files saved by the newer version.

@@ -3,7 +3,7 @@
 // field and erosion.mjs do the rest (the water runs, cuts its bed and drops
 // sediment where it slows). Everything here works on the
 // authoritative bed and the poured-water depth field; nothing is derived-only.
-import {heightStroke} from './terrain.mjs?v=2.17.0';
+import {heightStroke} from './terrain.mjs?v=2.17.1';
 
 // Every River stroke releases the same small amount of water: enough to show
 // which way the channel runs, never enough to flood a meadow. More water is a
