@@ -525,3 +525,12 @@ The user wanted terrain to visibly rise out of the ocean. They asked for Stage 4
 ### Released as v2.17 (December 1, 2026)
 
 While PR #23 was in review, PR #24 (Ridge Country) shipped as v2.16, so this release took **v2.17** (cache revision `2.17.0`). `main` was merged into the branch first. The conflicts were the module import versions, Ridge Country's preset description in `app.mjs` (restored by hand after conflict resolution), the generator in `terrain.mjs`, the README preset list, and the handoff's release rows.
+
+## More room for the map — December 2, 2026 (cache `2.17.1`, PR #28)
+
+The user asked to reclaim vertical space for the map without making the UI feel cramped, then to try merging the header and toolbar into one row.
+- **One row of chrome:** the toolbar (`<nav>`) moved inside the header. From 1280 px up, header and toolbar share a single 52 px row (previously about 120 px across two rows). Labels compress progressively below 1600, 1440 and 1340 px; at ≤1279 px the nav wraps to a second row (92 px total), and to 124 px at ≤600 px. A `--chrome-h` variable keeps the tool popover, mobile panel and collapsed 3D preview aligned to the chrome.
+- **Smaller hint bar and footer:** the "2D map · Ready to create" bar is 28 px and the footer 26 px. The map fit (`transform()`) reserves 96 px instead of 135 px.
+- **Result:** at 1440×900 the map grew from 611 to 726 px tall (+19%).
+- **Bug fixed in passing:** with the right panel collapsed, the 3D preview popover sat at a hard-coded 134 px from the top.
+- **Tests:** 247 pass; three interaction tests had hard-coded the old fit geometry.
