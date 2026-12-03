@@ -579,3 +579,5 @@ Five short tours, written in plain language and run over the live editor, so eac
 The Help button had been hidden below 800 px since v2.1, which left phones with no way to reach Help. It now shows at every width; the header's icon buttons shrink at ≤500 px and the theme toggle hides below 380 px to make room.
 
 Checked in headless Chromium at 1440×900, 900×800 and 390×844: every step except the centred welcome finds its control, every tour records progress and hands back Raise, and there were no console errors.
+
+Help was reorganised at the same time. The old dialog was a wall of paragraphs; it is now **Tours and shortcuts**: the tour cards first, then four shortcut cards (Tools, Brush, Map, Edit and save) with key chips, then the tutorial and knowledge-base links. The prose about Worlds, Import, River and Path was dropped from Help because the tours and the knowledge base cover it.
