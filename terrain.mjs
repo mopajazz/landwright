@@ -1,6 +1,6 @@
-import {dims} from './grid.mjs?v=2.18.0';
-import{brushWeight}from'./brushes.mjs?v=2.18.0';
-import{verticalScale}from'./terrain3d.mjs?v=2.18.0';
+import {dims} from './grid.mjs?v=2.18.1';
+import{brushWeight}from'./brushes.mjs?v=2.18.1';
+import{verticalScale}from'./terrain3d.mjs?v=2.18.1';
 export function generate(n,seed=42,{shape="island",relief=1}={}){const{w:gw,h:gh}=dims(n),L=Math.max(gw,gh);if(shape==='flat')return new Float32Array(gw*gh).fill(80);const noise=makeNoise(seed);if(REGIONS.has(shape))return region(gw,gh,seed,shape,relief,noise);let data=new Float32Array(gw*gh);for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){let u=x/gw*2-1,v=y/gh*2-1;let angle=Math.atan2(v,u),radius=Math.hypot(u*1.04,v);let coast=.74+.09*Math.sin(angle*3+1)+.05*Math.sin(angle*7);let f=noise(x/L*4,y/L*4)*.55+noise(x/L*9,y/L*9)*.27+noise(x/L*22,y/L*22)*.12+noise(x/L*60,y/L*60)*.06;let mask=coast-radius;
 let z=62+mask*155+(f-.48)*155;
 if(shape==='blank')z=30;else if(z>62)z=62+(z-62)*relief;
@@ -101,7 +101,7 @@ export function finishSeaCut(a,pre,{sea,margin=.25,floor=DEFAULT_FLOOR,below=.15
 // u,v run -1..1 across the page; noise is sampled in square cells so
 // features keep their proportions on any page shape.
 function makeNoise(seed){const hash=(x,y)=>{let v=Math.sin(x*127.1+y*311.7+seed*0.79)*43758.5453;return v-Math.floor(v)};return(x,y)=>{let a=Math.floor(x),b=Math.floor(y),u=x-a,v=y-b;u=u*u*(3-2*u);v=v*v*(3-2*v);return (hash(a,b)*(1-u)+hash(a+1,b)*u)*(1-v)+(hash(a,b+1)*(1-u)+hash(a+1,b+1)*u)*v};}
-const REGIONS=new Set(['kingdom','northlands','gulf','heartland','province','tiers']);
+const REGIONS=new Set(['kingdom','northlands','gulf','heartland','province','tiers','realm','wester']);
 const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
 function region(gw,gh,seed,shape,relief,noise){
  const L=Math.max(gw,gh),data=new Float32Array(gw*gh),s=seed%1000;
@@ -211,6 +211,50 @@ function region(gw,gh,seed,shape,relief,noise){
    const crest=ridged(qx*7+1,qy*7+3,5);
    const ne=smooth(.55,.05,Math.hypot(u-.62,v+.55)+wx*.2);
    land=6+tiers+detail*14+crest*14+ne*(30+crest*crest*160)-chasm*smooth(.08,.3,mask)*70;
+  }else if(shape==='realm'){
+   // A western realm: sea and a northern gulf to the west, a long range down
+   // the middle, a cross range to the south, a great river valley running
+   // south to a bay, a lone mountain in the north-east, and a mountain wall
+   // ringing an ashen plain with one fiery peak in the south-east.
+   const cx=-.78+.09*Math.sin(v*4+s*.3)+coastNoise*.55;
+   mask=(u-cx)*.6;
+   const gulfY=-.3+.05*Math.sin(s)+.05*Math.sin(u*7),gulf=Math.abs(v-gulfY+wy*.2)-.1*smooth(-.4,-.85,u)*(1+coastNoise);
+   mask=Math.min(mask,gulf*1.5+smooth(-.5,-.4,u)*.4);
+   const bay=Math.hypot((u-.02)*.75,v-1.02)-.3-coastNoise*.25;
+   mask=Math.min(mask,bay*.8,(.86+coastNoise*.3-v)*.6+smooth(.1,-.25,u)*-.0+(u>-.25?.4:0)*smooth(-.25,-.15,u));
+   const crest=ridged(qx*6+4,qy*6+8,6);
+   const mx=-.14+.06*Math.sin(v*3+s)+wx*.25,mw=.09+.05*fbm(qx*3+3,qy*3+50,3),misty=Math.exp(-Math.pow((u-mx)/mw,2))*smooth(.38,.2,v)*smooth(-1.05,-.85,v)*(.55+.45*smooth(.35,.6,fbm(qx*3+70,qy*3+2,3)));
+   const wy0=.3+.04*Math.sin(u*5+s)+wy*.2,white=Math.exp(-Math.pow((v-wy0)/(.07+.04*fbm(qx*3+6,qy*3+9,3)),2))*smooth(-.55,-.32,u)*smooth(.24,.08,u);
+   const rd=Math.pow(Math.pow(Math.abs(u-.62+wx*.35)/.26,3)+Math.pow(Math.abs(v-.42+wy*.35)/.25,3),1/3);
+   // Walls on the north, west and south; the east lies open.
+   const ring=Math.exp(-Math.pow((rd-1)/(.1+.08*fbm(qx*4+1,qy*4+1,3)),2))*(1-smooth(.78,.92,u+wx*.2)*smooth(.25,.12,Math.abs(v-.42+wy*.2))),inside=smooth(1,.85,rd);
+   const dm=Math.hypot((u-.68)*1.2,v-.45),doom=Math.pow(Math.max(0,1-dm/.1),1.3)*85-Math.pow(Math.max(0,1-dm/.02),1)*20;
+   const lone=Math.pow(Math.max(0,1-Math.hypot((u-.58)*1.2,v+.64)/.08),1.4)*85;
+   const rx=.15+.05*Math.sin(v*4+s)+wx*.1,river=Math.exp(-Math.pow((u-rx)/.05,2))*smooth(-.9,-.6,v)*(1-inside);
+   const hills=Math.pow(fbm(qx*5+9,qy*5+3),2)*50;
+   land=10+detail*30+hills+(misty+white)*(40+crest*crest*200)+ring*(30+crest*crest*170)+inside*14+doom+lone-river*14;
+  }else if(shape==='wester'){
+   // A long continent, best on a portrait page: a straight wall of ice
+   // across the north, a swampy neck, river country, a bay on the east
+   // coast, islands in a western bay and desert beyond the southern range.
+   const cx=.05*Math.sin(v*3+s*.4)+.08*v;
+   let hw=.58+.08*Math.sin(v*5+s)+coastNoise*.6;
+   const neck=Math.exp(-Math.pow((v+.22+wy*.1)/.08,2));
+   hw*=smooth(1.04,.78,v);
+   const shift=.2*smooth(.6,.9,v),du=u-cx-shift;
+   mask=(hw-Math.abs(du)-neck*(du<0?.34:.18))*.6;
+   const bay=Math.hypot((u-cx-hw+.14)*.9,v-.32+wy*.1)-.15-coastNoise*.15;
+   const west=Math.hypot((u-cx+hw-.12)*.9,v-.02+wy*.1)-.15-coastNoise*.15;
+   const isles=fbm(qx*10+5,qy*10+5,3)-.6;
+   mask=Math.min(mask,bay*.9,Math.max(west*.9,west<0?isles*.6:-1));
+   const crest=ridged(qx*6+2,qy*6+9,6);
+   const wall=Math.exp(-Math.pow((v+.58)/.012,2))*85;
+   const frost=smooth(-.7,-.95,v)*smooth(.2,-.3,u);
+   const moon=Math.exp(-Math.pow(Math.hypot((u-.32)*1.1,v+.04)/.16,2));
+   const red=Math.exp(-Math.pow((v-.64-wx*.1)/.05,2));
+   const westHills=Math.exp(-Math.pow(Math.hypot(u+.32,v-.18)/.2,2));
+   const hills=Math.pow(fbm(qx*5+11,qy*5+4),2)*70,rough=smooth(.45,.65,fbm(qx*2.5+30,qy*2.5+8,3));
+   land=8+detail*32+hills+wall+(frost+moon+red)*(36+crest*crest*190)+(westHills+rough*.5)*(10+crest*crest*120);
   }else{
    mask=-1;land=0;
   }
@@ -257,6 +301,20 @@ export function startBiomes(n,seed,shape,heights){
    c.forest=patch*smooth(-.3,.1,v)*(1-high);
    c.volcanic=near(Math.hypot(u-.58,v+.12+wy*.2),.24);
    c.swamp=near(Math.hypot(u+.62,v+.3+wx*.2),.22)*low*2;
+  }else if(shape==='realm'){
+   const rd=Math.pow(Math.pow(Math.abs(u-.62)/.25,5)+Math.pow(Math.abs(v-.42)/.24,5),.2);
+   c.volcanic=smooth(1.02,.85,rd);
+   c.forest=smooth(.05,.2,u)*smooth(.55,.35,u)*smooth(.1,-.1,v)*smooth(-.8,-.6,v)+patch*smooth(-.2,-.6,u)*.6;
+   c.steppe=smooth(-.35,-.2,u)*smooth(.22,.05,u)*smooth(-.05,.08,v)*smooth(.3,.2,v)*.95+smooth(-.55,-.45,u)*smooth(-.25,-.38,u)*smooth(-.2,-.1,v)*smooth(.05,-.05,v)*.9;
+   c.tundra=smooth(-.7,-.9,v);
+   c.swamp=smooth(.14,.04,Math.hypot(u-.3,v-.12))*1.2;
+  }else if(shape==='wester'){
+   c.alpine=Math.max(high,smooth(-.56,-.6,v)*1.2);
+   c.tundra=smooth(-.6,-.75,v)*.0+smooth(-.62,-.66,v)*.9;
+   c.forest=patch*smooth(-.6,-.5,v)*smooth(-.2,-.35,v)+patch*smooth(.15,.25,v)*smooth(.5,.4,v)*smooth(0,.15,u)*.8;
+   c.swamp=smooth(.13,.05,Math.abs(v+.22+wy*.1))*1.1;
+   c.steppe=smooth(.15,.25,v)*smooth(.6,.5,v)*smooth(.1,-.05,u)*.9;
+   c.desert=smooth(.66,.74,v+wx*.1);
   }else{
    c.steppe=smooth(-.05,-.35,v+wy*.4)*smooth(.25,.5,Math.hypot(u-.62,v+.55));
    c.volcanic=near(Math.hypot(u-.55,v-.5+wx*.2),.38);

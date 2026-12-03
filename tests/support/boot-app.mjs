@@ -3,7 +3,7 @@ import {JSDOM} from 'jsdom';
 // Boots a fresh copy of the app in its own DOM with the given IndexedDB and browser storage.
 // Canvas drawing is stubbed: these tests cover the library, not rendering.
 export async function bootApp({indexedDB,storage={},tag='boot'}={}){
- const dom=new JSDOM(await fs.readFile(new URL('../../index.html',import.meta.url),'utf8'),{url:'https://example.test/'});
+ const dom=new JSDOM(await fs.readFile(new URL('../../editor.html',import.meta.url),'utf8'),{url:'https://example.test/'});
  const w=dom.window,doc=w.document,$=id=>doc.getElementById(id),blobs=[];
  const context=new Proxy({createImageData:(x,y)=>({data:new Uint8ClampedArray(x*y*4)}),getImageData:(x,y,a,b)=>({data:new Uint8ClampedArray(a*b*4)})},{get:(o,k)=>k in o?o[k]:()=>{}});
  w.HTMLCanvasElement.prototype.getContext=type=>type==='2d'?context:null;

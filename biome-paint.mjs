@@ -1,4 +1,4 @@
-import {noise} from './brushes.mjs?v=2.18.0';
+import {noise} from './brushes.mjs?v=2.18.1';
 
 export const BIOME_BRUSHES = [
   {key:'jungle', name:'Jungle', description:'Dense canopy, moss and damp soil.'},
