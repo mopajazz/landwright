@@ -1,10 +1,10 @@
-import {dims} from './grid.mjs?v=2.18.0';
-import {DEFAULT_FLOOR,DEFAULT_CEILING,validHeightRange} from './terrain.mjs?v=2.18.0';
-import {MAX_WATER_DROPS} from './water-dropper.mjs?v=2.18.0';
-import{validateMaterialCoverage}from'./material-paint.mjs?v=2.18.0';
-import{validRoute,routeWork,PROJECT_WORK_LIMIT,MAX_ROUTES,MAX_ROUTE_POINTS}from'./routes.mjs?v=2.18.0';
-import {LEGACY_MATERIAL_COLORS} from './brushes.mjs?v=2.18.0';
-import {validShape} from './shapes.mjs?v=2.18.0';
+import {dims} from './grid.mjs?v=2.18.1';
+import {DEFAULT_FLOOR,DEFAULT_CEILING,validHeightRange} from './terrain.mjs?v=2.18.1';
+import {MAX_WATER_DROPS} from './water-dropper.mjs?v=2.18.1';
+import{validateMaterialCoverage}from'./material-paint.mjs?v=2.18.1';
+import{validRoute,routeWork,PROJECT_WORK_LIMIT,MAX_ROUTES,MAX_ROUTE_POINTS}from'./routes.mjs?v=2.18.1';
+import {LEGACY_MATERIAL_COLORS} from './brushes.mjs?v=2.18.1';
+import {validShape} from './shapes.mjs?v=2.18.1';
 export const isWorldSize = size => [128, 192, 256, 512].includes(size);
 // Rectangular worlds (schema 11): each side 16..512 cells.
 export const isWorldDims = (w, h) => [w, h].every(v => Number.isInteger(v) && v >= 16 && v <= 512);

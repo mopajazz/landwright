@@ -9,7 +9,7 @@ test('River water keeps carving after release, inside the same undo step', async
   const size=128;
   // A slope falling west to a sea strip, so stroke water runs downhill.
   const heights=Array.from({length:size*size},(_,i)=>{const x=i%size;return x<6?40:Math.min(150,64+x*.7);});
-  const html=await fs.readFile(new URL('../index.html',import.meta.url),'utf8');
+  const html=await fs.readFile(new URL('../editor.html',import.meta.url),'utf8');
   const {window:w}=new JSDOM(html,{url:'https://example.test/',pretendToBeVisual:true});
   const d=w.document,$=id=>d.getElementById(id),pending=new Map();
   let id=0,time=0;
