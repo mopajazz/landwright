@@ -1,6 +1,6 @@
 # Starting worlds and export resolution
 
-Open **Worlds** and select the **New world** tile. Give the world a name, choose one of seven starting terrains and inspect the large preview. Shape, page, detail, seed and relief update the preview without touching the current map. Island, Archipelago, Continent, Atoll and Ridge Country generate land; Open ocean begins underwater and Flat grass is entirely level at height 80. Ridge Country uses seeded, domain-warped ridged noise to create folded highlands and valleys that change with the seed. An enclosed Atoll basin starts dry in the reactive-water draft. A channel below sea level lets ocean water reach the basin. Generation settings contains a repeatable seed and relief; relief is disabled for level starts.
+Open **Worlds** and select the **New world** tile. Give the world a name, choose one of five starting terrains and inspect the large preview. Shape, page, detail, seed and relief update the preview without touching the current map. Island, Continent and Atoll generate land; Open ocean begins underwater and Flat grass is entirely level at height 80. An enclosed Atoll basin starts dry in the reactive-water draft. A channel below sea level lets ocean water reach the basin. Generation settings contains a repeatable seed and relief; relief is disabled for level starts.
 
 ## Page
 

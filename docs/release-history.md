@@ -545,3 +545,5 @@ The user asked why everything had to be square: other map tools let you pick a c
 - **Checked in a browser (headless Chromium):** an A4 landscape and a US Letter portrait world in 2D, 3D, Parchment, Heightmap and Biomes; a Raise stroke, a River stroke, reload, a 1024 × 1324 map export and a one-page A4 PDF with white margins. Round-trip 3D picking on a rectangle returns the projected cell exactly.
 - **Tests:** 255 pass, including new rectangle tests (generation, brushes, sea from all edges, rivers, rasters, 3D picking, schema 11 round trip and rejection, and the New world → Print flow).
 - **Not done:** the generators stretch their shapes to the page, so an Island on a portrait page is a taller island; land can touch the edge slightly more often than on a square (2.6–6% of edge cells vs 1.1% for seed 42).
+
+New world also drops two starts: **Archipelago** and **Ridge Country**. New world now offers five starts: Island, Continent, Atoll, Open ocean and Flat grass. Worlds you already made from either start are unchanged, because a world saves its terrain, not its preset.

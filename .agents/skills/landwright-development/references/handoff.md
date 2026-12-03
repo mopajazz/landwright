@@ -78,12 +78,11 @@ Do not restore: Drawing, Details, Forest Scatter, generated tree stamps, the set
 
 ### 4.1 New world
 
-The **New world** tile in Worlds opens a modal over the library: world name (required, up to 80 characters, default `Untitled world`), six starting shapes with thumbnails, terrain detail, a large live preview at the exact chosen grid, collapsed *Generation settings* (seed, relief), Cancel/X/Escape and native Enter/Create. Previews never modify the current map. Create adds a **separate** world beside the others and opens it with an empty undo history; the previous world is saved first and is not changed.
+The **New world** tile in Worlds opens a modal over the library: world name (required, up to 80 characters, default `Untitled world`), five starting shapes with thumbnails, terrain detail, a large live preview at the exact chosen grid, collapsed *Generation settings* (seed, relief), Cancel/X/Escape and native Enter/Create. Previews never modify the current map. Create adds a **separate** world beside the others and opens it with an empty undo history; the previous world is saved first and is not changed.
 
 | ID | Label | Behavior |
 | --- | --- | --- |
 | `island` | Island | Organic island using radial/coast masks and seeded noise |
-| `archipelago` | Archipelago | Multiple separated islands |
 | `continent` | Continent | Broader land mass |
 | `atoll` | Atoll | Ring around a center that starts dry until connected |
 | `blank` | Open ocean | Uniform height 30 |

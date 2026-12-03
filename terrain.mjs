@@ -1,21 +1,11 @@
 import {dims} from './grid.mjs?v=2.18.0';
 import{brushWeight}from'./brushes.mjs?v=2.18.0';
 import{verticalScale}from'./terrain3d.mjs?v=2.18.0';
-export function generate(n,seed=42,{shape="island",relief=1}={}){const{w:gw,h:gh}=dims(n),L=Math.max(gw,gh);if(shape==='flat')return new Float32Array(gw*gh).fill(80);let hash=(x,y)=>{let v=Math.sin(x*127.1+y*311.7+seed*0.79)*43758.5453;return v-Math.floor(v)};let noise=(x,y)=>{let a=Math.floor(x),b=Math.floor(y),u=x-a,v=y-b;u=u*u*(3-2*u);v=v*v*(3-2*v);return (hash(a,b)*(1-u)+hash(a+1,b)*u)*(1-v)+(hash(a,b+1)*(1-u)+hash(a+1,b+1)*u)*v};let data=new Float32Array(gw*gh);for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){let u=x/gw*2-1,v=y/gh*2-1;let angle=Math.atan2(v,u),radius=Math.hypot(u*1.04,v);let coast=.74+.09*Math.sin(angle*3+1)+.05*Math.sin(angle*7);let f=noise(x/L*4,y/L*4)*.55+noise(x/L*9,y/L*9)*.27+noise(x/L*22,y/L*22)*.12+noise(x/L*60,y/L*60)*.06;let mask=coast-radius,ridge=0;
-if(shape==='highlands'){
- mask=.83-Math.hypot(u*.82+.04,v*.94)+.09*Math.sin(v*5-u*2);
- const warp=noise(x/L*3+41,y/L*3+13)-.5,alongWarp=noise(x/L*2+7,y/L*2+59)-.5;
- const across=(u-v)*5+warp*.9,along=(u+v)*2.2+alongWarp*.6;
- ridge=Math.pow(1-Math.abs(noise(across*4+17,along*1.2+8)*2-1),1.8)*.72+
- (1-Math.abs(noise(across*8+53,along*2.4+21)*2-1))*.28;
-}
+export function generate(n,seed=42,{shape="island",relief=1}={}){const{w:gw,h:gh}=dims(n),L=Math.max(gw,gh);if(shape==='flat')return new Float32Array(gw*gh).fill(80);let hash=(x,y)=>{let v=Math.sin(x*127.1+y*311.7+seed*0.79)*43758.5453;return v-Math.floor(v)};let noise=(x,y)=>{let a=Math.floor(x),b=Math.floor(y),u=x-a,v=y-b;u=u*u*(3-2*u);v=v*v*(3-2*v);return (hash(a,b)*(1-u)+hash(a+1,b)*u)*(1-v)+(hash(a,b+1)*(1-u)+hash(a+1,b+1)*u)*v};let data=new Float32Array(gw*gh);for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){let u=x/gw*2-1,v=y/gh*2-1;let angle=Math.atan2(v,u),radius=Math.hypot(u*1.04,v);let coast=.74+.09*Math.sin(angle*3+1)+.05*Math.sin(angle*7);let f=noise(x/L*4,y/L*4)*.55+noise(x/L*9,y/L*9)*.27+noise(x/L*22,y/L*22)*.12+noise(x/L*60,y/L*60)*.06;let mask=coast-radius;
 if(shape==='continent')mask=.85-Math.hypot(u*.72+.13,v*.91)+.12*Math.sin(v*7+u*3);
-if(shape==='archipelago'){mask=.22-Math.hypot(u+.06,v-.02);for(let j=0;j<6;j++){let a=j*Math.PI/3+seed*.1,cx=Math.cos(a)*(.63+(j%2)*.07),cy=Math.sin(a)*(.63+(j%2)*.07);mask=Math.max(mask,.17+(j%3)*.022-Math.hypot(u-cx,v-cy));}mask*=1.7;}
 if(shape==='atoll')mask=.16-Math.abs(radius-(.55+.04*Math.sin(angle*5)));
 let z=62+mask*155+(f-.48)*155;
-if(shape==='archipelago')z=62+mask*155+(f-.48)*70;
 if(shape==='atoll')z=62+mask*250+(f-.48)*60;
-if(shape==='highlands')z=62+mask*155+(f-.48)*45+(ridge-.38)*120*Math.max(0,Math.min(1,mask*2.5));
 if(shape==='blank')z=30;else if(z>62)z=62+(z-62)*relief;
 data[y*gw+x]=Math.max(10,Math.min(250,z));}return data;}
 export function stroke(a,n,cx,cy,r,p,tool,target=100,{preserveBoundary=true,preset='soft'}={}){const{w:gw,h:gh}=dims(n);let original=tool==='smooth'?a.slice():a;for(let y=Math.max(0,Math.floor(cy-r));y<Math.min(gh,cy+r);y++)for(let x=Math.max(0,Math.floor(cx-r));x<Math.min(gw,cx+r);x++){let d=Math.hypot(x-cx,y-cy)/r;if(d>=1)continue;let i=y*gw+x,w=brushWeight(x,y,cx,cy,r,preset);if(tool==='smooth'){let sum=0,c=0;for(let yy=Math.max(0,y-2);yy<=Math.min(gh-1,y+2);yy++)for(let xx=Math.max(0,x-2);xx<=Math.min(gw-1,x+2);xx++){sum+=original[yy*gw+xx];c++;}a[i]+=(sum/c-a[i])*w*p/15;}else if(tool==='flatten'){if(preserveBoundary)w*=Math.min(1,x/4,y/4,(gw-1-x)/4,(gh-1-y)/4);a[i]+=(target-a[i])*w*p/30;}else a[i]+=w*p*(tool==='lower'?-1:1);a[i]=Math.max(0,Math.min(255,a[i]));}}
