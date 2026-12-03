@@ -13,7 +13,7 @@
 // so rivers run off the map there. The field reads bed heights and never
 // writes them. Nothing here is saved: a reopened world refills from its sources.
 
-import {dims} from './grid.mjs?v=2.18.0';
+import {dims} from './grid.mjs?v=2.18.1';
 
 export const SPILL_MARGIN = .25;
 // Pipe conductance per step for straight and diagonal neighbors, and how much

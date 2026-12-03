@@ -1,7 +1,7 @@
 # Landwright — engineering and product handoff
 
 **Documentation date:** December 3, 2026 (America/New_York)<br>
-**Displayed release:** `v2.18` · **Cache revision:** `2.18.0` · **Project schema written:** `9` or `10` (square), `11` (other pages)<br>
+**Displayed release:** `v2.18` · **Cache revision:** `2.18.1` · **Project schema written:** `9` or `10` (square), `11` (other pages)<br>
 **Repository:** https://github.com/mopajazz/landwright · **Live app:** https://mopajazz.github.io/landwright/
 
 This document describes **the app as it is now**. It is edited in place whenever behavior changes; it is not appended to. Release-by-release engineering notes (why decisions were made, measurements, rejected directions) live in [docs/release-history.md](docs/release-history.md). Source and tests are authoritative where this document and the code disagree; fix the document when that happens.
@@ -78,15 +78,17 @@ Do not restore: Drawing, Details, Forest Scatter, generated tree stamps, the set
 
 ### 4.1 New world
 
-The **New world** tile in Worlds opens a modal over the library: world name (required, up to 80 characters, default `Untitled world`), eight starting shapes (land starts also lay down biome regions from `startBiomes()` in terrain.mjs, applied as ordinary paint and forest by `applyStartBiomes()` in app.mjs; `island` remains only as the generator's default for the first-run world) with thumbnails, terrain detail, a large live preview at the exact chosen grid, collapsed *Generation settings* (seed, relief), Cancel/X/Escape and native Enter/Create. Previews never modify the current map. Create adds a **separate** world beside the others and opens it with an empty undo history; the previous world is saved first and is not changed.
+The **New world** tile in Worlds opens a modal over the library: world name (required, up to 80 characters, default `Untitled world`), ten starting shapes (land starts also lay down biome regions from `startBiomes()` in terrain.mjs, applied as ordinary paint and forest by `applyStartBiomes()` in app.mjs; `island` remains only as the generator's default for the first-run world) with thumbnails, terrain detail, a large live preview at the exact chosen grid, collapsed *Generation settings* (seed, relief), Cancel/X/Escape and native Enter/Create. Previews never modify the current map. Create adds a **separate** world beside the others and opens it with an empty undo history; the previous world is saved first and is not changed.
 
 | ID | Label | Behavior |
 | --- | --- | --- |
-| `heartland` | Heartland | Default. Highland rim, NE volcano, SW desert, SE jungle coast, cliff-walled plateau |
-| `province` | Frost Province | North fjord coast and tundra, mountain walls, a lopsided great massif with branching spurs |
-| `tiers` | Shattered Tiers | Terraced plateaus with cliffs and chasms, great lake joined to the sea, NE snow, SE volcanic |
+| `heartland` | Breath of the Mild | Default. Highland rim, NE volcano, SW desert, SE jungle coast, cliff-walled plateau |
+| `province` | Sky Brim | North fjord coast and tundra, mountain walls, a lopsided great massif with branching spurs |
+| `tiers` | Olden Ring | Terraced plateaus with cliffs and chasms, great lake joined to the sea, NE snow, SE volcanic |
+| `wester` | Wester-O's | Long N–S continent for portrait pages: straight ice wall across the north, swampy neck, east-coast bay, west bay with isles, southern range, desert south; shifts east in the far south |
+| `realm` | Medium Earth | West sea and northern gulf, N–S range, E–W cross range, dry river valley south to a bay, lone NE mountain, SE mountain ring (open east) around an ash plain with a fiery peak; forest beyond the river |
 | `kingdom` | Mountain Kingdom | Broad realm; ridged mountain wall down the east, plains west |
-| `northlands` | Northern Reach | Continent shore running off the top/left; fjords, isles |
+| `northlands` | North-ish Kingdoms | Continent shore running off the top/left; fjords, isles |
 | `gulf` | Coast and Gulf | Land east, sea west, long gulf inland |
 | `blank` | Open ocean | Uniform height 30 |
 | `flat` | Flat grass | Uniform height 80; unaffected by seed/relief |
