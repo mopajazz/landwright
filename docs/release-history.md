@@ -547,3 +547,7 @@ The user asked why everything had to be square: other map tools let you pick a c
 - **Not done:** the generators stretch their shapes to the page, so an Island on a portrait page is a taller island; land can touch the edge slightly more often than on a square (2.6–6% of edge cells vs 1.1% for seed 42).
 
 New world also drops two starts: **Archipelago** and **Ridge Country**. New world now offers five starts: Island, Continent, Atoll, Open ocean and Flat grass. Worlds you already made from either start are unchanged, because a world saves its terrain, not its preset.
+
+Pages are now **A4** (landscape or portrait) or **Square**; A3 and US Letter are gone, and Print always uses A4.
+
+Three new starts sit with Island and Continent: **Mountain Kingdom** (a broad realm with a mountain wall down the east and plains falling west to the sea), **Northern Reach** (the shore of a continent that runs off the page, with fjords and offshore isles) and **Coast and Gulf** (land along the east, open sea to the west and a long gulf reaching inland). They use domain-warped ridged noise, and peaks ease toward the height ceiling instead of clipping flat. The shapes follow the patterns of hand-drawn fantasy maps without copying any one map.

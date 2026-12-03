@@ -15,7 +15,7 @@ Strength is sculpting power. **Opacity is separate:** it affects Paint, Path, su
 3. Under **Page**, choose **A4** and **Landscape** (or any page you like to print on). Under **Detail**, choose **Light** for this exercise: fewer cells make quick edits. The live preview follows your choices.
 4. Give it a name, then select Create world.
 
-Other starts include Island, Continent, Atoll, and Open ocean. Generation settings contains Seed and Relief. Creating a world adds it beside your other worlds and opens it. The world you had open is saved and stays in Worlds unchanged.
+Other starts include Island, Continent, Mountain Kingdom, Northern Reach, Coast and Gulf, Atoll, and Open ocean. Generation settings contains Seed and Relief. Creating a world adds it beside your other worlds and opens it. The world you had open is saved and stays in Worlds unchanged.
 
 ## 2. Raise a ridge and lower a valley
 

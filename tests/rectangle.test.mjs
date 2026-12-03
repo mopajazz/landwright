@@ -89,7 +89,7 @@ test('New world on an A4 page makes a landscape or portrait world, saves it and 
  assert.equal(s.width,91);assert.equal(s.height,128);assert.equal(s.heights.length,91*128);assert.equal(s.paper,'a4');
  assert.equal($('map-dimensions').textContent,'91 × 128');
  // print: A4 portrait with the chosen margin
- $('print').click();assert.equal($('print-paper').value,'a4');
+ $('print').click();assert.equal($('print-paper'),null,'A4 is the only paper');
  doc.querySelector('[data-margin="20"]').click();assert.match($('print-summary').textContent,/A4 portrait · 20 mm margin/);
  let printed=false;doc.defaultView.print=()=>{printed=true;};
  $('printdialog').close('print');await new Promise(r=>setTimeout(r,5));

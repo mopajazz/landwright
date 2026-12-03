@@ -1,7 +1,7 @@
 import {dims} from './grid.mjs?v=2.18.0';
 import{brushWeight}from'./brushes.mjs?v=2.18.0';
 import{verticalScale}from'./terrain3d.mjs?v=2.18.0';
-export function generate(n,seed=42,{shape="island",relief=1}={}){const{w:gw,h:gh}=dims(n),L=Math.max(gw,gh);if(shape==='flat')return new Float32Array(gw*gh).fill(80);let hash=(x,y)=>{let v=Math.sin(x*127.1+y*311.7+seed*0.79)*43758.5453;return v-Math.floor(v)};let noise=(x,y)=>{let a=Math.floor(x),b=Math.floor(y),u=x-a,v=y-b;u=u*u*(3-2*u);v=v*v*(3-2*v);return (hash(a,b)*(1-u)+hash(a+1,b)*u)*(1-v)+(hash(a,b+1)*(1-u)+hash(a+1,b+1)*u)*v};let data=new Float32Array(gw*gh);for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){let u=x/gw*2-1,v=y/gh*2-1;let angle=Math.atan2(v,u),radius=Math.hypot(u*1.04,v);let coast=.74+.09*Math.sin(angle*3+1)+.05*Math.sin(angle*7);let f=noise(x/L*4,y/L*4)*.55+noise(x/L*9,y/L*9)*.27+noise(x/L*22,y/L*22)*.12+noise(x/L*60,y/L*60)*.06;let mask=coast-radius;
+export function generate(n,seed=42,{shape="island",relief=1}={}){const{w:gw,h:gh}=dims(n),L=Math.max(gw,gh);if(shape==='flat')return new Float32Array(gw*gh).fill(80);let hash=(x,y)=>{let v=Math.sin(x*127.1+y*311.7+seed*0.79)*43758.5453;return v-Math.floor(v)};let noise=(x,y)=>{let a=Math.floor(x),b=Math.floor(y),u=x-a,v=y-b;u=u*u*(3-2*u);v=v*v*(3-2*v);return (hash(a,b)*(1-u)+hash(a+1,b)*u)*(1-v)+(hash(a,b+1)*(1-u)+hash(a+1,b+1)*u)*v};if(REGIONS.has(shape))return region(gw,gh,seed,shape,relief,noise);let data=new Float32Array(gw*gh);for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){let u=x/gw*2-1,v=y/gh*2-1;let angle=Math.atan2(v,u),radius=Math.hypot(u*1.04,v);let coast=.74+.09*Math.sin(angle*3+1)+.05*Math.sin(angle*7);let f=noise(x/L*4,y/L*4)*.55+noise(x/L*9,y/L*9)*.27+noise(x/L*22,y/L*22)*.12+noise(x/L*60,y/L*60)*.06;let mask=coast-radius;
 if(shape==='continent')mask=.85-Math.hypot(u*.72+.13,v*.91)+.12*Math.sin(v*7+u*3);
 if(shape==='atoll')mask=.16-Math.abs(radius-(.55+.04*Math.sin(angle*5)));
 let z=62+mask*155+(f-.48)*155;
@@ -99,3 +99,73 @@ export function finishSeaCut(a,pre,{sea,margin=.25,floor=DEFAULT_FLOOR,below=.15
  let count=0;const goal=Math.max(floor,sea-below);
  for(let i=0;i<a.length;i++){const h=a[i];if(h<sea||h>=sea+margin||h>=pre[i]-1e-6||h<=goal)continue;a[i]=goal;count++;}
  return count;}
+
+// Regional starts: land shaped like a map of one part of a larger world.
+// u,v run -1..1 across the page; noise is sampled in square cells so
+// features keep their proportions on any page shape.
+const REGIONS=new Set(['kingdom','northlands','gulf']);
+const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
+function region(gw,gh,seed,shape,relief,noise){
+ const L=Math.max(gw,gh),data=new Float32Array(gw*gh),s=seed%1000;
+ const fbm=(x,y,o=5)=>{let t=0,a=.5,f=1,n=0;for(let i=0;i<o;i++){t+=noise(x*f+i*31.7,y*f+i*17.3)*a;n+=a;a*=.5;f*=2.03;}return t/n;};
+ // Ridged multifractal: sharp crests that branch, like eroded ranges.
+ const ridged=(x,y,o=5)=>{let t=0,a=.5,f=1,w=1,n=0;for(let i=0;i<o;i++){let r=1-Math.abs(noise(x*f+i*13.1,y*f+i*7.7)*2-1);r*=r;r*=w;w=Math.min(1,r*1.6);t+=r*a;n+=a;a*=.5;f*=2.1;}return t/n;};
+ for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){
+  const u=x/gw*2-1,v=y/gh*2-1,px=x/L,py=y/L;
+  // Domain warp bends every line so nothing looks ruled.
+  const wx=fbm(px*2.2+5.2,py*2.2+1.3,4)-.5,wy=fbm(px*2.2+9.7,py*2.2+4.1,4)-.5;
+  const qx=px+wx*.18,qy=py+wy*.18;
+  const detail=fbm(qx*7,qy*7)-.5,coastNoise=fbm(qx*4.5+3,qy*4.5+8)-.5+(fbm(qx*16+1,qy*16+3,3)-.5)*.35;
+  let mask,land;
+  if(shape==='kingdom'){
+   // A broad realm; a mountain wall down the east, plains falling west to the sea.
+   const e=Math.pow(Math.pow(Math.abs((u-.04)*1.05),2.4)+Math.pow(Math.abs(v*1.08),2.4),1/2.4);
+   const bays=Math.pow(Math.max(0,fbm(qx*2.4+21,qy*2.4+5,3)-.55),1.2)*1.4;
+   mask=.9-e+coastNoise*.62+wy*.2-bays;
+   const spine=.5+.12*Math.sin(v*2.4+s*.37)+wx*.35;
+   const dSpine=Math.abs(u-spine);
+   // A spur range runs west from the spine through the north.
+   const spurY=-.42+.1*Math.sin(u*3+s*.21)+wy*.3,dSpur=Math.abs(v-spurY)+Math.max(0,(-.35-u))*.9+Math.max(0,u-spine)*2;
+   const width=.13+.08*fbm(qx*2+40,qy*2+3,3),broken=.55+.45*smooth(.3,.6,fbm(qx*2.5+8,qy*2.5+30,3));
+   const range=Math.max(Math.exp(-Math.pow(dSpine/width,2)),.8*Math.exp(-Math.pow(dSpur/(width*.65),2)))*broken;
+   const rise=smooth(-1,spine,u+wx*.3);
+   const crest=ridged(qx*6+2,qy*6+6,6);
+   land=8+rise*30+detail*30+range*(30+crest*crest*260+detail*40);
+  }else if(shape==='northlands'){
+   // The south edge of a continent that runs off the top and left of the page.
+   const cy=.18-.42*u+.14*Math.sin(u*3.4+s*.29)+coastNoise*.7;
+   mask=(cy-v)*.55;
+   // Fjords: narrow drowned valleys cut along ridged-noise creases near the coast.
+   const crease=1-Math.abs(fbm(qx*3.1+11,qy*3.1+2,3)*2-1);
+   mask-=Math.pow(crease,7)*.3*smooth(-.05,.25,mask+.08)*(1-smooth(.18,.32,mask));
+   // Skerries and isles off the coast.
+   const isles=fbm(qx*9+4,qy*9+9)-.6;
+   if(mask<0&&mask>-.3)mask=Math.max(mask,isles*.9+mask*.6);
+   const inland=smooth(0,.45,mask);
+   const crest=ridged(qx*6+7,qy*6+1,6);
+   land=6+inland*40+detail*30+inland*inland*crest*crest*240;
+  }else{
+   // A coast down the west of the page with a long gulf reaching inland.
+   const cx=-.3+.16*Math.sin(v*2.6+s*.31)+coastNoise*.75;
+   mask=(u-cx)*.5;
+   const gy=.1+.15*Math.sin(s*.7)+.06*Math.sin(u*3.1+s)+wy*.18,tip=.42+.1*Math.cos(s*.5);
+   const half=(.07*Math.min(1,Math.max(0,(tip-u)/.2))+.36*Math.pow(Math.max(0,(tip-u)/(tip+1)),.75))*(1+coastNoise*.5);
+   const gulf=Math.abs(v-gy)-half;
+   mask=Math.min(mask,gulf*.9+Math.max(0,u-tip)*.6);
+   // A river valley continues east from the head of the gulf.
+   const valley=Math.exp(-Math.pow((v-gy)/.05,2))*smooth(tip-.05,tip+.15,u);
+   const inland=smooth(0,.6,mask);
+   const crest=ridged(qx*6+3,qy*6+5,6);
+   const highland=smooth(.1,.9,(u*.6-v*.8))*inland;
+   land=8+inland*38+detail*34+highland*(30+crest*crest*240)-valley*14;
+  }
+  let z;
+  if(mask<=0)z=62+mask*120+detail*30;
+  else z=62+Math.max(1,1.5+land*smooth(0,.06,mask)+mask*20);
+  if(z>62)z=62+(z-62)*relief;
+  // Ease peaks toward the ceiling instead of clipping them flat.
+  if(z>175)z=245-70*Math.exp(-(z-175)/70);
+  data[y*gw+x]=Math.max(10,Math.min(250,z));
+ }
+ return data;
+}

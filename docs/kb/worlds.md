@@ -1,10 +1,10 @@
 # Starting worlds and export resolution
 
-Open **Worlds** and select the **New world** tile. Give the world a name, choose one of five starting terrains and inspect the large preview. Shape, page, detail, seed and relief update the preview without touching the current map. Island, Continent and Atoll generate land; Open ocean begins underwater and Flat grass is entirely level at height 80. An enclosed Atoll basin starts dry in the reactive-water draft. A channel below sea level lets ocean water reach the basin. Generation settings contains a repeatable seed and relief; relief is disabled for level starts.
+Open **Worlds** and select the **New world** tile. Give the world a name, choose one of eight starting terrains and inspect the large preview. Shape, page, detail, seed and relief update the preview without touching the current map. Island, Continent, Mountain Kingdom, Northern Reach, Coast and Gulf and Atoll generate land. Mountain Kingdom puts a mountain wall down the east with plains falling west to the sea; Northern Reach is the shore of a continent that runs off the top and left of the page, with fjords and isles; Coast and Gulf has land along the east and a long gulf reaching inland. The last two suit a landscape page; Open ocean begins underwater and Flat grass is entirely level at height 80. An enclosed Atoll basin starts dry in the reactive-water draft. A channel below sea level lets ocean water reach the basin. Generation settings contains a repeatable seed and relief; relief is disabled for level starts.
 
 ## Page
 
-**Page** sets the world's shape: **A4**, **A3**, **US Letter** or **Square**, and for paper sizes **Landscape** or **Portrait**. The world is that shape everywhere: in 2D, in 3D, in the overview, in exports and in print. A4 and A3 share the same proportions (√2 : 1); US Letter is 11 : 8.5. The page is saved with the world, so Print knows what to use.
+**Page** sets the world's shape: **A4** or **Square**, and for paper sizes **Landscape** or **Portrait**. The world is that shape everywhere: in 2D, in 3D, in the overview, in exports and in print. A4 pages have √2 : 1 proportions. The page is saved with the world, so Print knows what to use.
 
 ## Detail
 
@@ -21,7 +21,7 @@ Every choice supports 2D and 3D editing and the same export and print options. A
 
 ## Printing
 
-**Print** in the header (or Ctrl/Cmd+P) prints the top-down map alone, filling the page inside the margin. Choose the paper (the world's own page by default; a square world defaults to A4) and a margin: **None**, **Narrow** (10 mm) or **Wide** (20 mm). Some printers trim a borderless page's edge. The page is landscape or portrait to match the world. To make a PDF, choose *Save as PDF* in the browser's print window. The map is rendered at about 300 dpi for the printable area, up to 4096 pixels across.
+**Print** in the header (or Ctrl/Cmd+P) prints the top-down map alone, filling the page inside the margin. It prints on A4, turned to match the world (a square world prints on A4 too). Choose a margin: **None**, **Narrow** (10 mm) or **Wide** (20 mm). Some printers trim a borderless page's edge. The page is landscape or portrait to match the world. To make a PDF, choose *Save as PDF* in the browser's print window. The map is rendered at about 300 dpi for the printable area, up to 4096 pixels across.
 
 ## Your other worlds are kept
 
