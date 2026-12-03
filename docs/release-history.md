@@ -551,3 +551,7 @@ New world also drops two starts: **Archipelago** and **Ridge Country**. New worl
 Pages are now **A4** (landscape or portrait) or **Square**; A3 and US Letter are gone, and Print always uses A4.
 
 Three new starts sit with Island and Continent: **Mountain Kingdom** (a broad realm with a mountain wall down the east and plains falling west to the sea), **Northern Reach** (the shore of a continent that runs off the page, with fjords and offshore isles) and **Coast and Gulf** (land along the east, open sea to the west and a long gulf reaching inland). They use domain-warped ridged noise, and peaks ease toward the height ceiling instead of clipping flat. The shapes follow the patterns of hand-drawn fantasy maps without copying any one map.
+
+Island, Continent and Atoll are gone from New world. Three new starts take their place, built on the archetypes of big open-world game maps without copying any of them: **Heartland** (a vast kingdom ringed by highlands, with a volcano, a desert, a jungle coast and a cliff-walled plateau), **Frost Province** (a fjord coast and tundra in the north, mountain walls on the other sides and one enormous lone peak) and **Shattered Tiers** (terraced plateaus split by cliffs and chasms around a great lake). Heartland is the default.
+
+Every land start now also paints **biome regions** when the world is created: forest, desert, snowfields, volcanic ground, jungle, tundra, swamp and steppe. They are ordinary material paint and forest, so any of it can be repainted or erased, and the New world previews show them tinted.

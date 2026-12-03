@@ -78,16 +78,16 @@ Do not restore: Drawing, Details, Forest Scatter, generated tree stamps, the set
 
 ### 4.1 New world
 
-The **New world** tile in Worlds opens a modal over the library: world name (required, up to 80 characters, default `Untitled world`), eight starting shapes with thumbnails, terrain detail, a large live preview at the exact chosen grid, collapsed *Generation settings* (seed, relief), Cancel/X/Escape and native Enter/Create. Previews never modify the current map. Create adds a **separate** world beside the others and opens it with an empty undo history; the previous world is saved first and is not changed.
+The **New world** tile in Worlds opens a modal over the library: world name (required, up to 80 characters, default `Untitled world`), eight starting shapes (land starts also lay down biome regions from `startBiomes()` in terrain.mjs, applied as ordinary paint and forest by `applyStartBiomes()` in app.mjs; `island` remains only as the generator's default for the first-run world) with thumbnails, terrain detail, a large live preview at the exact chosen grid, collapsed *Generation settings* (seed, relief), Cancel/X/Escape and native Enter/Create. Previews never modify the current map. Create adds a **separate** world beside the others and opens it with an empty undo history; the previous world is saved first and is not changed.
 
 | ID | Label | Behavior |
 | --- | --- | --- |
-| `island` | Island | Organic island using radial/coast masks and seeded noise |
-| `continent` | Continent | Broader land mass |
+| `heartland` | Heartland | Default. Highland rim, NE volcano, SW desert, SE jungle coast, cliff-walled plateau |
+| `province` | Frost Province | North fjord coast and tundra, mountain walls, lone great peak with radial spurs |
+| `tiers` | Shattered Tiers | Terraced plateaus with cliffs and chasms, great lake joined to the sea, NE snow, SE volcanic |
 | `kingdom` | Mountain Kingdom | Broad realm; ridged mountain wall down the east, plains west |
 | `northlands` | Northern Reach | Continent shore running off the top/left; fjords, isles |
 | `gulf` | Coast and Gulf | Land east, sea west, long gulf inland |
-| `atoll` | Atoll | Ring around a center that starts dry until connected |
 | `blank` | Open ocean | Uniform height 30 |
 | `flat` | Flat grass | Uniform height 80; unaffected by seed/relief |
 

@@ -39,7 +39,7 @@ test('strokes cannot create needles steeper than the slope limit, and leave exis
  run(a,n,[[20,10,3]],{dir:-1,budget:1});assert.ok(a[10*n+5]===150&&a[10*n+40]===150,'cells outside the brush keep their cliff');});
 
 test('generated worlds are fitted into the range without disturbing terrain inside it',()=>{
- for(const n of [128,256])for(const shape of ['island','continent','atoll']){const a=fitHeightRange(generate(n,42,{shape,relief:1.4}));const [lo,hi]=range(a);assert.ok(lo>=DEFAULT_FLOOR-1e-9&&hi<=DEFAULT_CEILING+1e-9,`${shape} ${n}: ${lo}..${hi}`);}
+ for(const n of [128,256])for(const shape of ['island','heartland','tiers']){const a=fitHeightRange(generate(n,42,{shape,relief:1.4}));const [lo,hi]=range(a);assert.ok(lo>=DEFAULT_FLOOR-1e-9&&hi<=DEFAULT_CEILING+1e-9,`${shape} ${n}: ${lo}..${hi}`);}
  const a=generate(128,7,{shape:'island',relief:.6}),copy=a.slice();fitHeightRange(a);
  for(let i=0;i<a.length;i++)if(copy[i]>=DEFAULT_FLOOR+24&&copy[i]<=DEFAULT_CEILING-24)assert.equal(a[i],copy[i]);
  // ordering is preserved, so ridges stay ridges
