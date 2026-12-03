@@ -19,7 +19,7 @@ aside{background:var(--panel);color:var(--fg);scrollbar-color:var(--border) var(
 button,input,select,textarea{color:var(--fg);font-family:inherit}button:hover{background:var(--hover)}
 button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,[tabindex]:focus-visible,.shape-tools button:focus-visible,.layer-row button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 button:disabled{opacity:.35}.header-actions button{border-color:var(--border)}
-.brand{color:var(--fg)}.brand svg{color:var(--accent)}.brand>span,.tag,.muted,.breadcrumb,.breadcrumb b,.breadcrumb strong,footer,footer b{color:var(--muted)}.tag{border-color:var(--line)}
+.brand{color:var(--fg)}.brand svg{fill:var(--accent)}.brand>span,.tag,.muted,.breadcrumb,.breadcrumb b,.breadcrumb strong,footer,footer b{color:var(--muted)}.tag{border-color:var(--line)}
 #worldname{color:var(--fg)}.dot{background:var(--accent);box-shadow:none}.smallgreen{color:var(--accent)}
 .primary,#orbit-toggle[aria-pressed=true]{background:var(--accent);color:var(--accent-fg);border:1px solid var(--accent)}.primary:hover{background:var(--accent);color:var(--accent-fg);filter:brightness(.95)}
 .ui-icon{width:20px;height:20px;flex-shrink:0}#theme-toggle{display:flex;align-items:center;gap:7px;min-height:34px}
