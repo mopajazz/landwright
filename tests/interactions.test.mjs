@@ -5,7 +5,7 @@ import {JSDOM} from 'jsdom';
 import{projectTerrain,sampleTerrain}from'../terrain3d.mjs';
 // Real DOM events and application state; canvas methods are stubbed because these
 // tests verify editing/history behavior, not raster rendering or PNG encoding.
-const dom=new JSDOM(await fs.readFile(new URL('../index.html',import.meta.url),'utf8'),{url:'https://example.test/'});
+const dom=new JSDOM(await fs.readFile(new URL('../editor.html',import.meta.url),'utf8'),{url:'https://example.test/'});
 const w=dom.window,doc=w.document,$=id=>doc.getElementById(id);let blobs=[],symbols=0,strokes=0,draws=[],moves=[],shiftErase=false;
 const canvasContext=new Proxy({createImageData:(x,y)=>({data:new Uint8ClampedArray(x*y*4)}),getImageData:(x,y,a,b)=>({data:new Uint8ClampedArray(a*b*4)}),drawImage:(...args)=>draws.push(args),moveTo:(...args)=>moves.push(args),translate:()=>{symbols++;},stroke:()=>{strokes++;}},{get:(o,k)=>k in o?o[k]:()=>{}});
 w.HTMLCanvasElement.prototype.getContext=type=>type==='2d'?canvasContext:null;

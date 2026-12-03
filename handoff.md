@@ -47,7 +47,8 @@ Several agents and people change this repository. These rules exist because earl
 | Repository | https://github.com/mopajazz/landwright (formerly `worldpainter-studio`; GitHub redirects the old repository and git URLs) |
 | Live application | https://mopajazz.github.io/landwright/ (the old `/worldpainter-studio/` Pages path returns 404) |
 | Branch | `main` |
-| Entry point | `index.html` |
+| Homepage | `index.html` |
+| Terrain editor | `editor.html` |
 | Hosting | GitHub Pages, branch `main`, directory `/`, legacy build type |
 
 The user chose GitHub Pages because their workplace firewall blocked an earlier host. Keep deploying there unless the user says otherwise. Browser autosaves are keyed to the `mopajazz.github.io` origin, so they survived the repository rename.
@@ -278,7 +279,7 @@ Semantic color tokens live in `theme.css`, loaded after `style.css`:
 
 | File | Responsibility |
 | --- | --- |
-| `index.html` | Shell, dialogs, toolbar, canvases, forms, help copy |
+| `editor.html` | Shell, dialogs, toolbar, canvases, forms, help copy |
 | `style.css`, `theme.css` | Base layout (with some obsolete selectors); semantic tokens, responsive toolbox and later overrides |
 | `app.mjs` | State, events, history/autosave, composition, rendering orchestration, import/export, the Worlds controller (open/switch, artwork for closed worlds, delete/restore) |
 | `library.mjs` | World storage: IndexedDB `landwright` with `worlds` (metadata, thumbnail) and `projects` (JSON text) stores; memory fallback; sorting, trash expiry, copy names |
@@ -416,7 +417,7 @@ npm test
 python3 -m http.server 8000
 ```
 
-Open `http://localhost:8000/` (serve over HTTP; do not open the file directly). There is no build step. Node 22+ with the built-in test runner is required.
+Open `http://localhost:8000/` for the homepage or `http://localhost:8000/editor.html` for the editor (serve over HTTP; do not open the file directly). There is no build step. Node 22+ with the built-in test runner is required.
 
 ### Tests
 
@@ -441,7 +442,7 @@ Also run `node --check` on changed modules and `git diff --check`.
 
 GitHub Pages builds `main:/` automatically (legacy build; no workflow file). Before merging a release PR:
 
-- Bump the cache revision **everywhere at once**: the `?v=` query on `style.css`, `theme.css` and `app.mjs` in `index.html`, and on every local module import. `assets.test.mjs` checks they match. Current value: `2.18.0`. Update the footer version when appropriate. Documentation-only changes need no bump.
+- Bump the cache revision **everywhere at once**: the `?v=` query on `style.css`, `theme.css` and `app.mjs` in `editor.html`, and on every local module import. `assets.test.mjs` checks they match. Current value: `2.18.0`. Update the footer version when appropriate. Documentation-only changes need no bump.
 - Check help text, tutorial and KB against the implemented controls.
 
 After merging, find the Pages run for the exact merge commit, wait for success, then load the live site and confirm the footer and the changed flow. A push is not a deployment. To roll back, revert the faulty commits through a PR and verify Pages again; note any schema implications for files saved by the newer version.
