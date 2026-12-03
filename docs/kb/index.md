@@ -4,7 +4,7 @@ User documentation is being compiled alongside the application. These articles d
 
 | Topic | What you will find |
 | --- | --- |
-| [New worlds and resolution](worlds.md) | Live previews, terrain detail, 1K/2K/4K artwork from Worlds |
+| [New worlds and resolution](worlds.md) | Live previews, page (A4, A3, Letter, Square), detail, printing, 1K/2K/4K artwork |
 | [Brushes and strength](brushes.md) | Low-strength first strokes, material/footprint independence, opacity, edge protection |
 | [Paths and rivers](routes.md) | Drawing rivers and paths, creeks, the droplet, drying, older maps and Reflow |
 | [Forests and clearings](forests.md) | Density painting, terrain eligibility, layers, breeze and save/export behavior |

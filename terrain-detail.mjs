@@ -1,3 +1,4 @@
+import {dims} from './grid.mjs?v=2.18.0';
 // World-space detail and lighting for the close-zoom terrain views.
 export function packTerrainDetail(bed, canopy, inlandWater, waterEnabled) {
   const pixels = new Uint8Array(bed.length * 4);
@@ -13,7 +14,7 @@ export function packTerrainDetail(bed, canopy, inlandWater, waterEnabled) {
 
 export const terrainDetailGLSL = `
 uniform sampler2D u_detail;
-uniform float u_cells;
+uniform vec2 u_cells;
 uniform float u_detailAmount;
 uniform float u_lighting;
 
@@ -109,23 +110,24 @@ export function createMapDetail(canvas) {
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
   gl.uniform1i(location('u_detail'),0);
-  let previousPixels, textureSize=0, previousView='';
+  let previousPixels, textureSize='', previousView='';
   return {
     render(pixels,n,t,w,h,width,height,shade) {
+      const {w:gw,h:gh}=dims(n),size=gw+'x'+gh;
       const key=[t.x,t.y,t.scale,w,h,width,height,shade].join('/');
       if(previousPixels===pixels&&key===previousView)return;
       if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
       if(previousPixels!==pixels){
-        if(textureSize===n)gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,n,n,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
-        else{gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,n,n,0,gl.RGBA,gl.UNSIGNED_BYTE,pixels);textureSize=n;}
+        if(textureSize===size)gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gw,gh,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+        else{gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gw,gh,0,gl.RGBA,gl.UNSIGNED_BYTE,pixels);textureSize=size;}
         previousPixels=pixels;
       }
       previousView=key;
       gl.viewport(0,0,width,height);
       gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
       gl.uniform2f(viewport,w,h);
-      gl.uniform4f(map,t.x,t.y,t.scale*n,t.scale*n);
-      gl.uniform1f(cells,n);
+      gl.uniform4f(map,t.x,t.y,t.scale*gw,t.scale*gh);
+      gl.uniform2f(cells,gw,gh);
       gl.uniform1f(amount,Math.min(1,Math.max(0,(t.scale-3)/5)));
       gl.uniform1f(lighting,shade?1:0);
       gl.drawArrays(gl.TRIANGLE_STRIP,0,4);

@@ -534,3 +534,14 @@ The user asked to reclaim vertical space for the map without making the UI feel 
 - **Result:** at 1440×900 the map grew from 611 to 726 px tall (+19%).
 - **Bug fixed in passing:** with the right panel collapsed, the 3D preview popover sat at a hard-coded 134 px from the top.
 - **Tests:** 247 pass; three interaction tests had hard-coded the old fit geometry.
+
+## Pages: rectangular worlds and printing — December 3, 2026 (v2.18, cache `2.18.0`)
+
+The user asked why everything had to be square: other map tools let you pick a canvas like A4 and print it. They wanted to choose A4 at the start and print the result, and asked for less talk about it.
+- **Worlds are any rectangle.** New world now asks for a **Page** (A4, A3, US Letter, Square; landscape or portrait) and a **Detail** level (Light, Standard, Fine, Extra fine: the number of cells on the long side). The sample-count wording (Quick sketch · Small · 128 × 128 …) is gone. A4 landscape at Fine is 256 × 181.
+- **The whole engine works in width × height.** Water, erosion, relief, all brushes, River and routes, forests, ground and parchment rendering, the 3D mesh and picking, the overview, exports and the save format. Square worlds keep their exact previous behaviour and file format; other pages save as schema 11 with `width`, `height` and `paper`.
+- **Print.** A Print button (and Ctrl/Cmd+P) prints the map alone, filling the page inside a None / Narrow (10 mm) / Wide (20 mm) margin, landscape or portrait to match. *Save as PDF* in the print window makes a PDF.
+- **Header:** the Print button needed about 50 px, so the one-row header's compression breakpoints moved up 50 px; it stays one row from 1330 px.
+- **Checked in a browser (headless Chromium):** an A4 landscape and a US Letter portrait world in 2D, 3D, Parchment, Heightmap and Biomes; a Raise stroke, a River stroke, reload, a 1024 × 1324 map export and a one-page A4 PDF with white margins. Round-trip 3D picking on a rectangle returns the projected cell exactly.
+- **Tests:** 255 pass, including new rectangle tests (generation, brushes, sea from all edges, rivers, rasters, 3D picking, schema 11 round trip and rejection, and the New world → Print flow).
+- **Not done:** the generators stretch their shapes to the page, so an Island on a portrait page is a taller island; land can touch the edge slightly more often than on a square (2.6–6% of edge cells vs 1.1% for seed 42).

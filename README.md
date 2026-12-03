@@ -61,7 +61,7 @@ Collapse the toolbox to an icon rail, drag its edge to resize it, or use arrow k
 
 UI palette contrast checks and their scope are documented in [the contrast audit](docs/contrast-audit.md).
 
-New world includes a **Flat grass** preset: a completely level grass field at elevation 80. Select **Small (128 × 128)**, **Medium (192 × 192)**, **Large (256 × 256)**, or **Experimental (512 × 512)** before creation. Project files and undo history retain the world size. Older projects without a size open at 256 × 256.
+New world includes a **Flat grass** preset: a completely level grass field at elevation 80. Choose a **Page** (A4, A3, US Letter or Square, landscape or portrait) and a **Detail** level before creation; the world takes the page's shape (A4 landscape at Fine is 256 × 181 cells) and **Print** fills that paper. Project files and undo history retain the world's width and height. Older projects without a size open at 256 × 256.
 
 The toolbox keeps everything in one compact group: eight tools in a 4×2 grid (Raise, Lower, Smooth, Flatten / River, Land, Path, Paint), each with its shortcut key as a visible badge; right below, Size (W/S) and the active tool's main D/E dial (Strength, Target height, Carve depth or Opacity); then the brush icons, and the tool's own extras such as Paint's colour swatches. At 1440×900 no tool needs scrolling. Icons share a 24-unit grid and 1.9-unit stroke. Labels, key badges, accessible names, and a selected-edge marker supplement the silhouettes.
 

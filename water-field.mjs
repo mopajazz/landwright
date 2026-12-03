@@ -13,6 +13,8 @@
 // so rivers run off the map there. The field reads bed heights and never
 // writes them. Nothing here is saved: a reopened world refills from its sources.
 
+import {dims} from './grid.mjs?v=2.18.0';
+
 export const SPILL_MARGIN = .25;
 // Pipe conductance per step for straight and diagonal neighbors, and how much
 // of last step's flow carries over. 4 × STRAIGHT + 4 × DIAGONAL stays well under
@@ -31,26 +33,27 @@ const OPPOSITE = [1, 0, 3, 2, 7, 6, 5, 4];
 // Cells the sea reaches from the map edge through ground below sea + margin,
 // through edges and (optionally) corners. Used to place the sea at once when a
 // world opens, and for static images of worlds that are not open.
-export function seaConnected(bed, n, sea, {margin = SPILL_MARGIN, diagonal = true} = {}) {
-  const count = n * n, open = new Uint8Array(count), queue = new Int32Array(count);
+export function seaConnected(bed, size, sea, {margin = SPILL_MARGIN, diagonal = true} = {}) {
+  const {w, h} = dims(size), count = w * h, open = new Uint8Array(count), queue = new Int32Array(count);
   let tail = 0;
   const visit = i => { if (!open[i] && bed[i] < sea + margin) { open[i] = 1; queue[tail++] = i; } };
-  for (let x = 0; x < n; x++) { visit(x); visit(count - n + x); }
-  for (let y = 1; y < n - 1; y++) { visit(y * n); visit(y * n + n - 1); }
+  for (let x = 0; x < w; x++) { visit(x); visit(count - w + x); }
+  for (let y = 1; y < h - 1; y++) { visit(y * w); visit(y * w + w - 1); }
   const steps = diagonal ? STEPS : STRAIGHT_STEPS;
   for (let head = 0; head < tail; head++) {
-    const i = queue[head], x = i % n, y = (i - x) / n;
+    const i = queue[head], x = i % w, y = (i - x) / w;
     for (const [dx, dy] of steps) {
       const xx = x + dx, yy = y + dy;
-      if (xx >= 0 && yy >= 0 && xx < n && yy < n) visit(yy * n + xx);
+      if (xx >= 0 && yy >= 0 && xx < w && yy < h) visit(yy * w + xx);
     }
   }
   return open;
 }
 
-export function createWaterField(n, {sea = 62} = {}) {
-  if (!Number.isInteger(n) || n < 3) throw new RangeError('Invalid grid size');
-  const count = n * n;
+export function createWaterField(size, {sea = 62} = {}) {
+  const {w, h} = dims(size);
+  if (w < 3 || h < 3) throw new RangeError('Invalid grid size');
+  const count = w * h, n = size;
   const depth = new Float32Array(count);
   const flux = new Float32Array(count * 8);
   const speed = new Float32Array(count);
@@ -60,25 +63,25 @@ export function createWaterField(n, {sea = 62} = {}) {
   // the flow: each cell sends the same share of its sediment as of its water.
   const sediment = new Float32Array(count), conc = new Float32Array(count);
   let carrying = false;
-  const offset = STEPS.map(([dx, dy]) => dy * n + dx), DX = STEPS.map(([dx]) => dx), DY = STEPS.map(([, dy]) => dy);
+  const offset = STEPS.map(([dx, dy]) => dy * w + dx), DX = STEPS.map(([dx]) => dx), DY = STEPS.map(([, dy]) => dy);
   const conductance = STEPS.map((_, k) => k < 4 ? STRAIGHT : DIAGONAL);
   const edge = new Uint8Array(count);
   for (let i = 0; i < count; i++) {
-    const x = i % n, y = (i - x) / n;
-    edge[i] = x === 0 || y === 0 || x === n - 1 || y === n - 1 ? 1 : 0;
+    const x = i % w, y = (i - x) / w;
+    edge[i] = x === 0 || y === 0 || x === w - 1 || y === h - 1 ? 1 : 0;
   }
   let level = sea, seaOn = true, awake = true, calm = 0;
   // Only the region that is moving is stepped. It grows to cover wherever water
   // moved last step (plus a margin) and wherever something woke it.
-  let x0 = 0, y0 = 0, x1 = n - 1, y1 = n - 1;
+  let x0 = 0, y0 = 0, x1 = w - 1, y1 = h - 1;
   const MOVING = 1e-4, PAD = 2;
   const wakeBox = (ax, ay, bx, by) => {
     if (!awake) { x0 = ax; y0 = ay; x1 = bx; y1 = by; }
     else { x0 = Math.min(x0, ax); y0 = Math.min(y0, ay); x1 = Math.max(x1, bx); y1 = Math.max(y1, by); }
-    x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(n - 1, x1); y1 = Math.min(n - 1, y1);
+    x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(w - 1, x1); y1 = Math.min(h - 1, y1);
     awake = true; calm = 0;
   };
-  const wakeAll = () => wakeBox(0, 0, n - 1, n - 1);
+  const wakeAll = () => wakeBox(0, 0, w - 1, h - 1);
 
   // Edge cells are the sea: held at sea level below it, dry above it.
   function holdEdges(bed) {
@@ -91,10 +94,10 @@ export function createWaterField(n, {sea = 62} = {}) {
 
   function step(bed) {
     if (!awake) return 0;
-    const bx0 = Math.max(1, x0), by0 = Math.max(1, y0), bx1 = Math.min(n - 2, x1), by1 = Math.min(n - 2, y1);
+    const bx0 = Math.max(1, x0), by0 = Math.max(1, y0), bx1 = Math.min(w - 2, x1), by1 = Math.min(h - 2, y1);
     // 1. Update each cell's outflow from the head across each pipe, keeping
     //    most of last step's flow (momentum). Never send more than the cell holds.
-    for (let y = by0; y <= by1; y++) for (let x = bx0, i = y * n + bx0; x <= bx1; x++, i++) {
+    for (let y = by0; y <= by1; y++) for (let x = bx0, i = y * w + bx0; x <= bx1; x++, i++) {
       const base = i * 8, d = depth[i];
       if (d <= 1e-5) {
         for (let k = 0; k < 8; k++) flux[base + k] = 0;
@@ -121,9 +124,9 @@ export function createWaterField(n, {sea = 62} = {}) {
     //    sea level feed their neighbors from the sea.
     //    A one-cell ring around the region takes in what flows out to it, so
     //    water leaving the region is never lost; ring cells send nothing.
-    let change = 0, mx0 = n, my0 = n, mx1 = -1, my1 = -1;
-    const ry0 = Math.max(1, by0 - 1), ry1 = Math.min(n - 2, by1 + 1), rx0 = Math.max(1, bx0 - 1), rx1 = Math.min(n - 2, bx1 + 1);
-    for (let y = ry0; y <= ry1; y++) for (let x = rx0, i = y * n + rx0; x <= rx1; x++, i++) {
+    let change = 0, mx0 = w, my0 = h, mx1 = -1, my1 = -1;
+    const ry0 = Math.max(1, by0 - 1), ry1 = Math.min(h - 2, by1 + 1), rx0 = Math.max(1, bx0 - 1), rx1 = Math.min(w - 2, bx1 + 1);
+    for (let y = ry0; y <= ry1; y++) for (let x = rx0, i = y * w + rx0; x <= rx1; x++, i++) {
       const base = i * 8, d = depth[i], inside = x >= bx0 && x <= bx1 && y >= by0 && y <= by1;
       if (!inside) for (let k = 0; k < 8; k++) flux[base + k] = 0;
       let out = 0, inflow = 0, carried = 0;
@@ -155,10 +158,10 @@ export function createWaterField(n, {sea = 62} = {}) {
       }
     }
     if (mx1 < 0) { calm++; }
-    else { calm = 0; x0 = Math.max(0, mx0 - PAD); y0 = Math.max(0, my0 - PAD); x1 = Math.min(n - 1, mx1 + PAD); y1 = Math.min(n - 1, my1 + PAD); }
+    else { calm = 0; x0 = Math.max(0, mx0 - PAD); y0 = Math.max(0, my0 - PAD); x1 = Math.min(w - 1, mx1 + PAD); y1 = Math.min(h - 1, my1 + PAD); }
     if (calm >= 3) {
       awake = false;
-      for (let y = by0; y <= by1; y++) for (let x = bx0, i = y * n + bx0; x <= bx1; x++, i++) speed[i] = flow[i] = 0;
+      for (let y = by0; y <= by1; y++) for (let x = bx0, i = y * w + bx0; x <= bx1; x++, i++) speed[i] = flow[i] = 0;
     }
     return change;
   }
@@ -166,7 +169,7 @@ export function createWaterField(n, {sea = 62} = {}) {
   // Place the sea at once in every cell it reaches (no animation).
   function fillSea(bed) {
     if (!seaOn) return;
-    const open = seaConnected(bed, n, level);
+    const open = seaConnected(bed, size, level);
     for (let i = 0; i < count; i++) if (open[i]) depth[i] = Math.max(depth[i], level - bed[i]);
     holdEdges(bed);
     wakeAll();
@@ -175,7 +178,7 @@ export function createWaterField(n, {sea = 62} = {}) {
   function add(i, volume) {
     if (!(volume > 0) || edge[i]) return;
     depth[i] += volume;
-    const x = i % n, y = (i - x) / n;
+    const x = i % w, y = (i - x) / w;
     wakeBox(x - PAD, y - PAD, x + PAD, y + PAD);
   }
 
@@ -183,7 +186,7 @@ export function createWaterField(n, {sea = 62} = {}) {
 
   // Keep only the sea (everything connected to the edge below sea level).
   function clearInland(bed) {
-    const open = seaOn ? seaConnected(bed, n, level, {margin: 0}) : new Uint8Array(count);
+    const open = seaOn ? seaConnected(bed, size, level, {margin: 0}) : new Uint8Array(count);
     for (let i = 0; i < count; i++) if (!open[i]) { depth[i] = 0; flux.fill(0, i * 8, i * 8 + 8); }
     wakeAll();
   }
@@ -192,7 +195,7 @@ export function createWaterField(n, {sea = 62} = {}) {
   // held at the old level takes the new one, then the sea fills what it now reaches.
   function relevel(bed, next) {
     if (next === level) return;
-    const held = seaOn ? seaConnected(bed, n, level, {margin: 0}) : null;
+    const held = seaOn ? seaConnected(bed, size, level, {margin: 0}) : null;
     level = next;
     if (held) for (let i = 0; i < count; i++) if (held[i]) { depth[i] = Math.max(0, level - bed[i]); flux.fill(0, i * 8, i * 8 + 8); }
     fillSea(bed);
@@ -201,7 +204,7 @@ export function createWaterField(n, {sea = 62} = {}) {
   function volume() { let v = 0; for (let i = 0; i < count; i++) if (!edge[i]) v += depth[i]; return v; }
 
   return {
-    n, depth, speed, flow, sediment, step,
+    n, w, h, depth, speed, flow, sediment, step,
     // Mark that sediment is in suspension (the step then carries it), or that
     // all of it has settled.
     set carrying(value) { carrying = !!value; },
@@ -212,7 +215,7 @@ export function createWaterField(n, {sea = 62} = {}) {
     // bed changed; a margin around it is added.
     wake(ax, ay, bx, by) { if (ax === undefined) wakeAll(); else wakeBox(Math.floor(ax) - PAD, Math.floor(ay) - PAD, Math.ceil(bx) + PAD, Math.ceil(by) + PAD); },
     // Remove water (drying a spot), waking the region around it.
-    remove(i, amount = Infinity) { const x = i % n, y = (i - x) / n; depth[i] = Math.max(0, depth[i] - amount); flux.fill(0, i * 8, i * 8 + 8); wakeBox(x - PAD, y - PAD, x + PAD, y + PAD); },
+    remove(i, amount = Infinity) { const x = i % w, y = (i - x) / w; depth[i] = Math.max(0, depth[i] - amount); flux.fill(0, i * 8, i * 8 + 8); wakeBox(x - PAD, y - PAD, x + PAD, y + PAD); },
     get awake() { return awake; },
     get sea() { return level; },
     set sea(value) { if (value !== level) { level = value; wakeAll(); } },

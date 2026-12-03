@@ -1,5 +1,6 @@
-import {rasterFrame} from './raster-cache.mjs?v=2.17.1';
-import {MATERIAL_IDS} from './material-paint.mjs?v=2.17.1';
+import {dims} from './grid.mjs?v=2.18.0';
+import {rasterFrame} from './raster-cache.mjs?v=2.18.0';
+import {MATERIAL_IDS} from './material-paint.mjs?v=2.18.0';
 
 export const INK_BRUSHES = [
   {id:1,name:'Hatch',swatch:'#826447',description:'Slope-following pen strokes'},
@@ -16,11 +17,11 @@ function hash(x,y){
 }
 
 export function parchmentRelief(heights,n,sea,water,ocean,river){
-  const field=new Float32Array(heights.length);
+  const {w:gw}=dims(n),field=new Float32Array(heights.length);
   for(let i=0;i<field.length;i++){
-    const x=i%n,h=heights[i];
-    const left=heights[x?i-1:i],right=heights[x<n-1?i+1:i];
-    const above=heights[i>=n?i-n:i],below=heights[i+n<field.length?i+n:i];
+    const x=i%gw,h=heights[i];
+    const left=heights[x?i-1:i],right=heights[x<gw-1?i+1:i];
+    const above=heights[i>=gw?i-gw:i],below=heights[i+gw<field.length?i+gw:i];
     const shoulder=(left+right+above+below)*.25;
     const fold=h+.23*clamp(h-shoulder,-4,4);
     const wet=water&&(ocean[i]||river[i]>h+.01);
@@ -29,17 +30,17 @@ export function parchmentRelief(heights,n,sea,water,ocean,river){
   return field;
 }
 
-function shorelineDistance(ocean,n){
+function shorelineDistance(ocean,n){const{w:gw}=dims(n);
   const distance=new Float32Array(ocean.length);
   for(let i=0;i<distance.length;i++){
     if(!ocean[i])continue;
     distance[i]=7;
-    if(i%n)distance[i]=Math.min(distance[i],distance[i-1]+1);
-    if(i>=n)distance[i]=Math.min(distance[i],distance[i-n]+1);
+    if(i%gw)distance[i]=Math.min(distance[i],distance[i-1]+1);
+    if(i>=gw)distance[i]=Math.min(distance[i],distance[i-gw]+1);
   }
   for(let i=distance.length-1;i>=0;i--){
-    if(i%n<n-1)distance[i]=Math.min(distance[i],distance[i+1]+1);
-    if(i+n<distance.length)distance[i]=Math.min(distance[i],distance[i+n]+1);
+    if(i%gw<gw-1)distance[i]=Math.min(distance[i],distance[i+1]+1);
+    if(i+gw<distance.length)distance[i]=Math.min(distance[i],distance[i+gw]+1);
   }
   return distance;
 }
@@ -62,14 +63,14 @@ function materialInk(id,x,y,h,grain,hatch,variation){
 }
 
 export function renderParchment({n,heights,sea,water,ocean,river,canopy,weights,paintAlpha,shade,contours,cache}){
-  const width=n*4,fields=[heights,ocean,river];
+  const {w:gw,h:gh}=dims(n),width=gw*4,fields=[heights,ocean,river];
   const distance=water&&contours?shorelineDistance(ocean,n):null;
   if(distance)fields.push(distance);
   for(const field of [canopy,weights,paintAlpha])if(field)fields.push(field);
-  const {data,bounds}=rasterFrame(cache,n,width,fields,
+  const {data,bounds,height}=rasterFrame(cache,n,width,fields,
     `parchment|${sea}|${water}|${shade}|${contours}|${!!canopy}|${!!weights}`);
   const channels=MATERIAL_IDS.length;
-  const active=weights?new Uint16Array(n*n):null;
+  const active=weights?new Uint16Array(gw*gh):null;
   if(active&&bounds.x0<bounds.x1){
     for(let i=0;i<active.length;i++){
       if(!paintAlpha[i])continue;
@@ -77,10 +78,10 @@ export function renderParchment({n,heights,sea,water,ocean,river,canopy,weights,
     }
   }
   for(let py=bounds.y0;py<bounds.y1;py++)for(let px=bounds.x0;px<bounds.x1;px++){
-    const u=clamp((px+.5)/4-.5,0,n-1),v=clamp((py+.5)/4-.5,0,n-1);
+    const u=clamp((px+.5)/4-.5,0,gw-1),v=clamp((py+.5)/4-.5,0,gh-1);
     const x=Math.floor(u),y=Math.floor(v),sx=u-x,sy=v-y;
-    const a=y*n+x,b=x+1<n?a+1:a,c=y+1<n?a+n:a,d=c+b-a;
-    const h=heights[a], near=Math.round(v)*n+Math.round(u);
+    const a=y*gw+x,b=x+1<gw?a+1:a,c=y+1<gh?a+gw:a,d=c+b-a;
+    const h=heights[a], near=Math.round(v)*gw+Math.round(u);
     const wet=i=>water&&(ocean[i]||river[i]>heights[i]+.01)?1:0;
     const edge=(1-sx)*((1-sy)*wet(a)+sy*wet(c))+sx*((1-sy)*wet(b)+sy*wet(d));
     const dx=(heights[b]-h)*(1-sy)+(heights[d]-heights[c])*sy;
@@ -130,5 +131,5 @@ export function renderParchment({n,heights,sea,water,ocean,river,canopy,weights,
     data[i+2]=183+grain+light+wash*7-ink*.75;
     data[i+3]=255;
   }
-  return {width,data,bounds};
+  return {width,height,data,bounds};
 }
