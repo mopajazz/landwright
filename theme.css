@@ -322,9 +322,35 @@ main{grid-template-columns:var(--sidebar-track) minmax(0,1fr) var(--right-track)
 
 /* Single-row app chrome: the view toolbar sits inside the header and wraps to its own row only when it cannot fit. */
 nav button{white-space:nowrap}
-@media(max-width:1599px){.header-actions #theme-toggle span,.header-actions #help span,nav .muted{display:none}}
-@media(max-width:1339px){header{gap:14px}nav button{padding:5px 7px}nav i{margin:0 5px}}
-@media(max-width:1439px){#save-badge:not([data-state=failed]){display:none}}
-@media(max-width:1279px){:root{--chrome-h:92px}header{--hpad:18px;display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-rows:51px minmax(40px,auto);gap:0 20px;padding:0 var(--hpad)}header>.brand{grid-column:1}header>.filename{grid-column:2}header>.header-actions{grid-column:-2;justify-self:end}header>nav{grid-row:2;grid-column:1/-1;margin:0 calc(-1*var(--hpad));padding:0 14px;border-top:1px solid var(--line)}}
+@media(max-width:1649px){.header-actions #theme-toggle span,.header-actions #help span,.header-actions #print span,nav .muted{display:none}}
+@media(max-width:1389px){header{gap:14px}nav button{padding:5px 7px}nav i{margin:0 5px}}
+@media(max-width:1489px){#save-badge:not([data-state=failed]){display:none}}
+@media(max-width:1329px){:root{--chrome-h:92px}header{--hpad:18px;display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-rows:51px minmax(40px,auto);gap:0 20px;padding:0 var(--hpad)}header>.brand{grid-column:1}header>.filename{grid-column:2}header>.header-actions{grid-column:-2;justify-self:end}header>nav{grid-row:2;grid-column:1/-1;margin:0 calc(-1*var(--hpad));padding:0 14px;border-top:1px solid var(--line)}}
 @media(max-width:800px){header{--hpad:12px}}
 @media(max-width:600px){:root{--chrome-h:124px}}
+
+/* New world: page size and orientation */
+.page-choice{border:0;padding:0;margin:0 0 18px;min-width:0}
+.page-choice legend{display:block;padding:0;font-size:11px;font-weight:600;color:var(--fg);margin:0 0 8px}
+.page-options{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.page-options button{flex:1 1 auto;min-width:0;padding:7px 10px;font-size:11px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--fg);white-space:nowrap}
+.page-options button:hover{background:var(--hover)}
+.page-options button.selected{box-shadow:inset 0 0 0 1px var(--accent);border-color:var(--accent);font-weight:600}
+.page-options button:disabled{opacity:.45;cursor:default}
+#world-preview{max-width:100%;height:auto}
+
+/* Print: only the prepared sheet prints, filling the page inside the margin */
+#printdialog{width:min(380px,calc(100vw - 32px))}
+#printdialog form{display:flex;flex-direction:column;gap:6px}
+#printdialog label{font-size:11px;font-weight:600}
+#printdialog select{margin-bottom:12px}
+#print-sheet{display:none}
+@media print{
+ body>*:not(#print-sheet){display:none!important}
+ :root{color-scheme:light!important}
+ html,body{background:#fff!important;height:auto!important;min-height:0!important;overflow:visible!important}
+ body{display:block!important}
+ #print-sheet{display:flex!important;align-items:center;justify-content:center;overflow:hidden;break-inside:avoid}
+ #print-sheet canvas{display:block;width:100%;height:100%;object-fit:contain}
+}
+.world-preview-card canvas#world-preview{aspect-ratio:auto;height:auto;max-height:340px;object-fit:contain;width:auto;max-width:100%;margin:0 auto}

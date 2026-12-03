@@ -1,9 +1,10 @@
+import {dims} from './grid.mjs?v=2.18.0';
 // River wand: draw a river and watch it carve. A stroke lowers the ground a
 // little under the brush, grades it downhill and releases water; the water
 // field and erosion.mjs do the rest (the water runs, cuts its bed and drops
 // sediment where it slows). Everything here works on the
 // authoritative bed and the poured-water depth field; nothing is derived-only.
-import {heightStroke} from './terrain.mjs?v=2.17.1';
+import {heightStroke} from './terrain.mjs?v=2.18.0';
 
 // Every River stroke releases the same small amount of water: enough to show
 // which way the channel runs, never enough to flood a meadow. More water is a
@@ -12,15 +13,15 @@ export const WAND_DEFAULTS={depth:1.5,water:15},STROKE_WATER=WAND_DEFAULTS.water
 
 // One dab: carve under the brush (bounded per stroke, like Lower) and add water
 // at the center. `stroke` holds {pre, reach} for the whole gesture.
-export function wandDab(heights,water,n,cx,cy,r,{depth=WAND_DEFAULTS.depth,flow=WAND_DEFAULTS.water,stroke,floor,ceiling,preset='soft'}){
+export function wandDab(heights,water,n,cx,cy,r,{depth=WAND_DEFAULTS.depth,flow=WAND_DEFAULTS.water,stroke,floor,ceiling,preset='soft'}){const{w:gw,h:gh}=dims(n);
  heightStroke(heights,n,cx,cy,r,{dir:-1,budget:depth,pre:stroke.pre,reach:stroke.reach,floor,ceiling,preset});
- const x=Math.round(cx),y=Math.round(cy);if(x<0||y<0||x>=n||y>=n)return;
+ const x=Math.round(cx),y=Math.round(cy);if(x<0||y<0||x>=gw||y>=gh)return;
  // A drawn river cuts through rises up to GORGE below the ground, so water
  // follows the line instead of turning aside at a ridge (the user prefers too
  // much carving to a gap the water will not cross).
  gradeChannel(heights,n,x,y,r,stroke,{floor,limit:Math.max(GORGE,depth*8)});
  // water scales with brush area so wide strokes are not starved
- water[y*n+x]+=flow/100*.35*Math.max(1,r*.5);
+ water[y*gw+x]+=flow/100*.35*Math.max(1,r*.5);
 }
 
 // Keep the drawn channel running downhill along the stroke: each new point's
@@ -29,14 +30,14 @@ export function wandDab(heights,water,n,cx,cy,r,{depth=WAND_DEFAULTS.depth,flow=
 // line you drew instead of spilling over the lower bank. Cuts are feathered
 // across the channel so the sides stay smooth.
 const GRADE_DROP=.08;
-function gradeChannel(heights,n,x,y,r,stroke,{floor=0,limit=6}){
- const c=y*n+x,inner=Math.max(1.5,r*.55);
+function gradeChannel(heights,n,x,y,r,stroke,{floor=0,limit=6}){const{w:gw,h:gh}=dims(n);
+ const c=y*gw+x,inner=Math.max(1.5,r*.55);
  // grade only as the stroke moves on; holding still must not dig a pit
- if(stroke.lastCell!==undefined&&Math.hypot(x-stroke.lastCell%n,y-Math.floor(stroke.lastCell/n))<1)return;
+ if(stroke.lastCell!==undefined&&Math.hypot(x-stroke.lastCell%gw,y-Math.floor(stroke.lastCell/gw))<1)return;
  if(stroke.lastBed!==undefined){
   const target=Math.max(floor,stroke.pre[c]-limit,stroke.lastBed-GRADE_DROP);
-  if(heights[c]>target)for(let yy=Math.max(0,Math.floor(y-inner));yy<=Math.min(n-1,Math.ceil(y+inner));yy++)for(let xx=Math.max(0,Math.floor(x-inner));xx<=Math.min(n-1,Math.ceil(x+inner));xx++){
-   const d=Math.hypot(xx-x,yy-y)/inner;if(d>1)continue;const i=yy*n+xx,goal=target+(heights[c]-target)*d*d;if(heights[i]>goal)heights[i]=Math.max(floor,goal);}
+  if(heights[c]>target)for(let yy=Math.max(0,Math.floor(y-inner));yy<=Math.min(gh-1,Math.ceil(y+inner));yy++)for(let xx=Math.max(0,Math.floor(x-inner));xx<=Math.min(gw-1,Math.ceil(x+inner));xx++){
+   const d=Math.hypot(xx-x,yy-y)/inner;if(d>1)continue;const i=yy*gw+xx,goal=target+(heights[c]-target)*d*d;if(heights[i]>goal)heights[i]=Math.max(floor,goal);}
  }
  stroke.lastBed=heights[c];stroke.lastCell=c;
 }
@@ -61,8 +62,8 @@ export function feedSprings(add,springs,scale=1){
  return fed;
 }
 // Shift + River: dry an area. Removes springs and standing water under the brush.
-export function dryArea(water,springs,n,cx,cy,r){const r2=r*r;for(let y=Math.max(0,Math.floor(cy-r));y<=Math.min(n-1,Math.ceil(cy+r));y++)for(let x=Math.max(0,Math.floor(cx-r));x<=Math.min(n-1,Math.ceil(cx+r));x++)if((x-cx)**2+(y-cy)**2<=r2)water[y*n+x]=0;
- return springs.filter(({cell})=>((cell%n)-cx)**2+(Math.floor(cell/n)-cy)**2>r2);}
+export function dryArea(water,springs,n,cx,cy,r){const{w:gw,h:gh}=dims(n);const r2=r*r;for(let y=Math.max(0,Math.floor(cy-r));y<=Math.min(gh-1,Math.ceil(cy+r));y++)for(let x=Math.max(0,Math.floor(cx-r));x<=Math.min(gw-1,Math.ceil(cx+r));x++)if((x-cx)**2+(y-cy)**2<=r2)water[y*gw+x]=0;
+ return springs.filter(({cell})=>((cell%gw)-cx)**2+(Math.floor(cell/gw)-cy)**2>r2);}
 
 
 // The creek a stroke leaves behind: its trail becomes a river route record
@@ -71,25 +72,25 @@ export function dryArea(water,springs,n,cx,cy,r){const r2=r*r;for(let y=Math.max
 // spread, so one pass never floods.
 // Extra flow comes from the droplet.
 export const CREEK_FILL=.35,TRIM_LIMIT=16;
-function trimDisc(h,n,x,y,r,bed){for(let yy=Math.max(0,Math.floor(y-r));yy<=Math.min(n-1,Math.ceil(y+r));yy++)for(let xx=Math.max(0,Math.floor(x-r));xx<=Math.min(n-1,Math.ceil(x+r));xx++){const d=Math.hypot(xx-x,yy-y)/r;if(d>1)continue;const i=yy*n+xx,goal=bed+(h[i]-bed)*d*d;if(h[i]>goal)h[i]=goal;}}
+function trimDisc(h,n,x,y,r,bed){const{w:gw,h:gh}=dims(n);for(let yy=Math.max(0,Math.floor(y-r));yy<=Math.min(gh-1,Math.ceil(y+r));yy++)for(let xx=Math.max(0,Math.floor(x-r));xx<=Math.min(gw-1,Math.ceil(x+r));xx++){const d=Math.hypot(xx-x,yy-y)/r;if(d>1)continue;const i=yy*gw+xx,goal=bed+(h[i]-bed)*d*d;if(h[i]>goal)h[i]=goal;}}
 // Banks: flowing water leaves a channel wherever a bank is lower than its bed,
 // so keep the drawn line's center CREEK_BANK below the lower of the two banks
 // (sampled across the stroke, just outside the creek's width) and running
 // downhill along the stroke. Bounded by TRIM_LIMIT; part of the stroke's undo.
 export const CREEK_BANK=.4;
-export function containChannel(trail,heights,n,half){
- const at=(x,y)=>heights[Math.max(0,Math.min(n-1,Math.round(y)))*n+Math.max(0,Math.min(n-1,Math.round(x)))];
+export function containChannel(trail,heights,n,half){const{w:gw,h:gh}=dims(n);
+ const at=(x,y)=>heights[Math.max(0,Math.min(gh-1,Math.round(y)))*gw+Math.max(0,Math.min(gw-1,Math.round(x)))];
  let prev=Infinity;
  for(let k=0;k<trail.length;k++){
-  const c=trail[k],x=c%n,y=Math.floor(c/n),a=trail[Math.max(0,k-2)],b=trail[Math.min(trail.length-1,k+2)];
-  let dx=b%n-a%n,dy=Math.floor(b/n)-Math.floor(a/n);const len=Math.hypot(dx,dy)||1;dx/=len;dy/=len;
+  const c=trail[k],x=c%gw,y=Math.floor(c/gw),a=trail[Math.max(0,k-2)],b=trail[Math.min(trail.length-1,k+2)];
+  let dx=b%gw-a%gw,dy=Math.floor(b/gw)-Math.floor(a/gw);const len=Math.hypot(dx,dy)||1;dx/=len;dy/=len;
   const reach=half+1.5,bank=Math.min(at(x-dy*reach,y+dx*reach),at(x+dy*reach,y-dx*reach));
   const want=Math.min(bank-CREEK_BANK,prev-.02);
   if(heights[c]>want&&heights[c]-want<=TRIM_LIMIT)trimDisc(heights,n,x,y,Math.max(1,half*.75),want);
   prev=Math.min(prev,heights[c]);
  }
 }
-export function creekRoute(trail,heights,n,{diameter=8,depth=1.5}={}){
+export function creekRoute(trail,heights,n,{diameter=8,depth=1.5}={}){const{w:gw,h:gh}=dims(n);
  if(trail.length<3)return null;const points=[];let level=Infinity;
  // Trim bumps so the creek is continuous: where the bed rises above the water
  // arriving from upstream (a scour upstream or settled sediment), lower the
@@ -97,7 +98,7 @@ export function creekRoute(trail,heights,n,{diameter=8,depth=1.5}={}){
  // width and by at most TRIM_LIMIT. Part of the same stroke for undo.
  const half=Math.max(1,Math.min(16,Math.round(diameter*.6))/2);
  containChannel(trail,heights,n,half);
- for(const c of trail){const x=c%n,y=Math.floor(c/n);
+ for(const c of trail){const x=c%gw,y=Math.floor(c/gw);
   if(level<Infinity&&heights[c]+CREEK_FILL>level){const want=level-CREEK_FILL-.02;if(heights[c]-want<=TRIM_LIMIT)trimDisc(heights,n,x,y,half,want);}
   level=Math.min(level,heights[c]+CREEK_FILL);
   if(points.length&&Math.hypot(x-points.at(-1).x,y-points.at(-1).y)<1.5)continue;// thin the trail; `level` keeps falling for later points

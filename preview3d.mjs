@@ -1,11 +1,12 @@
+import {dims} from './grid.mjs?v=2.18.0';
 // Small 3D overview of the world for the right panel. It reuses the Canvas 2D
 // terrain renderer at a coarse step so it stays cheap while you edit in 2D. It
 // reads the same surface heights and map rasters as the main view and writes
 // nothing back: it is a picture of the world, never part of it.
-import{renderTerrain}from'./terrain3d.mjs?v=2.17.1';
+import{renderTerrain}from'./terrain3d.mjs?v=2.18.0';
 
 export const PREVIEW_INTERVAL=140;
-export const previewStep=n=>Math.max(2,Math.round(n/64));
+export const previewStep=n=>{const{w,h}=dims(n);return Math.max(2,Math.round(Math.max(w,h)/64));};
 // terrainScale() is tuned for the main workspace; pick a zoom that makes the
 // whole map fill a small panel canvas instead.
 export function previewZoom(w,h){const base=Math.max(.1,Math.min((w-50)/365,(h-100)/290)),target=Math.min(w/352,h/222);return Math.max(.2,target/base);}
@@ -24,10 +25,11 @@ export function createTerrainPreview(canvas,{scene,open,now=()=>performance.now(
   context.setTransform(d,0,0,d,0,0);
   if(s.top){drawTopDown(context,w,h,s);return;}
   if(colorsDirty||!pixels){
-   if(colors.width!==s.n)colors.width=colors.height=s.n;
-   colorContext.clearRect(0,0,s.n,s.n);
-   for(let layer of s.layers)if(layer)colorContext.drawImage(layer,0,0,s.n,s.n);
-   pixels=colorContext.getImageData(0,0,s.n,s.n).data;colorsDirty=false;
+   const {w:gw,h:gh}=dims(s.n);
+   if(colors.width!==gw||colors.height!==gh){colors.width=gw;colors.height=gh;}
+   colorContext.clearRect(0,0,gw,gh);
+   for(let layer of s.layers)if(layer)colorContext.drawImage(layer,0,0,gw,gh);
+   pixels=colorContext.getImageData(0,0,gw,gh).data;colorsDirty=false;
   }
   const camera={yaw:view.yaw,pitch:view.pitch,zoom:previewZoom(w,h),panX:0,panY:0,size:s.n},p=pixels;
   renderTerrain(context,w,h,s.heights,i=>[p[i*4],p[i*4+1],p[i*4+2]],s.sea,false,camera,previewStep(s.n));
@@ -55,7 +57,8 @@ export function createTerrainPreview(canvas,{scene,open,now=()=>performance.now(
 }
 
 // Where the top-down map sits inside a w×h canvas.
-export function topDownRect(w,h,pad=8){const size=Math.max(1,Math.min(w,h)-pad*2);return{x:(w-size)/2,y:(h-size)/2,size};}
+// `aspect` is the map's width / height; `size` is the shorter side.
+export function topDownRect(w,h,pad=8,aspect=1){const aw=Math.max(1,w-pad*2),ah=Math.max(1,h-pad*2),rw=Math.min(aw,ah*aspect),rh=rw/aspect;return{x:(w-rw)/2,y:(h-rh)/2,w:rw,h:rh,size:Math.min(rw,rh)};}
 // Map-space direction the 3D camera looks along (inverse of projectTerrain's
 // rotation for "into the screen"). The camera sits on the opposite side.
 export function viewDirection(yaw){return{x:-Math.sin(yaw),y:-Math.cos(yaw)};}
@@ -63,11 +66,11 @@ export function viewDirection(yaw){return{x:-Math.sin(yaw),y:-Math.cos(yaw)};}
 // whole map with a marker for where the 3D camera stands and looks.
 function drawTopDown(c,w,h,s){
  c.clearRect(0,0,w,h);
- const r=topDownRect(w,h);
- c.save();c.imageSmoothingEnabled=true;c.shadowColor='#0006';c.shadowBlur=10;c.fillStyle='#000';c.fillRect(r.x,r.y,r.size,r.size);c.restore();
- for(let layer of s.layers)if(layer)c.drawImage(layer,r.x,r.y,r.size,r.size);
- c.strokeStyle='#ffffff30';c.lineWidth=1;c.strokeRect(r.x+.5,r.y+.5,r.size-1,r.size-1);
- const cx=r.x+r.size/2,cy=r.y+r.size/2;
+ const {w:gw,h:gh}=dims(s.n),r=topDownRect(w,h,8,gw/gh);
+ c.save();c.imageSmoothingEnabled=true;c.shadowColor='#0006';c.shadowBlur=10;c.fillStyle='#000';c.fillRect(r.x,r.y,r.w,r.h);c.restore();
+ for(let layer of s.layers)if(layer)c.drawImage(layer,r.x,r.y,r.w,r.h);
+ c.strokeStyle='#ffffff30';c.lineWidth=1;c.strokeRect(r.x+.5,r.y+.5,r.w-1,r.h-1);
+ const cx=r.x+r.w/2,cy=r.y+r.h/2;
  c.font='600 9px system-ui,sans-serif';c.fillStyle='#f4f8e6cc';c.textAlign='center';c.fillText('N',cx,r.y+11);
  const v=s.viewer;if(!v)return;
  // The orbit camera stands outside the map, looking at its centre.
@@ -79,4 +82,4 @@ function drawTopDown(c,w,h,s){
  c.beginPath();c.arc(ex,ey,4.5,0,Math.PI*2);c.fillStyle='#f4f8e6';c.fill();c.lineWidth=1.5;c.strokeStyle='#1d241e';c.stroke();
  c.restore();
 }
-export function viewerPoint(v,r){const reach=r.size*.43;return{ex:r.x+r.size/2-v.dir.x*reach,ey:r.y+r.size/2-v.dir.y*reach};}
+export function viewerPoint(v,r){const reach=r.size*.43,rw=r.w??r.size,rh=r.h??r.size;return{ex:r.x+rw/2-v.dir.x*reach,ey:r.y+rh/2-v.dir.y*reach};}

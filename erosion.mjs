@@ -1,3 +1,4 @@
+import {dims} from './grid.mjs?v=2.18.0';
 // Erosion: moving water picks up ground where it can carry more, drops it where
 // it slows, and over-steep banks slump to their angle of repose.
 //
@@ -13,8 +14,8 @@
 // Everything here edits the authoritative bed. The app only runs it while the
 // user is editing and for a few seconds after (the edit window), inside that
 // edit's undo step, so flowing creeks never keep reshaping a map by themselves.
-import {verticalScale} from './terrain3d.mjs?v=2.17.1';
-import {WET} from './water-field.mjs?v=2.17.1';
+import {verticalScale} from './terrain3d.mjs?v=2.18.0';
+import {WET} from './water-field.mjs?v=2.18.0';
 
 // World Settings → Erosion. `power` scales capacity and rates; `slump` is the
 // share of a bank's excess steepness removed per pass (0 = banks never slump).
@@ -50,13 +51,13 @@ export const SHORE = .25;
 // the load drops SETTLE_RATE of itself per step, so muddy water clears over a
 // second instead of in one frame.
 export const SETTLE_RATE = .12;
-export function erodeField(bed, field, n, {power = 1, floor = 0, ceiling = 255, sea = -Infinity, settling = false, region = field.region()} = {}) {
+export function erodeField(bed, field, size, {power = 1, floor = 0, ceiling = 255, sea = -Infinity, settling = false, region = field.region()} = {}) {
   if (!(power > 0)) return 0;
-  const {depth, flow, sediment} = field;
-  const x0 = Math.max(1, region.x0), y0 = Math.max(1, region.y0), x1 = Math.min(n - 2, region.x1), y1 = Math.min(n - 2, region.y1);
-  const offsets = STEPS.map(([dx, dy, dist]) => [dy * n + dx, dist]);
+  const {depth, flow, sediment} = field, {w: gw, h: gh} = dims(size);
+  const x0 = Math.max(1, region.x0), y0 = Math.max(1, region.y0), x1 = Math.min(gw - 2, region.x1), y1 = Math.min(gh - 2, region.y1);
+  const offsets = STEPS.map(([dx, dy, dist]) => [dy * gw + dx, dist]);
   let changed = 0, carrying = false;
-  for (let y = y0; y <= y1; y++) for (let x = x0, i = y * n + x0; x <= x1; x++, i++) {
+  for (let y = y0; y <= y1; y++) for (let x = x0, i = y * gw + x0; x <= x1; x++, i++) {
     const d = depth[i];
     if (d <= WET) { if (sediment[i] > 0) carrying = true; continue; }
     let drop = 0;
@@ -87,23 +88,24 @@ export function erodeField(bed, field, n, {power = 1, floor = 0, ceiling = 255, 
 // Talus: the steepest stable slope, in height units per cell. Angles are as the
 // slope is drawn in 3D, so they mean the same at every map size.
 export const TALUS_DEGREES = {sand: 33, soil: 42, rock: 58};
-export function talusSlope(n, kind = 'soil') {
-  return Math.tan((TALUS_DEGREES[kind] ?? TALUS_DEGREES.soil) * Math.PI / 180) / verticalScale(n);
+export function talusSlope(size, kind = 'soil') {
+  return Math.tan((TALUS_DEGREES[kind] ?? TALUS_DEGREES.soil) * Math.PI / 180) / verticalScale(size);
 }
 
 // Banks steeper than their talus slide toward their lowest neighbors until they
 // are stable. Mass is conserved. `talusAt(i)` gives each cell's talus slope.
-let slumpDelta = new Float32Array(0), slumpN = 0, slumpOffsets = [];
+let slumpDelta = new Float32Array(0), slumpW = 0, slumpOffsets = [];
 const excess = new Float32Array(8);
-export function slump(bed, n, region, {rate = .25, floor = 0, talusAt = () => talusSlope(n)} = {}) {
+export function slump(bed, size, region, {rate = .25, floor = 0, talusAt = () => talusSlope(size)} = {}) {
+  const {w: gw, h: gh} = dims(size);
   if (!(rate > 0)) return 0;
   if (slumpDelta.length !== bed.length) slumpDelta = new Float32Array(bed.length);
-  if (slumpN !== n) { slumpN = n; slumpOffsets = STEPS.map(([dx, dy, dist]) => [dy * n + dx, dist]); }
+  if (slumpW !== gw) { slumpW = gw; slumpOffsets = STEPS.map(([dx, dy, dist]) => [dy * gw + dx, dist]); }
   const delta = slumpDelta, offsets = slumpOffsets;
-  const x0 = Math.max(1, region.x0), y0 = Math.max(1, region.y0), x1 = Math.min(n - 2, region.x1), y1 = Math.min(n - 2, region.y1);
-  for (let y = y0 - 1; y <= y1 + 1; y++) if (y >= 0 && y < n) delta.fill(0, y * n + Math.max(0, x0 - 1), y * n + Math.min(n, x1 + 2));
+  const x0 = Math.max(1, region.x0), y0 = Math.max(1, region.y0), x1 = Math.min(gw - 2, region.x1), y1 = Math.min(gh - 2, region.y1);
+  for (let y = y0 - 1; y <= y1 + 1; y++) if (y >= 0 && y < gh) delta.fill(0, y * gw + Math.max(0, x0 - 1), y * gw + Math.min(gw, x1 + 2));
   let moved = 0;
-  for (let y = y0; y <= y1; y++) for (let x = x0, i = y * n + x0; x <= x1; x++, i++) {
+  for (let y = y0; y <= y1; y++) for (let x = x0, i = y * gw + x0; x <= x1; x++, i++) {
     const limit = talusAt(i);
     let total = 0, most = 0;
     for (let k = 0; k < 8; k++) {
@@ -121,7 +123,7 @@ export function slump(bed, n, region, {rate = .25, floor = 0, talusAt = () => ta
     moved += amount;
   }
   if (moved) for (let y = y0 - 1; y <= y1 + 1; y++) for (let x = x0 - 1; x <= x1 + 1; x++) {
-    const i = y * n + x;
+    const i = y * gw + x;
     if (delta[i]) bed[i] += delta[i];
   }
   return moved;

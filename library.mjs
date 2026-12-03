@@ -51,7 +51,7 @@ function wrap(backend){
   async purgeExpired(now=Date.now()){const gone=[];for(const meta of await backend.list())if(isExpired(meta,now)){await backend.remove(meta.id);gone.push(meta.id);}return gone;}
  };
 }
-function cleanMeta(meta){const out={id:meta.id,name:String(meta.name??'Untitled world'),size:meta.size,created:meta.created,edited:meta.edited};if(meta.thumb)out.thumb=meta.thumb;if(Number.isFinite(meta.bytes))out.bytes=meta.bytes;if(meta.deleted)out.deleted=meta.deleted;return out;}
+function cleanMeta(meta){const out={id:meta.id,name:String(meta.name??'Untitled world'),size:meta.size,created:meta.created,edited:meta.edited};if(Number.isInteger(meta.width)&&Number.isInteger(meta.height)){out.width=meta.width;out.height=meta.height;}if(meta.thumb)out.thumb=meta.thumb;if(Number.isFinite(meta.bytes))out.bytes=meta.bytes;if(meta.deleted)out.deleted=meta.deleted;return out;}
 
 // Opens the browser library, falling back to memory when IndexedDB is missing or refuses to open.
 export async function openLibrary(idb=globalThis.indexedDB){
@@ -59,7 +59,7 @@ export async function openLibrary(idb=globalThis.indexedDB){
  return wrap(memoryBackend());
 }
 
-export function worldMeta(project,{id=newWorldId(),now=Date.now(),thumb}={}){return cleanMeta({id,name:project.name||'Untitled world',size:project.size,created:now,edited:now,thumb});}
+export function worldMeta(project,{id=newWorldId(),now=Date.now(),thumb}={}){return cleanMeta({id,name:project.name||'Untitled world',size:project.size,width:project.width,height:project.height,created:now,edited:now,thumb});}
 export const activeWorlds=list=>list.filter(w=>!w.deleted);
 export const deletedWorlds=list=>list.filter(w=>w.deleted).sort((a,b)=>b.deleted-a.deleted);
 export function sortWorlds(list,by='edited'){

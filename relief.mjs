@@ -1,3 +1,4 @@
+import {dims} from './grid.mjs?v=2.18.0';
 // Relief in motion: terrain tools change a target height map, and the real bed
 // heaves toward it over about a second and a half. Every brush algorithm still sees
 // the heights it would have produced (the target), while the water, erosion and
@@ -17,10 +18,10 @@ export const OVERSHOOT = Math.exp(-Math.PI * DAMPING / Math.sqrt(1 - DAMPING * D
 const DONE = 1e-3, STILL = 2e-3;           // close enough, slow enough to count as arrived
 const MAX_STEP = 16;                       // ms per integration substep
 
-export function createRelief(n) {
-  const count = n * n;
+export function createRelief(size) {
+  const {w: gw, h: gh} = dims(size), count = gw * gh;
   let target = null, velocity = null, active = false;
-  let x0 = n, y0 = n, x1 = -1, y1 = -1;
+  let x0 = gw, y0 = gh, x1 = -1, y1 = -1;
 
   // The map terrain tools should write to. Starts as a copy of the bed when
   // nothing is moving.
@@ -30,7 +31,7 @@ export function createRelief(n) {
       target.set(bed);
       velocity.fill(0);
       active = true;
-      x0 = n; y0 = n; x1 = -1; y1 = -1;
+      x0 = gw; y0 = gh; x1 = -1; y1 = -1;
     }
     return target;
   }
@@ -39,7 +40,7 @@ export function createRelief(n) {
   function touch(ax, ay, bx, by) {
     if (!active) return;
     x0 = Math.max(0, Math.min(x0, Math.floor(ax))); y0 = Math.max(0, Math.min(y0, Math.floor(ay)));
-    x1 = Math.min(n - 1, Math.max(x1, Math.ceil(bx))); y1 = Math.min(n - 1, Math.max(y1, Math.ceil(by)));
+    x1 = Math.min(gw - 1, Math.max(x1, Math.ceil(bx))); y1 = Math.min(gh - 1, Math.max(y1, Math.ceil(by)));
   }
 
   // Move the bed toward the target (semi-implicit Euler, in substeps of at
@@ -51,7 +52,7 @@ export function createRelief(n) {
     const steps = Math.max(1, Math.ceil(Math.max(0, dt) / MAX_STEP)), h = Math.max(0, dt) / steps / 1000;
     const stiffness = OMEGA * OMEGA, friction = 2 * DAMPING * OMEGA;
     let moving = false;
-    for (let y = y0; y <= y1; y++) for (let x = x0, i = y * n + x0; x <= x1; x++, i++) {
+    for (let y = y0; y <= y1; y++) for (let x = x0, i = y * gw + x0; x <= x1; x++, i++) {
       let gap = target[i] - bed[i], v = velocity[i];
       if (gap === 0 && v === 0) continue;
       if (Math.abs(gap) <= DONE && Math.abs(v) <= STILL) { bed[i] = target[i]; velocity[i] = 0; continue; }
@@ -70,7 +71,7 @@ export function createRelief(n) {
   // Land everything now.
   function flush(bed) {
     if (!active) return false;
-    if (x1 >= 0) for (let y = y0; y <= y1; y++) { bed.set(target.subarray(y * n + x0, y * n + x1 + 1), y * n + x0); velocity.fill(0, y * n + x0, y * n + x1 + 1); }
+    if (x1 >= 0) for (let y = y0; y <= y1; y++) { bed.set(target.subarray(y * gw + x0, y * gw + x1 + 1), y * gw + x0); velocity.fill(0, y * gw + x0, y * gw + x1 + 1); }
     active = false;
     return true;
   }
@@ -81,7 +82,7 @@ export function createRelief(n) {
     if (!active) return;
     const w = box.x1 - box.x0 + 1;
     for (let y = box.y0; y <= box.y1; y++) for (let x = box.x0; x <= box.x1; x++) {
-      const i = y * n + x, d = bed[i] - before[(y - box.y0) * w + (x - box.x0)];
+      const i = y * gw + x, d = bed[i] - before[(y - box.y0) * w + (x - box.x0)];
       if (d) target[i] += d;
     }
   }

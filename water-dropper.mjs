@@ -1,10 +1,12 @@
+import {dims} from './grid.mjs?v=2.18.0';
 export const MAX_WATER_DROPS = 32;
 
 // Reuse the same flood-fill buffers for each drop. Commit to the water
 // field only after confirming that no below-level path reaches the edge.
-export function createBasinFill(size) {
-  const seen = new Uint8Array(size * size);
-  const queue = new Int32Array(size * size);
+export function createBasinFill(grid) {
+  const {w: size, h: rows} = dims(grid);
+  const seen = new Uint8Array(size * rows);
+  const queue = new Int32Array(size * rows);
 
   return function fillBasin(bed, seed, level, field, at = seed) {
     if (!(bed[seed] < level)) return false;

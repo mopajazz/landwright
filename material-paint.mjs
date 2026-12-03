@@ -1,3 +1,4 @@
+import {dims} from './grid.mjs?v=2.18.0';
 // The first eight channels retain their legacy order. Forest belongs to the canopy layer.
 export const MATERIAL_IDS = Object.freeze([1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12]);
 const legacyChannels = 8;
@@ -13,9 +14,9 @@ export function encodeMaterialCoverage(weights) {
   return btoa(parts.join(''));
 }
 
-export function decodeMaterialCoverage(encoded, n, channels=legacyChannels) {
-  if (typeof encoded !== 'string' || !Number.isInteger(n) || n < 1 || n > 512) invalid();
-  const size = n * n * channels;
+export function decodeMaterialCoverage(encoded, n, channels=legacyChannels) {const{w:gw,h:gh}=dims(n);
+  if (typeof encoded !== 'string' || !Number.isInteger(gw) || !Number.isInteger(gh) || gw < 1 || gh < 1 || gw > 512 || gh > 512) invalid();
+  const size = gw*gh * channels;
   if (!encoded) return new Uint8Array(size);
   if (encoded.length !== 4 * Math.ceil(size / 3) || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) invalid();
   let binary;
@@ -24,10 +25,10 @@ export function decodeMaterialCoverage(encoded, n, channels=legacyChannels) {
   return Uint8Array.from(binary, c => c.charCodeAt(0));
 }
 
-export function validateMaterialCoverage(encoded, n, paintAlpha, version=9) {
+export function validateMaterialCoverage(encoded, n, paintAlpha, version=9) {const{w:gw,h:gh}=dims(n);
   const channels = version >= 10 ? MATERIAL_IDS.length : legacyChannels;
   const bytes = decodeMaterialCoverage(encoded, n, channels);
-  if (paintAlpha?.length !== n*n) invalid();
+  if (paintAlpha?.length !== gw*gh) invalid();
   for (let i = 0; i < paintAlpha.length; i++) {
     const alpha = paintAlpha[i];
     if (!Number.isFinite(alpha) || alpha < 0 || alpha > 1) invalid();
@@ -37,12 +38,12 @@ export function validateMaterialCoverage(encoded, n, paintAlpha, version=9) {
   }
 }
 
-export function loadProjectMaterials(encoded, n, version) {
+export function loadProjectMaterials(encoded, n, version) {const{w:gw,h:gh}=dims(n);
   const channels = MATERIAL_IDS.length;
   if (version >= 10 || !encoded) return decodeMaterialCoverage(encoded, n, channels);
   const legacy = decodeMaterialCoverage(encoded, n);
-  const weights = new Uint8Array(n*n*channels);
-  for (let i = 0; i < n*n; i++) {
+  const weights = new Uint8Array(gw*gh*channels);
+  for (let i = 0; i < gw*gh; i++) {
     for (let k = 0; k < legacyChannels; k++) weights[i*channels+k] = legacy[i*legacyChannels+k];
   }
   return weights;

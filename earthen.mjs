@@ -1,5 +1,6 @@
-import{rasterFrame}from'./raster-cache.mjs?v=2.17.1';
-import {MATERIAL_IDS} from './material-paint.mjs?v=2.17.1';
+import {dims} from './grid.mjs?v=2.18.0';
+import{rasterFrame,rasterHeight}from'./raster-cache.mjs?v=2.18.0';
+import {MATERIAL_IDS} from './material-paint.mjs?v=2.18.0';
 
 export const EARTHEN_MATERIALS = [
   [1,'grass','Grass','Living ground',[105,125,72]],
@@ -63,21 +64,21 @@ function pattern() {
 }
 
 function context(s){
-  const {n,heights,sea,rawRiverWater=s.riverWater,paintAlpha,weights,surfaceVisible=true}=s;
-  const length=n*n, wet=new Float32Array(length),slope=new Float32Array(length),shelter=new Float32Array(length),light=new Float32Array(length);
+  const {n,heights,sea,rawRiverWater=s.riverWater,paintAlpha,weights,surfaceVisible=true}=s,{w:gw}=dims(n);
+  const length=heights.length, wet=new Float32Array(length),slope=new Float32Array(length),shelter=new Float32Array(length),light=new Float32Array(length);
   const coverage=new Float32Array(length*channelsPerCell),active=new Uint16Array(length);
   const weightChannels = weights ? weights.length / length : 0;
   // Two city-block distance sweeps suffice for the short damp shoreline band.
   for(let i=0;i<length;i++){
     wet[i]=heights[i]<sea||rawRiverWater?.[i]>heights[i]+.01?0:12;
-    if(i%n)wet[i]=Math.min(wet[i],wet[i-1]+1);
-    if(i>=n)wet[i]=Math.min(wet[i],wet[i-n]+1);
+    if(i%gw)wet[i]=Math.min(wet[i],wet[i-1]+1);
+    if(i>=gw)wet[i]=Math.min(wet[i],wet[i-gw]+1);
   }
   for(let i=length-1;i>=0;i--){
-    const x=i%n,h=heights[i];
-    if(x<n-1)wet[i]=Math.min(wet[i],wet[i+1]+1);
-    if(i+n<length)wet[i]=Math.min(wet[i],wet[i+n]+1);
-    const l=heights[x?i-1:i],r=heights[x<n-1?i+1:i],u=heights[i<n?i:i-n],d=heights[i+n<length?i+n:i];
+    const x=i%gw,h=heights[i];
+    if(x<gw-1)wet[i]=Math.min(wet[i],wet[i+1]+1);
+    if(i+gw<length)wet[i]=Math.min(wet[i],wet[i+gw]+1);
+    const l=heights[x?i-1:i],r=heights[x<gw-1?i+1:i],u=heights[i<gw?i:i-gw],d=heights[i+gw<length?i+gw:i];
     slope[i]=clamp(Math.hypot(r-l,d-u)/25);
     shelter[i]=clamp(.45+(r+l+u+d-4*h)*.075);
     light[i]=s.shade!==false&&s.elevationVisible!==false?clamp(1+(r-l+d-u)*.055,.47,1.4):1;
@@ -162,21 +163,21 @@ function interpolate(values,a,b,c,d,wa,wb,wc,wd){
 
 export function renderEarthen(s){
   const {n,heights,sea,baseColors,riverWater,water=true,view='terrain',oceanOpaque}=s;
-  const width=clamp(Math.round(s.resolution??n),1,2048),height=width;
+  const {w:gw,h:gh}=dims(n),width=clamp(Math.round(s.resolution??gw),1,2048),height=rasterHeight(n,width);
   const terrain=view==='terrain',ctx=terrain?context(s):null,atlas=terrain?pattern():null;
   const {data,bounds}=rasterFrame(s.cache,n,width,[heights,baseColors,...(oceanOpaque?[oceanOpaque]:[]),...(riverWater?[riverWater]:[]),...(ctx?Object.values(ctx):[])],`${view}|${water}|${sea}|${!!oceanOpaque}`);
   const out=[0,0,0],f={x:0,y:0,h:0,low:0,slope:0,shelter:0,wet:0};
   for(let py=bounds.y0;py<bounds.y1;py++){
-    const y=clamp((py+.5)*n/height-.5,0,n-1),iy=Math.floor(y),v=y-iy;
+    const y=clamp((py+.5)*gh/height-.5,0,gh-1),iy=Math.floor(y),v=y-iy;
     for(let px=bounds.x0;px<bounds.x1;px++){
-      const x=clamp((px+.5)*n/width-.5,0,n-1),ix=Math.floor(x),u=x-ix;
-      const a=iy*n+ix,b=ix+1<n?a+1:a,c=iy+1<n?a+n:a,d=c+(b-a);
+      const x=clamp((px+.5)*gw/width-.5,0,gw-1),ix=Math.floor(x),u=x-ix;
+      const a=iy*gw+ix,b=ix+1<gw?a+1:a,c=iy+1<gh?a+gw:a,d=c+(b-a);
       const wa=(1-u)*(1-v),wb=u*(1-v),wc=(1-u)*v,wd=u*v;
       const a4=a*4,b4=b*4,c4=c*4,d4=d*4;
       let red=interpolate(baseColors,a4,b4,c4,d4,wa,wb,wc,wd);
       let green=interpolate(baseColors,a4+1,b4+1,c4+1,d4+1,wa,wb,wc,wd);
       let blue=interpolate(baseColors,a4+2,b4+2,c4+2,d4+2,wa,wb,wc,wd);
-      const nearest=Math.round(y)*n+Math.round(x);
+      const nearest=Math.round(y)*gw+Math.round(x);
       const underwater=water&&((oceanOpaque?oceanOpaque[nearest]:heights[nearest]<sea)||riverWater?.[nearest]>heights[nearest]+.01);
       if(terrain&&!underwater){
         // Ignore zero-weight neighbors to keep full-resolution single-cell draws cheap.
