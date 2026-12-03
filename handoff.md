@@ -11,7 +11,7 @@ This document describes **the app as it is now**. It is edited in place whenever
 | Contract | Current state |
 | --- | --- |
 | Release | **v2.18** (Dec 3, 2026) makes worlds any shape: New world picks a **Page** (A4 or Square; A4 landscape or portrait) and a **Detail** level, and the world is that rectangle everywhere; **Print** fills the chosen paper inside a None/Narrow/Wide margin (see §4 *Pages, rectangles and printing*). **v2.17** (Dec 1, 2026, PR #23; cache `2.17.1` on Dec 2 via PR #28 merges the header and toolbar into one 52 px row and trims the hint bar and footer, giving the map about 19% more height) makes the world reactive: a collapsible right panel with a live 3D preview and map overview; Walk and Living World removed; one water field with momentum that refills from saved sources; edit-window erosion with an Off · Gentle · Lively · Wild setting; creeks that flow for good; terrain that heaves into shape. **v2.16** adds the seeded Ridge Country terrain start. **v2.15** adds Parchment view and ink brushes. **v2.14** introduced the **Worlds library**, a full-screen screen that holds every world in the browser (open, rename, duplicate, download artwork or a backup file, delete with 30-day recovery, New world, Import). Download and Export map left the header. On top of v2.13.0 (compact toolbox: one tool group with key badges, swatches, no Pan tool). |
-| Live deployment | v2.18 (cache `2.18.0`, PR #29) is live: merged as `1723489` on December 3, 2026; Pages run 47009474753 succeeded for that commit, and the live site loaded with the eight New world starts, A4/Square pages, v2.18 in the footer and no console errors. |
+| Live deployment | Everything on `main` is live. Editor cache `2.18.1` (Medium Earth, Wester-O's and the store-brand start names, PR #31) merged as `7c1c944` on December 3, 2026; the live editor loaded with all ten New world starts, A4/Square pages and no console errors. The homepage (`45a3dd8`, `07810f2`) and the Rivercut logo and favicon (PR #32, `742b2e0`) are also live; `rivercut.svg` is served and both pages reference it. |
 | Runtime | Static HTML/CSS/ES modules served by GitHub Pages from `main:/`. No build step, backend, accounts or runtime packages. |
 | Project format | Writes **9 or 10**, imports **1–10**. Saved: terrain, paint, material coverage, forest density, routes, basin fills, **water sources** (droplet pours as released amounts, springs, basin levels; water itself is never saved), legacy drawings/landmarks, layer flags. |
 | Toolbar | **Eight** tools: Raise, Lower, Smooth, Flatten, River, Land, Path, Paint. |
@@ -45,10 +45,11 @@ Several agents and people change this repository. These rules exist because earl
 | --- | --- |
 | Product name | **Landwright** |
 | Repository | https://github.com/mopajazz/landwright (formerly `worldpainter-studio`; GitHub redirects the old repository and git URLs) |
-| Live application | https://mopajazz.github.io/landwright/ (the old `/worldpainter-studio/` Pages path returns 404) |
+| Live site | Homepage https://mopajazz.github.io/landwright/ · editor https://mopajazz.github.io/landwright/editor.html (the old `/worldpainter-studio/` Pages path returns 404) |
 | Branch | `main` |
 | Homepage | `index.html` |
 | Terrain editor | `editor.html` |
+| Logo | **Rivercut**: two land masses split by a river, in `rivercut.svg` (symbol `#rivercut`, viewBox 104 × 56). Both pages draw it with `<svg viewBox="0 0 104 56"><use href="rivercut.svg#rivercut"/></svg>`, so its colour comes from CSS `fill` on the outer svg: `--accent` in the editor (`theme.css` `.brand svg`), `#e1b984` on the homepage (`landing.css` `.wordmark svg`). The file's own `#004b4c` fill only shows when the SVG is opened directly. Favicon: `rivercut-favicon.svg` (16 × 16, teal mark on a cream rounded square), linked from both pages. |
 | Hosting | GitHub Pages, branch `main`, directory `/`, legacy build type |
 
 The user chose GitHub Pages because their workplace firewall blocked an earlier host. Keep deploying there unless the user says otherwise. Browser autosaves are keyed to the `mopajazz.github.io` origin, so they survived the repository rename.
@@ -254,6 +255,18 @@ Work estimate: `(1 + Σ max(1, ceil(segmentLength × 2))) × (ceil(width × 1.5)
 - **Rasters** keep the grid's proportions: `width` is pixels across, the height follows (`rasterHeight`). GPU textures and the mesh are `w × h`; `u_cells` and `u_center` are vec2. Map image exports are the chosen width with a proportional height; Heightmap is `w × h`.
 - **Print** (`#print` → `#printdialog`): paper defaults to the world's page (A4 for square worlds), orientation follows the world, margin None/Narrow/Wide (0/10/20 mm). `preparePrint()` composes the map at about 300 dpi of the printable width (1024–4096 px) into `#print-sheet` and writes `@page{size;margin}` into `#print-page`; print CSS hides everything else and forces a light colour scheme so margins print white. `beforeprint` prepares a default sheet for Ctrl/Cmd+P; `afterprint` clears it. Verified as a one-page A4 PDF from headless Chromium.
 
+### Homepage (`index.html`)
+
+The site root is a homepage; the app lives at `editor.html`. It shares no code or storage with the editor.
+
+- **Header:** Rivercut wordmark, links to *My images* and *About*.
+- **Intro:** "Shape a world. Find your place." and **Enter the editor** (`./editor.html`).
+- **Terrain reel:** `studies/terrain-film/landwright-terrain-reel.mp4` (about 31 s, 2.7 MB, poster `landwright-terrain-reel.jpg`) in a walnut frame (`walnut.png`). `landing-library.mjs` keeps a caption in step with the film through eight chapters (raising a ridge, smoothing it, painting a forest, cutting the shoreline, water finding the channel, painting exposed rock, 3D, Parchment). A Play/Pause button controls it; it autoplays muted unless the visitor prefers reduced motion, and pauses if that preference turns on.
+- **My terrain images:** *Add images* takes PNG, JPEG or WebP files from the device. `image-library.mjs` stores each in IndexedDB database `landwright-images`, store `images`: `{ id, name, created, blob, thumb }`, where `thumb` is a PNG scaled so its long side is at most 360 px. Cards are newest first; clicking one opens the full image in a dialog. There is no delete or rename yet. These images are separate from editor worlds: the editor neither reads nor writes them.
+- **About:** one paragraph and a *Start a landscape* link to the editor.
+- **Files:** `index.html`, `landing.css`, `landing-library.mjs`, `image-library.mjs`, `rivercut.svg`, `rivercut-favicon.svg`, `studies/terrain-film/`. The homepage has its own cache tag, `?v=forest`, on `landing-library.mjs` and the film; it is **not** the editor's cache revision and does not need to match it.
+- **Not covered by tests.** The suite boots `editor.html` (`tests/support/boot-app.mjs`, `tests/aftercarve-interactions.test.mjs`); check the homepage by hand after changing it.
+
 ## 5. Iconography and accessibility
 
 Tool icons are original inline SVG from `icons.mjs`: 24×24 viewBox, stroke 1.9, rounded caps/joins, 20% fills, 22px in the tool grid (28px in the collapsed rail). Do not distinguish actions only by arrow direction or color. Concepts: Raise (peak +), Lower (basin −), Smooth (sanding block), Flatten (spirit level), River (winding banks), Land (land over shoreline), Path (paired curved edges), Paint (brush), Settings (sliders). Icons are decorative (`aria-hidden`); labels, accessible names, key badges, tooltips and pressed states carry meaning.
@@ -279,7 +292,12 @@ Semantic color tokens live in `theme.css`, loaded after `style.css`:
 
 | File | Responsibility |
 | --- | --- |
-| `editor.html` | Shell, dialogs, toolbar, canvases, forms, help copy |
+| `index.html`, `landing.css` | Homepage markup and styles (see §4 *Homepage*) |
+| `landing-library.mjs` | Homepage behaviour: terrain-reel chapters and play/pause, the *My terrain images* cards and dialog |
+| `image-library.mjs` | Homepage image store: IndexedDB `landwright-images` |
+| `rivercut.svg`, `rivercut-favicon.svg` | Logo symbol and favicon, shared by both pages |
+| `studies/terrain-film/` | Homepage terrain reel (MP4 and poster) and the walnut frame texture |
+| `editor.html` | Editor shell, dialogs, toolbar, canvases, forms, help copy |
 | `style.css`, `theme.css` | Base layout (with some obsolete selectors); semantic tokens, responsive toolbox and later overrides |
 | `app.mjs` | State, events, history/autosave, composition, rendering orchestration, import/export, the Worlds controller (open/switch, artwork for closed worlds, delete/restore) |
 | `library.mjs` | World storage: IndexedDB `landwright` with `worlds` (metadata, thumbnail) and `projects` (JSON text) stores; memory fallback; sorting, trash expiry, copy names |
@@ -384,6 +402,8 @@ Worlds live in IndexedDB database `landwright` (version 1):
 | `worlds` | `id` | `{ id, name, size, created, edited, bytes, thumb?, deleted? }`. `thumb` is a 192² PNG data URL; `deleted` is a timestamp. |
 | `projects` | world id | The v9 project as a JSON string (the same text as a backup file) |
 
+The homepage keeps its own IndexedDB database, `landwright-images` (store `images`, keyed by `id`), for *My terrain images*; see §4 *Homepage*. Neither page reads the other's database.
+
 | Browser key | Contents |
 | --- | --- |
 | `landwright-current` | Id of the world to reopen next visit |
@@ -464,7 +484,8 @@ Limitations (facts, not promises):
 5. Desktop-first. Touch and comprehensive accessibility are unaudited (two-finger pan is covered by jsdom tests only; mobile testing is on the roadmap); Shortcuts help is hidden below 800px.
 6. Browser-local persistence only; no backups, collaboration or multi-project library.
 7. No Minecraft/WorldPainter formats, no WorldBox-style simulation.
-8. Old CSS selectors remain (legacy tools, `.breadcrumb`, `.smallgreen`); remove deliberately with visual checks.
+8. The homepage has no automated tests, and its image library cannot delete or rename images yet.
+9. Old CSS selectors remain (legacy tools, `.breadcrumb`, `.smallgreen`); remove deliberately with visual checks.
 
 Open UI items from reviews (not yet assigned):
 
