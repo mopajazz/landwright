@@ -11,7 +11,7 @@ test('a held Lower stroke sends the sea spreading into the basin only through th
     if(x>=25&&x<31&&y>=38&&y<=82)return 63.5;
     return 77;
   });
-  const html=await fs.readFile(new URL('../index.html',import.meta.url),'utf8');
+  const html=await fs.readFile(new URL('../editor.html',import.meta.url),'utf8');
   const {window:w}=new JSDOM(html,{url:'https://example.test/',pretendToBeVisual:true});
   const d=w.document, $=id=>d.getElementById(id), pending=new Map();
   let id=0, time=0, visibleWater, hidden=false;

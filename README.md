@@ -2,7 +2,7 @@
 
 A minimalist, dependency-free browser map builder, inspired by WorldPainter's terrain workflow, WorldBox's approachable world creation, and Inkarnate's mapmaking controls. All code and landmark artwork are independently implemented.
 
-**Live app:** https://mopajazz.github.io/landwright/
+**Home:** https://mopajazz.github.io/landwright/ · **Terrain editor:** https://mopajazz.github.io/landwright/editor.html
 
 **Complete product and engineering handoff:** [handoff.md](handoff.md)
 
