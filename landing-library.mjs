@@ -6,11 +6,11 @@ const filmChapters = [
   { start: 0, title: 'Raising a ridge' },
   { start: 4.35, title: 'Smoothing the ridge' },
   { start: 9.3, title: 'Painting a forest' },
-  { start: 12.8, title: 'Cutting the shoreline' },
-  { start: 16.6, title: 'Water finds the channel' },
-  { start: 20.4, title: 'Painting exposed rock' },
-  { start: 24.2, title: 'Exploring the terrain in 3D' },
-  { start: 27.7, title: 'Viewing the map in Parchment' },
+  { start: 13.5, title: 'Cutting the shoreline' },
+  { start: 17.3, title: 'Water finds the channel' },
+  { start: 21.1, title: 'Painting exposed rock' },
+  { start: 24.9, title: 'Exploring the terrain in 3D' },
+  { start: 28.4, title: 'Viewing the map in Parchment' },
 ];
 function syncFilmTitle() {
   const title = filmChapters.findLast(chapter => film.currentTime >= chapter.start).title;
