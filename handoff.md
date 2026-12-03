@@ -1,7 +1,7 @@
 # Landwright — engineering and product handoff
 
 **Documentation date:** December 4, 2026 (America/New_York)<br>
-**Displayed release:** `v2.18` · **Cache revision:** `2.18.2` · **Project schema written:** `9` or `10` (square), `11` (other pages)<br>
+**Displayed release:** `v2.18` · **Cache revision:** `2.18.3` · **Project schema written:** `9` or `10` (square), `11` (other pages)<br>
 **Repository:** https://github.com/mopajazz/landwright · **Live app:** https://mopajazz.github.io/landwright/
 
 This document describes **the app as it is now**. It is edited in place whenever behavior changes; it is not appended to. Release-by-release engineering notes (why decisions were made, measurements, rejected directions) live in [docs/release-history.md](docs/release-history.md). Source and tests are authoritative where this document and the code disagree; fix the document when that happens.
@@ -10,7 +10,7 @@ This document describes **the app as it is now**. It is edited in place whenever
 
 | Contract | Current state |
 | --- | --- |
-| Release | **v2.18** (Dec 3, 2026) makes worlds any shape: New world picks a **Page** (A4 or Square; A4 landscape or portrait) and a **Detail** level, and the world is that rectangle everywhere; **Print** fills the chosen paper inside a None/Narrow/Wide margin (see §4 *Pages, rectangles and printing*). **v2.17** (Dec 1, 2026, PR #23; cache `2.17.1` on Dec 2 via PR #28 merges the header and toolbar into one 52 px row and trims the hint bar and footer, giving the map about 19% more height) makes the world reactive: a collapsible right panel with a live 3D preview and map overview; Walk and Living World removed; one water field with momentum that refills from saved sources; edit-window erosion with an Off · Gentle · Lively · Wild setting; creeks that flow for good; terrain that heaves into shape. **v2.16** adds the seeded Ridge Country terrain start. **v2.15** adds Parchment view and ink brushes. **v2.14** introduced the **Worlds library**, a full-screen screen that holds every world in the browser (open, rename, duplicate, download artwork or a backup file, delete with 30-day recovery, New world, Import). Download and Export map left the header. On top of v2.13.0 (compact toolbox: one tool group with key badges, swatches, no Pan tool). |
+| Release | **Guided tours** (cache `2.18.3`, on branch `claude/user-tours`; see §4 *Guided tours*) add a first-visit Welcome tour and four topic tours in Help. **v2.18** (Dec 3, 2026) makes worlds any shape: New world picks a **Page** (A4 or Square; A4 landscape or portrait) and a **Detail** level, and the world is that rectangle everywhere; **Print** fills the chosen paper inside a None/Narrow/Wide margin (see §4 *Pages, rectangles and printing*). **v2.17** (Dec 1, 2026, PR #23; cache `2.17.1` on Dec 2 via PR #28 merges the header and toolbar into one 52 px row and trims the hint bar and footer, giving the map about 19% more height) makes the world reactive: a collapsible right panel with a live 3D preview and map overview; Walk and Living World removed; one water field with momentum that refills from saved sources; edit-window erosion with an Off · Gentle · Lively · Wild setting; creeks that flow for good; terrain that heaves into shape. **v2.16** adds the seeded Ridge Country terrain start. **v2.15** adds Parchment view and ink brushes. **v2.14** introduced the **Worlds library**, a full-screen screen that holds every world in the browser (open, rename, duplicate, download artwork or a backup file, delete with 30-day recovery, New world, Import). Download and Export map left the header. On top of v2.13.0 (compact toolbox: one tool group with key badges, swatches, no Pan tool). |
 | Live deployment | Cache `2.18.2` (PR #35: New world on a first visit and from the homepage) is live: merged as `701b356` on December 4, 2026; Pages run 47412075967 succeeded for that commit, and the live homepage links to `editor.html?new` and the live editor loads `app.mjs?v=2.18.2`. Not yet clicked through in a real browser. v2.18 itself (cache `2.18.0`, PR #29) went live as `1723489` on December 3, 2026 (Pages run 47009474753). |
 | Runtime | Static HTML/CSS/ES modules served by GitHub Pages from `main:/`. No build step, backend, accounts or runtime packages. |
 | Project format | Writes **9 or 10**, imports **1–10**. Saved: terrain, paint, material coverage, forest density, routes, basin fills, **water sources** (droplet pours as released amounts, springs, basin levels; water itself is never saved), legacy drawings/landmarks, layer flags. |
@@ -247,6 +247,14 @@ Work estimate: `(1 + Σ max(1, ceil(segmentLength × 2))) × (ceil(width × 1.5)
 - Selected tool: filled background, inset accent ring, semibold label, 4px edge marker. Layer rows use SVG eye and padlock icons in 32×32 targets.
 - Canvas chip reads **MAP** plus dimensions; the overview subtitle is "Custom terrain".
 
+### Guided tours (cache `2.18.2`)
+
+- `tours.mjs` holds five short tours, `TOURS`, and `createTours(doc, {storage})`: **Welcome** (7 steps: toolbox, map, 2D/3D, world panel, Worlds, Help), **Sculpt the land** (Raise/Lower, size, strength, brush shape, Smooth, Flatten target, height range, undo), **Water and rivers** (River, carve depth, droplet, Drain floodwater, sea level, erosion), **Paint and biomes** (materials, forest, biome brushes, opacity, erasing) and **Views, print and export** (map styles, 3D preview, Print, Worlds downloads, saving).
+- Each step spotlights one control (a box-shadow cutout, `.tour-spot`) beside a non-modal card (`.tour-card`, `role="dialog"`, `aria-modal="false"`): the editor stays live, so people can try each control while it is pointed at. Next/Back/Skip buttons; Escape skips and the arrow keys step while the card has focus. A step can `click` a tool first (Flatten, River, Paint), and tours that change tool hand back **Raise** at the end.
+- A step's `target` is a selector, a function of the document, or a list (the first one on screen wins, else one a drawer can reveal). Targets inside the tool-settings flyout or the world panel open that drawer (`#rail-settings`, `#panel-toggle`) for the step and close it afterwards; drawers the person had open stay open. `display: contents` targets are measured by their children. Cards sit below/above/right/left of the target, dock inside it when it is too big (the map, the world panel), and dock to the top or bottom edge at ≤600 px. Steps without a target are centred.
+- **Help** lists the tours (`#tour-list`) with a Taken/Skipped mark; picking one closes Help and starts it. The **Help button is visible at every width** (it used to hide below 800 px); at ≤500 px the header icons shrink to 36 px and below 380 px the theme toggle hides so it fits.
+- **Welcome starts on its own once**, 500 ms after a first visit (empty library and no pre-library save), unless a dialog is open. Progress is kept in `landwright-tours`; `app.mjs` exports `guidedTours()` for tests. Covered by `tests/tours.test.mjs`.
+
 ### Pages, rectangles and printing (v2.18)
 
 - **Grid shape:** a world is `w × h` cells, cell `(x, y)` at index `y * w + x`. `grid.mjs` `dims(size)` takes a number (square) or `{w, h}`; every engine module (`water-field`, `erosion`, `relief`, `terrain`, brushes, routes, River, forests, `earthen`, `parchment`, rasters, `terrain-detail`, `gpu-terrain`, `terrain3d`, `preview3d`) accepts either. In `app.mjs`, `N` is the width (row stride), `H` the height and `G` the size passed to modules (a number when square, so square worlds behave exactly as before).
@@ -302,6 +310,7 @@ Semantic color tokens live in `theme.css`, loaded after `style.css`:
 | `gpu-terrain.mjs` | WebGL mesh, buffers, shaders, textures |
 | `ui.mjs` | Theme and sidebar preferences, resize/collapse/flyout, right-panel collapse and 3D preview preference |
 | `preview3d.mjs` | Right-panel live 3D preview: throttled coarse render, drag-to-rotate, open 3D |
+| `tours.mjs` | Guided tours: step data, spotlight and card, drawer opening, progress, Help list |
 | `icons.mjs` | Tool and settings icons |
 | `landmarks.mjs`, `shapes.mjs`, `eraser.mjs` | Legacy landmark atlas, legacy drawing geometry and hit testing |
 | `contrast.mjs` | Contrast utilities for tests |
@@ -390,6 +399,7 @@ Worlds live in IndexedDB database `landwright` (version 1):
 | `worldpainter-project` | Before v2.14, the single saved project. On the first v2.14 visit it becomes the first library world and the key is removed once IndexedDB has it. Still written as the only save when IndexedDB is unavailable. |
 | `landwright-ui` | `{ theme, sidebarWidth, collapsed, rightCollapsed, preview3d }` (preview defaults on) |
 | `landwright-erosion` | `off` / `gentle` (default) / `lively` / `wild` |
+| `landwright-tours` | `{ [tourId]: 'done' \| 'skipped' }`; a finished tour stays `done` if a replay is skipped |
 
 Startup: the editor draws (hidden for up to 1.5 s), the library opens, worlds deleted 30+ days ago are purged, then the remembered world (or the most recently edited) loads. If IndexedDB is empty, whatever the editor shows (the old single save, or the default island) is stored as the first world. If every world is in Recently deleted, Worlds opens and cannot be dismissed until one is restored or created.
 
@@ -442,7 +452,7 @@ Also run `node --check` on changed modules and `git diff --check`.
 
 GitHub Pages builds `main:/` automatically (legacy build; no workflow file). Before merging a release PR:
 
-- Bump the cache revision **everywhere at once**: the `?v=` query on `style.css`, `theme.css` and `app.mjs` in `editor.html`, and on every local module import. `assets.test.mjs` checks they match. Current value: `2.18.0`. Update the footer version when appropriate. Documentation-only changes need no bump.
+- Bump the cache revision **everywhere at once**: the `?v=` query on `style.css`, `theme.css` and `app.mjs` in `editor.html`, and on every local module import. `assets.test.mjs` checks they match. Current value: `2.18.2`. Update the footer version when appropriate. Documentation-only changes need no bump.
 - Check help text, tutorial and KB against the implemented controls.
 
 After merging, find the Pages run for the exact merge commit, wait for success, then load the live site and confirm the footer and the changed flow. A push is not a deployment. To roll back, revert the faulty commits through a PR and verify Pages again; note any schema implications for files saved by the newer version.
