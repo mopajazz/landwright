@@ -185,11 +185,14 @@ function region(gw,gh,seed,shape,relief,noise){
    if(mask<0&&mask>-.25)mask=Math.max(mask,isles*.9+mask*.6);
    const wall=smooth(.36,.04,Math.min(1-Math.abs(u),1-v)+wx*.3);
    const crest=ridged(qx*6+9,qy*6+4,6);
-   const px0=.12+.1*Math.sin(s*.9),py0=.18,pk=Math.hypot((u-px0+wx*.3)*1.25,v-py0+wy*.3);
-   const cone=Math.max(0,1-pk/.42),ang=Math.atan2(v-py0,(u-px0)*1.25);
-   // Spurs radiate from the summit and twist a little on the way down.
-   const sx=Math.cos(ang)*2.6+pk*1.4+wx,sy=Math.sin(ang)*2.6+pk*1.4+wy,spur=Math.pow(1-Math.abs(fbm(sx+80,sy+80,3)*2-1),2.5);
-   const peak=Math.pow(cone,1.6)*95+cone*(1-cone*.5)*spur*85+cone*crest*crest*45;
+   // One great massif: a lopsided summit ridge with branching spurs,
+   // not a cone, so no lines meet at a single point.
+   const ax=-.08+.08*Math.sin(s*.9),ay=.32,bx=.34+.06*Math.cos(s*.7),by=.02;
+   const dx=bx-ax,dy=by-ay,t=Math.max(0,Math.min(1,((u+wx*.25-ax)*dx+(v+wy*.25-ay)*dy)/(dx*dx+dy*dy)));
+   const along=Math.sin(Math.PI*Math.pow(t,.8));
+   const d=Math.hypot((u+wx*.25-ax-dx*t)*1.2,v+wy*.25-ay-dy*t),reach=.18+.14*along;
+   const body=Math.max(0,1-d/reach),branch=ridged(qx*4.2+50,qy*4.2+20,5);
+   const peak=Math.pow(body,1.4)*(18+along*30)+Math.pow(body,.8)*branch*branch*95+body*crest*crest*30;
    const southward=smooth(-.4,.8,v);
    const hills=Math.pow(fbm(qx*5+3,qy*5+21),2)*60;
    land=8+southward*22+detail*28+hills+wall*(34+crest*crest*120)+peak;

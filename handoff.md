@@ -83,7 +83,7 @@ The **New world** tile in Worlds opens a modal over the library: world name (req
 | ID | Label | Behavior |
 | --- | --- | --- |
 | `heartland` | Heartland | Default. Highland rim, NE volcano, SW desert, SE jungle coast, cliff-walled plateau |
-| `province` | Frost Province | North fjord coast and tundra, mountain walls, lone great peak with radial spurs |
+| `province` | Frost Province | North fjord coast and tundra, mountain walls, a lopsided great massif with branching spurs |
 | `tiers` | Shattered Tiers | Terraced plateaus with cliffs and chasms, great lake joined to the sea, NE snow, SE volcanic |
 | `kingdom` | Mountain Kingdom | Broad realm; ridged mountain wall down the east, plains west |
 | `northlands` | Northern Reach | Continent shore running off the top/left; fjords, isles |
