@@ -1,4 +1,4 @@
-import {dims} from './grid.mjs?v=2.18.2';
+import {dims} from './grid.mjs?v=2.18.3';
 // Height units drawn per map block in 3D. Proportional to map width so every
 // size has the same proportions (a 256 map looks like a 512 one in miniature).
 export const verticalScale=n=>.65*(typeof n==='object'&&n?Math.max(n.w,n.h):n||256)/512;

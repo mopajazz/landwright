@@ -1,7 +1,7 @@
 # Landwright — engineering and product handoff
 
 **Documentation date:** December 4, 2026 (America/New_York)<br>
-**Displayed release:** `v2.18` · **Cache revision:** `2.18.2` · **Project schema written:** `9` or `10` (square), `11` (other pages)<br>
+**Displayed release:** `v2.18` · **Cache revision:** `2.18.3` · **Project schema written:** `9` or `10` (square), `11` (other pages)<br>
 **Repository:** https://github.com/mopajazz/landwright · **Live app:** https://mopajazz.github.io/landwright/
 
 This document describes **the app as it is now**. It is edited in place whenever behavior changes; it is not appended to. Release-by-release engineering notes (why decisions were made, measurements, rejected directions) live in [docs/release-history.md](docs/release-history.md). Source and tests are authoritative where this document and the code disagree; fix the document when that happens.
@@ -10,7 +10,7 @@ This document describes **the app as it is now**. It is edited in place whenever
 
 | Contract | Current state |
 | --- | --- |
-| Release | **v2.18** (Dec 3, 2026) makes worlds any shape: New world picks a **Page** (A4 or Square; A4 landscape or portrait) and a **Detail** level, and the world is that rectangle everywhere; **Print** fills the chosen paper inside a None/Narrow/Wide margin (see §4 *Pages, rectangles and printing*). **v2.17** (Dec 1, 2026, PR #23; cache `2.17.1` on Dec 2 via PR #28 merges the header and toolbar into one 52 px row and trims the hint bar and footer, giving the map about 19% more height) makes the world reactive: a collapsible right panel with a live 3D preview and map overview; Walk and Living World removed; one water field with momentum that refills from saved sources; edit-window erosion with an Off · Gentle · Lively · Wild setting; creeks that flow for good; terrain that heaves into shape. **v2.16** adds the seeded Ridge Country terrain start. **v2.15** adds Parchment view and ink brushes. **v2.14** introduced the **Worlds library**, a full-screen screen that holds every world in the browser (open, rename, duplicate, download artwork or a backup file, delete with 30-day recovery, New world, Import). Download and Export map left the header. On top of v2.13.0 (compact toolbox: one tool group with key badges, swatches, no Pan tool). |
+| Release | **Starter maps** (cache `2.18.3`, branch `claude/elegant-noether-rh30du`) rebuild all eight land starts from named landmark plans with real rivers, lakes and climate biomes (see §4.1). **v2.18** (Dec 3, 2026) makes worlds any shape: New world picks a **Page** (A4 or Square; A4 landscape or portrait) and a **Detail** level, and the world is that rectangle everywhere; **Print** fills the chosen paper inside a None/Narrow/Wide margin (see §4 *Pages, rectangles and printing*). **v2.17** (Dec 1, 2026, PR #23; cache `2.17.1` on Dec 2 via PR #28 merges the header and toolbar into one 52 px row and trims the hint bar and footer, giving the map about 19% more height) makes the world reactive: a collapsible right panel with a live 3D preview and map overview; Walk and Living World removed; one water field with momentum that refills from saved sources; edit-window erosion with an Off · Gentle · Lively · Wild setting; creeks that flow for good; terrain that heaves into shape. **v2.16** adds the seeded Ridge Country terrain start. **v2.15** adds Parchment view and ink brushes. **v2.14** introduced the **Worlds library**, a full-screen screen that holds every world in the browser (open, rename, duplicate, download artwork or a backup file, delete with 30-day recovery, New world, Import). Download and Export map left the header. On top of v2.13.0 (compact toolbox: one tool group with key badges, swatches, no Pan tool). |
 | Live deployment | Cache `2.18.2` (PR #35: New world on a first visit and from the homepage) is live: merged as `701b356` on December 4, 2026; Pages run 47412075967 succeeded for that commit, and the live homepage links to `editor.html?new` and the live editor loads `app.mjs?v=2.18.2`. Not yet clicked through in a real browser. v2.18 itself (cache `2.18.0`, PR #29) went live as `1723489` on December 3, 2026 (Pages run 47009474753). |
 | Runtime | Static HTML/CSS/ES modules served by GitHub Pages from `main:/`. No build step, backend, accounts or runtime packages. |
 | Project format | Writes **9 or 10**, imports **1–10**. Saved: terrain, paint, material coverage, forest density, routes, basin fills, **water sources** (droplet pours as released amounts, springs, basin levels; water itself is never saved), legacy drawings/landmarks, layer flags. |
@@ -83,14 +83,14 @@ The **New world** tile in Worlds opens a modal over the library: world name (req
 
 | ID | Label | Behavior |
 | --- | --- | --- |
-| `heartland` | Breath of the Mild | Default. Highland rim, NE volcano, SW desert, SE jungle coast, cliff-walled plateau |
-| `province` | Sky Brim | North fjord coast and tundra, mountain walls, a lopsided great massif with branching spurs |
-| `tiers` | Olden Ring | Terraced plateaus with cliffs and chasms, great lake joined to the sea, NE snow, SE volcanic |
-| `wester` | Wester-O's | Long N–S continent for portrait pages: straight ice wall across the north, swampy neck, east-coast bay, west bay with isles, southern range, desert south; shifts east in the far south |
-| `realm` | Medium Earth | West sea and northern gulf, N–S range, E–W cross range, dry river valley south to a bay, lone NE mountain, SE mountain ring (open east) around an ash plain with a fiery peak; forest beyond the river |
-| `kingdom` | Mountain Kingdom | Broad realm; ridged mountain wall down the east, plains west |
-| `northlands` | North-ish Kingdoms | Continent shore running off the top/left; fjords, isles |
-| `gulf` | Coast and Gulf | Land east, sea west, long gulf inland |
+| `heartland` | Breath of the Mild | Default. Hebra Peaks NW, Mildly Concerning Mountain (volcano) NE, Gerudon't Desert SW, Faron Hills and jungle S, cliff-walled Great Plateau-ish centre, Lake Hi-lia, Castle Hill |
+| `province` | Sky Brim | Icy northern sea with fjords; Jerall-ish, Druadach-ish and Velothi-ish mountain walls; Gullet of the World over the Wide-Run Plains; Hjaal-ish Marsh; Eastmarch vents; Lake Honest-Rich |
+| `tiers` | Olden Ring | Island of terraces and cliffs: Liurnia of the Puddles (lake with The Academy-ish isle) W, Altus-ish Plateau with The Capital-ish N, Mount Gel-Mild NW, Caelid-ish badlands under the Dragonbarrow-ish SE |
+| `wester` | Wester-O's | Portrait continent: The Wall (it's a wall) and the Frost-ish Fangs N, the Neck-ish swamp, Gods' Eye-roll, Mountains of the Moon-ish E, Casterly Rocky W, Red-ish Mountains and Dorne-ish sands S |
+| `realm` | Medium Earth | West sea and green hills; Mostly Misty Mountains N–S; Lonely-ish Mountain and Long-ish Lake NE; Off-White Mountains; Mountains of Mild Shadow ringing Gorgor-oh-no with Mount Mildly Doomed and the Sea of Nur-nope SE; Dead-ish Marshes |
+| `kingdom` | Nearly Narnia | Eastern ocean; rivers run east from the Western Wild past Beavers-damn to Cair Para-ish; Ettins-moor-or-less N; Archen-ish Mountains (twin Mount Pyre-ish) S; Great-ish Desert beyond |
+| `northlands` | North-ish Kingdoms | Western sea with the Skellige-ish isles; Blue-ish Mountains and Kaer Moron N; Crookback-ish Bog under Bald-ish Mountain; Maha-come-on Massif SE; Lake Vizi-meh |
+| `gulf` | Semi-Final Fantasy | JRPG overworld: continent around an inland sea with a SW strait; Castle Cornflakes; Northern Wall and Ice Cave Plateau; Mount Gulp; Dune Sea of Random Encounters with the Oasis of Full Heals; Marsh Cave Fen; Mirage-ish Isle |
 | `blank` | Open ocean | Uniform height 30 |
 | `flat` | Flat grass | Uniform height 80; unaffected by seed/relief |
 
@@ -104,7 +104,9 @@ The **New world** tile in Worlds opens a modal over the library: world name (req
 - Seed: default 42, bounds ±999,999,999; reroll picks an integer below 1,000,000.
 - Relief: 40–140 (÷100 for the generator), default 100. Gentle below 70, Dramatic above 115, Natural otherwise.
 - Non-flat, non-ocean generation clamps heights to 10–250; relief scales land above sea level 62. New worlds (and their previews) are then fitted into the default height range with `fitHeightRange`: only the band within 24 units of a limit is compressed, and only if the terrain actually passes it, so shapes keep their order.
-- Creating a world makes one undo snapshot and clears paint, material coverage, forest density, routes, basin fills, poured water and legacy content. It restores default layers, sea level 62, the default height range 20–190, Water and Hill shading on, and recenters both cameras.
+- Land starts are built from a **plan** in `starts.mjs` (`STARTS`): a coastline, named ranges, peaks (volcano, horn, dome), mesas, basins, valleys, lakes and walls, placed in page coordinates and domain-warped so no two seeds match. `buildStart()` adds them up, erodes the result with stream power on a coarse grid (`erodeBroad()` in `flow.mjs`), then digs the named lakes. `startClimate()` paints biomes from temperature (latitude, cold side, height), moisture (coast distance, rivers, rain shadow downwind of ranges) and the plan's own zone overrides. `startLandmarks()` lists the named places; the dialog shows them as colour-coded chips under the description.
+- On Create, `startWaters()` in `start-waters.mjs` routes water over the fitted heights (priority flood), starts rivers where enough land drains through one place, follows each main stem to the sea or page edge with its big tributaries, carves a graded channel and saves each river as ordinary creek routes (split where the width steps up). Hollows become basin fills (`waterDrops`) at their spill level, with their sills raised so a channel cannot drain them; below-sea hollows cut off from the ocean are filled to sea level. Volcano cones stay dry. The preview draws the same water (`waterCells()`). Everything is deterministic for a seed.
+- Creating a world makes one undo snapshot and clears paint, material coverage, forest density, poured water and legacy content; routes and basin fills are replaced by the start's generated rivers and lakes (none for Open ocean and Flat grass). It restores default layers, sea level 62, the default height range 20–190, Water and Hill shading on, and recenters both cameras.
 - 512 is experimental: sculpting misses frame budgets on measured hardware and painted 512 worlds can exceed the browser storage quota. See [docs/terrain-resolution-512.md](docs/terrain-resolution-512.md).
 
 ### 4.2 Toolbar and shortcuts
@@ -286,6 +288,9 @@ Semantic color tokens live in `theme.css`, loaded after `style.css`:
 | `library-view.mjs` | Draws library cards, Recently deleted and the per-world menu; no storage |
 | `editor.mjs` | Project validation, migration (v1–v10), sizes, default layers, brush-size helpers |
 | `terrain.mjs` | Deterministic generation and bounded sculpt strokes |
+| `starts.mjs` | Landmark plans for the eight land starts, `buildStart()`, lake digging, `startClimate()` biomes, `startLandmarks()` |
+| `flow.mjs` | Priority-flood water routing, flow accumulation, stream-power erosion (`erode`, `erodeBroad`) |
+| `start-waters.mjs` | Rivers and lakes for a new start (`startWaters`) and their preview mask (`waterCells`) |
 | `brushes.mjs` | Material table, footprints, alpha compositing, Land operation |
 | `earthen.mjs` | Earthen material definitions and procedural ground renderer |
 | `material-paint.mjs` | Per-cell material coverage, blending and Base64 codec |
@@ -442,7 +447,7 @@ Also run `node --check` on changed modules and `git diff --check`.
 
 GitHub Pages builds `main:/` automatically (legacy build; no workflow file). Before merging a release PR:
 
-- Bump the cache revision **everywhere at once**: the `?v=` query on `style.css`, `theme.css` and `app.mjs` in `editor.html`, and on every local module import. `assets.test.mjs` checks they match. Current value: `2.18.0`. Update the footer version when appropriate. Documentation-only changes need no bump.
+- Bump the cache revision **everywhere at once**: the `?v=` query on `style.css`, `theme.css` and `app.mjs` in `editor.html`, and on every local module import. `assets.test.mjs` checks they match. Current value: `2.18.3`. Update the footer version when appropriate. Documentation-only changes need no bump.
 - Check help text, tutorial and KB against the implemented controls.
 
 After merging, find the Pages run for the exact merge commit, wait for success, then load the live site and confirm the footer and the changed flow. A push is not a deployment. To roll back, revert the faulty commits through a PR and verify Pages again; note any schema implications for files saved by the newer version.
