@@ -1,6 +1,6 @@
 # Landwright — engineering and product handoff
 
-**Documentation date:** December 3, 2026 (America/New_York)<br>
+**Documentation date:** December 4, 2026 (America/New_York)<br>
 **Displayed release:** `v2.18` · **Cache revision:** `2.18.2` · **Project schema written:** `9` or `10` (square), `11` (other pages)<br>
 **Repository:** https://github.com/mopajazz/landwright · **Live app:** https://mopajazz.github.io/landwright/
 
@@ -11,7 +11,7 @@ This document describes **the app as it is now**. It is edited in place whenever
 | Contract | Current state |
 | --- | --- |
 | Release | **v2.18** (Dec 3, 2026) makes worlds any shape: New world picks a **Page** (A4 or Square; A4 landscape or portrait) and a **Detail** level, and the world is that rectangle everywhere; **Print** fills the chosen paper inside a None/Narrow/Wide margin (see §4 *Pages, rectangles and printing*). **v2.17** (Dec 1, 2026, PR #23; cache `2.17.1` on Dec 2 via PR #28 merges the header and toolbar into one 52 px row and trims the hint bar and footer, giving the map about 19% more height) makes the world reactive: a collapsible right panel with a live 3D preview and map overview; Walk and Living World removed; one water field with momentum that refills from saved sources; edit-window erosion with an Off · Gentle · Lively · Wild setting; creeks that flow for good; terrain that heaves into shape. **v2.16** adds the seeded Ridge Country terrain start. **v2.15** adds Parchment view and ink brushes. **v2.14** introduced the **Worlds library**, a full-screen screen that holds every world in the browser (open, rename, duplicate, download artwork or a backup file, delete with 30-day recovery, New world, Import). Download and Export map left the header. On top of v2.13.0 (compact toolbox: one tool group with key badges, swatches, no Pan tool). |
-| Live deployment | v2.18 (cache `2.18.0`, PR #29) is live: merged as `1723489` on December 3, 2026; Pages run 47009474753 succeeded for that commit, and the live site loaded with the eight New world starts, A4/Square pages, v2.18 in the footer and no console errors. |
+| Live deployment | Cache `2.18.2` (PR #35: New world on a first visit and from the homepage) is live: merged as `701b356` on December 4, 2026; Pages run 47412075967 succeeded for that commit, and the live homepage links to `editor.html?new` and the live editor loads `app.mjs?v=2.18.2`. Not yet clicked through in a real browser. v2.18 itself (cache `2.18.0`, PR #29) went live as `1723489` on December 3, 2026 (Pages run 47009474753). |
 | Runtime | Static HTML/CSS/ES modules served by GitHub Pages from `main:/`. No build step, backend, accounts or runtime packages. |
 | Project format | Writes **9 or 10**, imports **1–10**. Saved: terrain, paint, material coverage, forest density, routes, basin fills, **water sources** (droplet pours as released amounts, springs, basin levels; water itself is never saved), legacy drawings/landmarks, layer flags. |
 | Toolbar | **Eight** tools: Raise, Lower, Smooth, Flatten, River, Land, Path, Paint. |
@@ -24,7 +24,7 @@ This document describes **the app as it is now**. It is edited in place whenever
 | Look | Eleven earthen ground materials with terrain-responsive texture; terrain-integrated woodland; close-zoom surface detail. Static: no ambient animation (Walk and Living World were removed on December 1, 2026). |
 | Worlds | Every world is stored in the browser's IndexedDB (§8). The app reopens the last world; **Worlds** (header, Ctrl/Cmd+O) is the only way to create, switch, import, copy, delete or download. |
 | Exports | From each world's menu in Worlds: Map PNG 1024² / 2048² (default) / 4096², Heightmap PNG at N² with bed elevations only, and the editable project JSON ("backup file"). Works for closed worlds too. |
-| Tests | `npm test`: **246 passed, 0 failed** (December 1, 2026). |
+| Tests | `npm test`: **259 passed, 0 failed** (December 4, 2026). |
 | Settlements | **Parked.** Removed in v2.9; the user may want them back in a different form (§12). |
 
 **Preserve:** the header has no Download or Export button; the user removed them in favour of the Worlds library. Beginner guidance must prominently say to start Raise/Lower at **5–10% Strength**, use short strokes, inspect, and increase gradually. Keep eight tools. Never save derived water, canopy or texture geometry into bed heights or project files.
