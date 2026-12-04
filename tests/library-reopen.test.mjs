@@ -25,3 +25,16 @@ test('without a remembered world the most recently edited one opens; if every wo
  assert.equal(t.app.libraryState().currentId,metas[1].id);assert.equal(t.$('worldname').value,'Only Deleted');assert.equal(t.$('library-back').hidden,false);
  t.w.close();
 });
+
+test('a first visit starts at New world instead of a generated map, and stores nothing until a world is made',async()=>{
+ const idb=fakeIndexedDB(),t=await bootApp({indexedDB:idb,tag:'first-visit'});
+ assert.equal(t.app.libraryState().currentId,null);assert.equal(t.app.libraryState().worlds.length,0,'no stand-in world is saved');
+ assert.equal(t.$('library').open,true);assert.equal(t.$('newdialog').open,true,'New world is the first thing shown');
+ t.$('newdialog').close('');await t.settle();
+ assert.equal(t.$('library').open,true,'cancelling leaves the empty library, with New world one click away');
+ assert.equal((await (await openLibrary(idb)).list()).length,0);
+ t.$('new').click();t.$('newname').value='First Light';t.$('world-size').value='128';t.doc.querySelector('[data-shape="flat"]').click();t.$('newdialog').close('generate');await t.settle();
+ assert.equal(t.$('library').open,false);assert.equal(t.$('worldname').value,'First Light');
+ const list=await (await openLibrary(idb)).list();assert.deepEqual(list.map(w=>w.name),['First Light']);
+ // Left open: the "new world is ready" notice still has a timer running.
+});

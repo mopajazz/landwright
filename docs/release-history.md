@@ -561,3 +561,10 @@ Every land start now also paints **biome regions** when the world is created: fo
 New world adds **The Westlands**, a ninth start built on the layout of a famous fantasy map without tracing it or using its names: sea and a northern gulf to the west, a long range down the middle, a cross range to the south, a river valley running south to a bay, a dark forest beyond the river, a lone mountain in the north-east and a ring of mountains around an ashen plain with one fiery peak in the south-east. The river valley is left dry for the River tool. The game-inspired starts' descriptions now wink at their sources.
 
 The game-inspired starts now carry store-brand names that wink at their sources: **Breath of the Mild** (was Heartland), **Sky Brim** (Frost Province), **Olden Ring** (Shattered Tiers), **Medium Earth** (The Westlands) and **North-ish Kingdoms** (Northern Reach). A tenth start, **Wester-O's**, is a long continent for a portrait page: a wall of ice across the north, a swampy neck, an east-coast bay, a western bay with isles and desert beyond the southern range. Northern Reach's old Witcher wink moves into its description. Internal shape ids are unchanged.
+
+## First visit starts at New world — December 4, 2026 (cache `2.18.2`)
+
+At the user's request, a first visit no longer opens a generated island saved as "Untitled world". With a working browser database, no worlds and no old single-slot save, the editor opens Worlds with the New world menu already showing; nothing is stored until a world is created, and Cancel leaves the empty library. Moving an old single-slot save into the library and browsers without IndexedDB behave as before.
+
+- **Tests:** 257 pass, including a new first-visit test in `tests/library-reopen.test.mjs` (New world shows, nothing is stored, Cancel keeps the empty library, Create stores and opens the world).
+- **Not checked in a real browser** in this session: starting a local web server was not permitted.

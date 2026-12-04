@@ -1,4 +1,4 @@
-import {dims} from './grid.mjs?v=2.18.1';
+import {dims} from './grid.mjs?v=2.18.2';
 // Erosion: moving water picks up ground where it can carry more, drops it where
 // it slows, and over-steep banks slump to their angle of repose.
 //
@@ -14,8 +14,8 @@ import {dims} from './grid.mjs?v=2.18.1';
 // Everything here edits the authoritative bed. The app only runs it while the
 // user is editing and for a few seconds after (the edit window), inside that
 // edit's undo step, so flowing creeks never keep reshaping a map by themselves.
-import {verticalScale} from './terrain3d.mjs?v=2.18.1';
-import {WET} from './water-field.mjs?v=2.18.1';
+import {verticalScale} from './terrain3d.mjs?v=2.18.2';
+import {WET} from './water-field.mjs?v=2.18.2';
 
 // World Settings → Erosion. `power` scales capacity and rates; `slump` is the
 // share of a bank's excess steepness removed per pass (0 = banks never slump).
