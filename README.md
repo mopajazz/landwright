@@ -83,7 +83,7 @@ The river upgrade retained v4 compatibility (v2.3 now writes v5 for forests): op
 
 ## User documentation
 
-Start with the [tutorial](docs/tutorial.md) or [knowledge base](docs/kb/index.md), also linked from in-app Help. **Before Raise or Lower, start around 5–10% Strength, use short strokes, inspect, and increase gradually.** Paint Opacity does not reduce sculpting power.
+New here? A short **Welcome tour** opens on your first visit, and Help (**?**) has four more guided tours: sculpting, water, paint and biomes, and printing and export. Then try the [tutorial](docs/tutorial.md) or [knowledge base](docs/kb/index.md), also linked from in-app Help. **Before Raise or Lower, start around 5–10% Strength, use short strokes, inspect, and increase gradually.** Paint Opacity does not reduce sculpting power.
 
 ## v2.3 — forests and clearings
 

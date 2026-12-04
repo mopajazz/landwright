@@ -571,3 +571,13 @@ The homepage now always enters through New world: both its links go to `editor.h
 - **Tests:** 259 pass, including new tests in `tests/library-reopen.test.mjs`: the first visit (New world shows, nothing is stored, Cancel keeps the empty library, Create stores and opens the world), the homepage entry with saved worlds (New world shows, the address is tidied, Cancel returns to the last world) and the homepage links.
 - **Not checked in a real browser** in this session: starting a local web server was not permitted.
 - **Live:** merged as `701b356` (PR #35) on December 4, 2026; Pages run 47412075967 succeeded, and the live homepage links to `editor.html?new` and the live editor loads `app.mjs?v=2.18.2`.
+
+## Guided tours — December 4, 2026 (cache `2.18.3`)
+
+Five short tours, written in plain language and run over the live editor, so each control can be tried while it is pointed at. **Welcome** opens on its own on a first visit, right after the first world is created from the New world menu, and can be skipped; **Sculpt the land**, **Water and rivers**, **Paint and biomes** and **Views, print and export** live at the top of Help. Tours that need a hidden control open the tool-settings flyout or the world panel for that step and close it afterwards. Progress is remembered per browser.
+
+The Help button had been hidden below 800 px since v2.1, which left phones with no way to reach Help. It now shows at every width; the header's icon buttons shrink at ≤500 px and the theme toggle hides below 380 px to make room.
+
+Checked in headless Chromium at 1440×900, 900×800 and 390×844: every step except the centred welcome finds its control, every tour records progress and hands back Raise, and there were no console errors.
+
+Help was reorganised at the same time. The old dialog was a wall of paragraphs; it is now **Tours and shortcuts**: the tour cards first, then four shortcut cards (Tools, Brush, Map, Edit and save) with key chips, then the tutorial and knowledge-base links. The prose about Worlds, Import, River and Path was dropped from Help because the tours and the knowledge base cover it.
