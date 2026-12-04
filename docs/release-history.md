@@ -570,3 +570,4 @@ The homepage now always enters through New world: both its links go to `editor.h
 
 - **Tests:** 259 pass, including new tests in `tests/library-reopen.test.mjs`: the first visit (New world shows, nothing is stored, Cancel keeps the empty library, Create stores and opens the world), the homepage entry with saved worlds (New world shows, the address is tidied, Cancel returns to the last world) and the homepage links.
 - **Not checked in a real browser** in this session: starting a local web server was not permitted.
+- **Live:** merged as `701b356` (PR #35) on December 4, 2026; Pages run 47412075967 succeeded, and the live homepage links to `editor.html?new` and the live editor loads `app.mjs?v=2.18.2`.
