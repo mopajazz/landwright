@@ -1025,7 +1025,11 @@ async function startLibrary(){
  }
  rememberCurrent();document.body.classList.remove('library-loading');resolveLibrary();setSaveStatus('saved');
  if(!currentId)openLibraryView();
- if(firstVisit&&!currentId)$('new').click();
+ // The homepage always enters through New world (editor.html?new); the address is
+ // tidied so a reload returns to the open world instead of the menu again.
+ const here=document.location,askedForNew=new URLSearchParams(here?.search??'').has('new');
+ if(askedForNew)try{const url=new URL(here.href),{history}=document.defaultView;url.searchParams.delete('new');history.replaceState(history.state,'',url)}catch{}
+ if(askedForNew||firstVisit&&!currentId)$('new').click();
 }
 export const projectState=()=>state();
 // Read-only view of the live water depth, for tests.

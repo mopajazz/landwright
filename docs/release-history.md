@@ -566,5 +566,7 @@ The game-inspired starts now carry store-brand names that wink at their sources:
 
 At the user's request, a first visit no longer opens a generated island saved as "Untitled world". With a working browser database, no worlds and no old single-slot save, the editor opens Worlds with the New world menu already showing; nothing is stored until a world is created, and Cancel leaves the empty library. Moving an old single-slot save into the library and browsers without IndexedDB behave as before.
 
-- **Tests:** 257 pass, including a new first-visit test in `tests/library-reopen.test.mjs` (New world shows, nothing is stored, Cancel keeps the empty library, Create stores and opens the world).
+The homepage now always enters through New world: both its links go to `editor.html?new`, which opens the New world menu over the last world even when worlds exist, so Cancel returns to it. The editor drops `?new` from the address so a reload doesn't reopen the menu. Opening `editor.html` directly still reopens the last world.
+
+- **Tests:** 259 pass, including new tests in `tests/library-reopen.test.mjs`: the first visit (New world shows, nothing is stored, Cancel keeps the empty library, Create stores and opens the world), the homepage entry with saved worlds (New world shows, the address is tidied, Cancel returns to the last world) and the homepage links.
 - **Not checked in a real browser** in this session: starting a local web server was not permitted.

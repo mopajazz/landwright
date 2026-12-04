@@ -38,3 +38,20 @@ test('a first visit starts at New world instead of a generated map, and stores n
  const list=await (await openLibrary(idb)).list();assert.deepEqual(list.map(w=>w.name),['First Light']);
  // Left open: the "new world is ready" notice still has a timer running.
 });
+
+test('the homepage enters through New world even with saved worlds; Cancel returns to the open world',async()=>{
+ const{idb,metas}=await seeded([['Evergreen Island',{edited:1000}]]);
+ const t=await bootApp({indexedDB:idb,storage:{'landwright-current':metas[0].id},tag:'homepage-new',url:'https://example.test/editor.html?new'});
+ assert.equal(t.$('newdialog').open,true,'New world shows on arrival');
+ assert.equal(t.app.libraryState().currentId,metas[0].id,'the last world is open behind it');
+ assert.equal(t.w.location.search,'','the address is tidied so a reload does not reopen the menu');
+ t.$('newdialog').close('');await t.settle();
+ assert.equal(t.$('worldname').value,'Evergreen Island');assert.equal(t.app.libraryState().worlds.length,1,'cancelling makes nothing');
+ // Left open: an earlier test's notice timer still reads the shared document.
+});
+
+test('the homepage links open the editor through New world',async()=>{
+ const html=await (await import('node:fs/promises')).readFile(new URL('../index.html',import.meta.url),'utf8');
+ const links=[...html.matchAll(/href="([^"]*editor\.html[^"]*)"/g)].map(m=>m[1]);
+ assert.ok(links.length>=1);for(const href of links)assert.equal(href,'./editor.html?new');
+});
