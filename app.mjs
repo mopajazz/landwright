@@ -1,30 +1,30 @@
-import {INK_BRUSHES,parchmentRelief,renderParchment} from './parchment.mjs?v=2.18.1';
-import {BIOME_BRUSHES,biomeCell,startBiomeCell} from './biome-paint.mjs?v=2.18.1';
-import{wandDab,springSupply,dryArea,feedSprings,feedTrail,WAND_DEFAULTS,STROKE_WATER,creekRoute}from'./river-wand.mjs?v=2.18.1';
-import{erodeField,slump,settleSuspended,talusSlope,EROSION_LEVELS,DEFAULT_EROSION}from'./erosion.mjs?v=2.18.1';
-import{createRelief}from'./relief.mjs?v=2.18.1';
-import {createCanvasRaster} from './raster-cache.mjs?v=2.18.1';
-import {createMapDetail, packTerrainDetail} from './terrain-detail.mjs?v=2.18.1';
-import {createBasinFill,MAX_WATER_DROPS} from './water-dropper.mjs?v=2.18.1';
-import{EARTHEN_MATERIALS,renderEarthen}from'./earthen.mjs?v=2.18.1';
-import{MATERIAL_IDS,encodeProjectMaterials,loadProjectMaterials,applyMaterialCoverage}from'./material-paint.mjs?v=2.18.1';
-import{forestStroke,buildWoodland,renderWoodland,woodlandSurface,createForestHabitatCache}from'./forests.mjs?v=2.18.1';
-import{makeRoute,applyRoute,riverField,routeTouches,waterSurface,routeWork,PROJECT_WORK_LIMIT,routeRadius,routeFractions,reflowRivers,validRoute,MAX_ROUTES,MAX_ROUTE_POINTS}from'./routes.mjs?v=2.18.1';
-import{generate,startBiomes,BIOME_ZONES,stroke,heightStroke,strengthStroke,removeSpikes,fitHeightRange,DEFAULT_FLOOR,DEFAULT_CEILING,FLOOR_MAX,CEILING_MIN,MIN_RANGE,finishSeaCut}from'./terrain.mjs?v=2.18.1';
-import{dims}from'./grid.mjs?v=2.18.1';
-import{brushDelta,resizeBrush,normalizeProject,defaultLayers,isWorldSize,isWorldDims}from'./editor.mjs?v=2.18.1';
-import{openLibrary,worldMeta,activeWorlds,deletedWorlds,sortWorlds,copyName}from'./library.mjs?v=2.18.1';
-import{renderWorldCards,renderTrash,renderWorldMenu,libraryFootText}from'./library-view.mjs?v=2.18.1';
-import{drawLandmark,createLandmarkAtlas,ATLAS_TYPES}from'./landmarks.mjs?v=2.18.1';
-import{MATERIALS,blendPaint,brushWeight,coastStroke}from'./brushes.mjs?v=2.18.1';
-import{drawShape,drawProjectedShape}from'./shapes.mjs?v=2.18.1';
-import{renderTerrain,projectTerrain,pickTerrain,sampleTerrain,terrainScale,verticalScale,createFrameScheduler}from'./terrain3d.mjs?v=2.18.1';
-import{initUI}from'./ui.mjs?v=2.18.1';
-import{createTerrainPreview,viewDirection}from'./preview3d.mjs?v=2.18.1';
-import{toolIcon}from'./icons.mjs?v=2.18.1';
-import{touchesShape}from'./eraser.mjs?v=2.18.1';
-import {createWaterField, writeWater, seaConnected, SPILL_MARGIN, WET} from './water-field.mjs?v=2.18.1';
-import{createGPUTerrain}from'./gpu-terrain.mjs?v=2.18.1';
+import {INK_BRUSHES,parchmentRelief,renderParchment} from './parchment.mjs?v=2.18.2';
+import {BIOME_BRUSHES,biomeCell,startBiomeCell} from './biome-paint.mjs?v=2.18.2';
+import{wandDab,springSupply,dryArea,feedSprings,feedTrail,WAND_DEFAULTS,STROKE_WATER,creekRoute}from'./river-wand.mjs?v=2.18.2';
+import{erodeField,slump,settleSuspended,talusSlope,EROSION_LEVELS,DEFAULT_EROSION}from'./erosion.mjs?v=2.18.2';
+import{createRelief}from'./relief.mjs?v=2.18.2';
+import {createCanvasRaster} from './raster-cache.mjs?v=2.18.2';
+import {createMapDetail, packTerrainDetail} from './terrain-detail.mjs?v=2.18.2';
+import {createBasinFill,MAX_WATER_DROPS} from './water-dropper.mjs?v=2.18.2';
+import{EARTHEN_MATERIALS,renderEarthen}from'./earthen.mjs?v=2.18.2';
+import{MATERIAL_IDS,encodeProjectMaterials,loadProjectMaterials,applyMaterialCoverage}from'./material-paint.mjs?v=2.18.2';
+import{forestStroke,buildWoodland,renderWoodland,woodlandSurface,createForestHabitatCache}from'./forests.mjs?v=2.18.2';
+import{makeRoute,applyRoute,riverField,routeTouches,waterSurface,routeWork,PROJECT_WORK_LIMIT,routeRadius,routeFractions,reflowRivers,validRoute,MAX_ROUTES,MAX_ROUTE_POINTS}from'./routes.mjs?v=2.18.2';
+import{generate,startBiomes,BIOME_ZONES,stroke,heightStroke,strengthStroke,removeSpikes,fitHeightRange,DEFAULT_FLOOR,DEFAULT_CEILING,FLOOR_MAX,CEILING_MIN,MIN_RANGE,finishSeaCut}from'./terrain.mjs?v=2.18.2';
+import{dims}from'./grid.mjs?v=2.18.2';
+import{brushDelta,resizeBrush,normalizeProject,defaultLayers,isWorldSize,isWorldDims}from'./editor.mjs?v=2.18.2';
+import{openLibrary,worldMeta,activeWorlds,deletedWorlds,sortWorlds,copyName}from'./library.mjs?v=2.18.2';
+import{renderWorldCards,renderTrash,renderWorldMenu,libraryFootText}from'./library-view.mjs?v=2.18.2';
+import{drawLandmark,createLandmarkAtlas,ATLAS_TYPES}from'./landmarks.mjs?v=2.18.2';
+import{MATERIALS,blendPaint,brushWeight,coastStroke}from'./brushes.mjs?v=2.18.2';
+import{drawShape,drawProjectedShape}from'./shapes.mjs?v=2.18.2';
+import{renderTerrain,projectTerrain,pickTerrain,sampleTerrain,terrainScale,verticalScale,createFrameScheduler}from'./terrain3d.mjs?v=2.18.2';
+import{initUI}from'./ui.mjs?v=2.18.2';
+import{createTerrainPreview,viewDirection}from'./preview3d.mjs?v=2.18.2';
+import{toolIcon}from'./icons.mjs?v=2.18.2';
+import{touchesShape}from'./eraser.mjs?v=2.18.2';
+import {createWaterField, writeWater, seaConnected, SPILL_MARGIN, WET} from './water-field.mjs?v=2.18.2';
+import{createGPUTerrain}from'./gpu-terrain.mjs?v=2.18.2';
 let terrainPreview=null;let N=256,H=256,G=256;const $=id=>document.getElementById(id),map=$('map'),ctx=map.getContext('2d'),mini=$('preview'),mc=mini.getContext('2d'),off=document.createElement('canvas');off.width=N;off.height=H;const oc=off.getContext('2d');let heights=fitHeightRange(generate(G,42)),paint=new Uint8Array(N*H),tool='raise',material=1,view='terrain',sea=62,water=true,shade=true,contours=true,grid=false,zoom=1,pan={x:0,y:0},undo=[],redo=[],down=false,last=null,modified=false,rotation=0,saveTimer,marks=[],layers=defaultLayers(),selectedShape='heartland',brushPosition=null,nameEditSnapshot=null,paintColors=new Uint8ClampedArray(N*H*3),paintAlpha=new Float32Array(N*H),drawings=[],brushPreset='soft',workspaceMode='2d',camera={yaw:-.65,pitch:.65,zoom:1},orbitPointer=null,paintStroke=null,textureDirty=true,sceneDirty=true,gpu=null,gpuFailed=false,gpuFailureReason='',orbitMode=false,lastFrameTime=0,averageFps=0,eraseTarget='surface',routes=[],routeDraft=null,routeHover=null,riverWater=new Float32Array(N*H).fill(-1),surfaceHeights=heights,riverWaterDirty=true;
 document.querySelectorAll('[data-tool]').forEach(button=>{button.querySelector('b').outerHTML=toolIcon(button.dataset.tool);button.title={path:'Place a path (J)',river:'Carve a river (V)',land:'Build a coast · Shift cuts channels from the ocean (C)',raise:'Raise terrain (R)',lower:'Lower terrain (L)',smooth:'Smooth terrain (Q)',flatten:'Flatten terrain (F)',paint:'Paint surface (B / P)'}[button.dataset.tool];button.setAttribute('aria-label',button.title);});
 $('rail-settings').innerHTML=toolIcon('settings');
@@ -1014,13 +1014,22 @@ async function startLibrary(){
   const active=sortWorlds(activeWorlds(list)),chosen=active.find(w=>w.id===storedCurrent())??active[0];
   if(chosen){try{const project=await lib.load(chosen.id);if(project&&!currentId){load(project);currentId=chosen.id;resetDocument();refresh()}}catch{}}
  }
- // First run, or moving the single browser save into the library: store what the editor shows.
- if(!currentId&&!(lib.persistent&&list.length)){
+ // A first visit to a working library starts at New world rather than a generated
+ // stand-in map: nothing is stored until the visitor creates a world.
+ const firstVisit=!currentId&&lib.persistent&&!list.length&&!legacySave;
+ // Moving the single browser save into the library, or a browser without IndexedDB:
+ // store what the editor shows.
+ if(!currentId&&!firstVisit&&!(lib.persistent&&list.length)){
   const project=state(),meta=worldMeta(project),thumb=thumbnail();if(thumb)meta.thumb=thumb;currentId=meta.id;setMeta(meta);
   try{setMeta(await lib.save(meta,project));if(lib.persistent)localStorage.removeItem('worldpainter-project')}catch{}
  }
  rememberCurrent();document.body.classList.remove('library-loading');resolveLibrary();setSaveStatus('saved');
  if(!currentId)openLibraryView();
+ // The homepage always enters through New world (editor.html?new); the address is
+ // tidied so a reload returns to the open world instead of the menu again.
+ const here=document.location,askedForNew=new URLSearchParams(here?.search??'').has('new');
+ if(askedForNew)try{const url=new URL(here.href),{history}=document.defaultView;url.searchParams.delete('new');history.replaceState(history.state,'',url)}catch{}
+ if(askedForNew||firstVisit&&!currentId)$('new').click();
 }
 export const projectState=()=>state();
 // Read-only view of the live water depth, for tests.
@@ -1030,5 +1039,5 @@ export const liveBed=()=>heights;
 export const libraryState=()=>({currentId,persistent:library?.persistent,worlds:libraryWorlds.map(w=>({...w}))});
 export const worldsReady=()=>libraryReady.then(()=>saving);
 document.body.classList.add('library-loading');setTimeout(()=>document.body.classList.remove('library-loading'),1500);
-try{let saved=localStorage.getItem('worldpainter-project');if(saved)load(JSON.parse(saved))}catch{}if(field.volume()===0){field.relevel(heights,sea);field.fillSea(heights);}selectTool(tool);historyUI();refresh();resize();
+let legacySave=false;try{let saved=localStorage.getItem('worldpainter-project');if(saved){load(JSON.parse(saved));legacySave=true}}catch{}if(field.volume()===0){field.relevel(heights,sea);field.fillSea(heights);}selectTool(tool);historyUI();refresh();resize();
 startLibrary();

@@ -1,7 +1,7 @@
 # Landwright — engineering and product handoff
 
 **Documentation date:** December 3, 2026 (America/New_York)<br>
-**Displayed release:** `v2.18` · **Cache revision:** `2.18.1` · **Project schema written:** `9` or `10` (square), `11` (other pages)<br>
+**Displayed release:** `v2.18` · **Cache revision:** `2.18.2` · **Project schema written:** `9` or `10` (square), `11` (other pages)<br>
 **Repository:** https://github.com/mopajazz/landwright · **Live app:** https://mopajazz.github.io/landwright/
 
 This document describes **the app as it is now**. It is edited in place whenever behavior changes; it is not appended to. Release-by-release engineering notes (why decisions were made, measurements, rejected directions) live in [docs/release-history.md](https://github.com/mopajazz/landwright/blob/main/docs/release-history.md). Source and tests are authoritative where this document and the code disagree; fix the document when that happens.
@@ -78,7 +78,7 @@ Do not restore: Drawing, Details, Forest Scatter, generated tree stamps, the set
 
 ### 4.1 New world
 
-The **New world** tile in Worlds opens a modal over the library: world name (required, up to 80 characters, default `Untitled world`), ten starting shapes (land starts also lay down biome regions from `startBiomes()` in terrain.mjs, applied as ordinary paint and forest by `applyStartBiomes()` in app.mjs; `island` remains only as the generator's default for the first-run world) with thumbnails, terrain detail, a large live preview at the exact chosen grid, collapsed *Generation settings* (seed, relief), Cancel/X/Escape and native Enter/Create. Previews never modify the current map. Create adds a **separate** world beside the others and opens it with an empty undo history; the previous world is saved first and is not changed.
+The **New world** tile in Worlds opens a modal over the library: world name (required, up to 80 characters, default `Untitled world`), ten starting shapes (land starts also lay down biome regions from `startBiomes()` in terrain.mjs, applied as ordinary paint and forest by `applyStartBiomes()` in app.mjs; `island` remains only as the generator's default for the map behind the library and for browsers without IndexedDB) with thumbnails, terrain detail, a large live preview at the exact chosen grid, collapsed *Generation settings* (seed, relief), Cancel/X/Escape and native Enter/Create. Previews never modify the current map. Create adds a **separate** world beside the others and opens it with an empty undo history; the previous world is saved first and is not changed. **First visit** (cache `2.18.2`, Dec 4, 2026, at the user's request): when the browser database works and holds no worlds and there is no old single-slot save to move in, the editor opens Worlds with New world already showing instead of a generated stand-in map, and nothing is stored until the visitor creates a world. Cancel leaves the empty library, which cannot be closed. Browsers without IndexedDB still start on the generated island so the editor is usable. **From the homepage** (same release): both homepage links go to `editor.html?new`, which always opens New world on arrival, even with saved worlds. The last world is open behind it, so Cancel returns to it. The `?new` is removed from the address so a reload returns to the open world.
 
 | ID | Label | Behavior |
 | --- | --- | --- |
