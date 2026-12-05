@@ -15,7 +15,7 @@ Strength is sculpting power. **Opacity is separate:** it affects Paint, Path, su
 3. Under **Page**, choose **A4** and **Landscape** (or any page you like to print on). Under **Detail**, choose **Light** for this exercise: fewer cells make quick edits. The live preview follows your choices.
 4. Give it a name, then select Create world.
 
-Other starts include Breath of the Mild, Sky Brim, Olden Ring, Medium Earth, Wester-O's, Mountain Kingdom, North-ish Kingdoms, Coast and Gulf, and Open ocean. The land starts also paint biome regions (forest, desert, snowfields, volcanic ground and more) that you can repaint. Generation settings contains Seed and Relief. Creating a world adds it beside your other worlds and opens it. The world you had open is saved and stays in Worlds unchanged.
+Other starts include Breath of the Mild, Sky Brim, Olden Ring, Medium Earth, Wester-O's, Nearly Narnia, North-ish Kingdoms, Semi-Final Fantasy, and Open ocean. Each land start names its landmarks under the preview, arrives with rivers already flowing and lakes already full, and paints biome regions (forest, desert, snowfields, volcanic ground and more) that you can repaint. The rivers are ordinary creeks: Shift + River dries one if you want to redraw it. Generation settings contains Seed and Relief. Creating a world adds it beside your other worlds and opens it. The world you had open is saved and stays in Worlds unchanged.
 
 ## 2. Raise a ridge and lower a valley
 
