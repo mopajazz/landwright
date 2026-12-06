@@ -338,3 +338,9 @@ test('Paint shows a per-material character dial under Opacity; Forest shows Dens
  $('undo').click();assert.equal((await state()).surfaceCharacter,undefined);$('redo').click();assert.equal((await state()).surfaceCharacter,after.surfaceCharacter);
  shiftErase=true;pointer('pointerdown');pointer('pointerup');shiftErase=false;assert.equal((await state()).surfaceCharacter,undefined,'erasing the paint eases the dial back to neutral');
  clickTool('raise');assert.equal($('character-label').hidden,true);});
+test('[ and ] step the Paint character dial and Forest density without touching Opacity',async()=>{clickTool('paint');doc.querySelector('#palette [data-material="8"]').click();$('opacity').value='60';const start=+$('character').value;
+ key(']');assert.equal(+$('character').value,start+5);assert.equal($('characterout').value,$('character').value+'%');key('[',{code:'BracketLeft'});key('[',{code:'BracketLeft'});assert.equal(+$('character').value,start-5);
+ key('}',{code:'BracketRight',shiftKey:true});assert.equal(+$('character').value,start+15);assert.equal($('opacity').value,'60');assert.match($('toolkeys').textContent,/\[ \] busyness/);
+ for(let i=0;i<10;i++)key(']');assert.equal($('character').value,'100');
+ doc.querySelector('#forest-paint [data-material="4"]').click();const density=+$('forest-density').value;key('[');assert.equal(+$('forest-density').value,density-5);assert.equal($('forest-densityout').value,$('forest-density').value+'%');
+ clickTool('raise');const strength=$('strength').value;key(']');assert.equal($('strength').value,strength);assert.equal(+$('forest-density').value,density-5);});

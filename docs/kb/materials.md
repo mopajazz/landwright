@@ -36,9 +36,9 @@ With a ground material selected, Paint shows one more dial under Size and Opacit
 | Lava | Heat | Dark cooling crust | Wide molten flows |
 | Metamorphic Rock | Foliation | Massive stone | Tight bright veins |
 
-The middle (50%) is the material's ordinary look. The dial is painted along with the material, so you can make one ridge smooth and the next shattered: set the dial, then paint. To change an area's character without changing its material, paint the same material over it. Lower Opacity makes the change partial, and soft brush edges blend it. Shift-erasing surface paint, or painting a Biome, returns the area to the ordinary look. Each material remembers its own dial while the editor is open.
+The middle (50%) is the material's ordinary look. The dial is painted along with the material, so you can make one ridge smooth and the next shattered: set the dial, then paint. To change an area's character without changing its material, paint the same material over it. Lower Opacity makes the change partial, and soft brush edges blend it. Shift-erasing surface paint, or painting a Biome, returns the area to the ordinary look. Each material remembers its own dial while the editor is open. **[ and ]** move the dial by 5% (Shift+[ / ] by 20%) without changing Opacity.
 
-Forest shows **Density** (Open glade → Closed canopy) in the same place instead.
+Forest shows **Density** (Open glade → Closed canopy) in the same place instead; [ and ] adjust it too.
 
 ## Existing projects
 
