@@ -34,12 +34,14 @@ const forwarded = (label, key, opts = {}) => ({
   click: (_item, win) => pressKey(win, key, opts),
 });
 
-export function buildMenu({ appName }) {
+export function buildMenu({ appName, checkForUpdates = () => {} }) {
+  const updates = { label: 'Check for Updates…', click: () => checkForUpdates() };
   const template = [
     ...(isMac ? [{
       label: appName,
       submenu: [
         { role: 'about' },
+        updates,
         { type: 'separator' },
         { role: 'services' },
         { type: 'separator' },
@@ -88,6 +90,7 @@ export function buildMenu({ appName }) {
         { label: 'Tutorial', click: () => shell.openExternal(DOCS + 'tutorial.md') },
         { label: 'Knowledge Base', click: () => shell.openExternal(DOCS + 'kb/index.md') },
         { label: 'Landwright on the Web', click: () => shell.openExternal(HOME) },
+        ...(isMac ? [] : [{ type: 'separator' }, updates]),
       ],
     },
   ];

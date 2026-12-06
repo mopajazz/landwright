@@ -7,7 +7,7 @@ import { contentType, createHandler, resolveRequest } from '../app-protocol.mjs'
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
 test('maps app URLs to files in the web root and ignores the cache query', () => {
-  assert.equal(resolveRequest(root, 'app://landwright/app.mjs?v=2.18.6'), path.join(root, 'app.mjs'));
+  assert.equal(resolveRequest(root, 'app://landwright/app.mjs?v=2.18.7'), path.join(root, 'app.mjs'));
   assert.equal(resolveRequest(root, 'app://landwright/'), path.join(root, 'editor.html'));
   assert.equal(resolveRequest(root, 'app://landwright/index.html'), path.join(root, 'editor.html'));
 });

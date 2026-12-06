@@ -1,7 +1,7 @@
 {
   "name": "landwright-desktop",
   "productName": "Landwright",
-  "version": "2.18.6",
+  "version": "2.18.7",
   "description": "Landwright terrain studio as a desktop app for Windows and macOS.",
   "author": "Landwright",
   "private": true,
@@ -32,7 +32,9 @@
       "app-protocol.mjs",
       "menu.mjs",
       "window-state.mjs",
-      "package.json"
+      "package.json",
+      "updater.mjs",
+      "update-version.mjs"
     ],
     "extraResources": [
       {
@@ -99,11 +101,22 @@
       ],
       "category": "Graphics",
       "icon": "build/icon.png"
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "mopajazz",
+        "repo": "landwright",
+        "releaseType": "release"
+      }
+    ]
   },
   "repository": {
     "type": "git",
     "url": "https://github.com/mopajazz/landwright.git"
   },
-  "homepage": "https://mopajazz.github.io/landwright/"
+  "homepage": "https://mopajazz.github.io/landwright/",
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  }
 }

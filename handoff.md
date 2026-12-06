@@ -50,7 +50,7 @@ Several agents and people change this repository. These rules exist because earl
 | Homepage | `index.html` |
 | Terrain editor | `editor.html` |
 | Hosting | GitHub Pages, branch `main`, directory `/`, legacy build type |
-| Desktop app | `desktop/`: Electron shell for Windows and macOS that serves the repository root at `app://landwright/` (its own IndexedDB library, separate from the website's). Built by the **Desktop app** workflow; a `desktop-v*` tag publishes a release. Unsigned for now. See [desktop/README.md](desktop/README.md). |
+| Desktop app | `desktop/`: Electron shell for Windows and macOS that serves the repository root at `app://landwright/` (its own IndexedDB library, separate from the website's). Built by the **Desktop app** workflow; a `desktop-v*` tag makes a draft release, and publishing it rolls the update out (`desktop/updater.mjs`): the Windows installer updates itself through electron-updater (`latest.yml` on the release), while macOS and the portable `.exe` check the latest release and offer the download, because unsigned Mac apps can't install updates. The app version in `desktop/package.json` must equal the web cache revision (a desktop test enforces it), and the tag must match it. Unsigned for now. See [desktop/README.md](desktop/README.md). |
 
 The user chose GitHub Pages because their workplace firewall blocked an earlier host. Keep deploying there unless the user says otherwise. Browser autosaves are keyed to the `mopajazz.github.io` origin, so they survived the repository rename.
 

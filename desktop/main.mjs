@@ -5,7 +5,8 @@ import { app, BrowserWindow, Menu, protocol, screen, session, shell } from 'elec
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ORIGIN, PRIVILEGES, SCHEME, createHandler } from './app-protocol.mjs';
-import { buildMenu } from './menu.mjs';
+import { buildMenu, pressKey } from './menu.mjs';
+import { createUpdater } from './updater.mjs';
 import { loadWindowState, trackWindowState } from './window-state.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -66,8 +67,14 @@ app.whenReady().then(() => {
   // The app needs no camera, microphone, location or notifications.
   session.defaultSession.setPermissionRequestHandler((_wc, permission, done) => done(permission === 'fullscreen' || permission === 'clipboard-sanitized-write'));
 
-  Menu.setApplicationMenu(buildMenu({ appName: app.name }));
+  // Updates: save the open world (Ctrl/Cmd+S in the editor) before restarting into a new version.
+  const updater = createUpdater({
+    getWindow: () => mainWindow,
+    saveFirst: async () => { pressKey(mainWindow, 's'); await new Promise(resolve => setTimeout(resolve, 800)); },
+  });
+  Menu.setApplicationMenu(buildMenu({ appName: app.name, checkForUpdates: () => updater.check({ manual: true }) }));
   mainWindow = createWindow();
+  updater.start();
 
   app.on('activate', () => { if (!mainWindow) mainWindow = createWindow(); });
 });
