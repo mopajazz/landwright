@@ -56,18 +56,13 @@
           "arch": [
             "universal"
           ]
-        },
-        {
-          "target": "zip",
-          "arch": [
-            "universal"
-          ]
         }
       ],
       "icon": "build/icon.png"
     },
     "dmg": {
-      "title": "Landwright"
+      "title": "Landwright",
+      "artifactName": "Landwright-${version}-mac.${ext}"
     },
     "win": {
       "target": [

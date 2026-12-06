@@ -23,11 +23,11 @@ npm start
 ## Build installers
 
 ```bash
-npm run dist:mac   # Landwright-<version>-universal.dmg and .zip (run on a Mac)
+npm run dist:mac   # Landwright-<version>-mac.dmg, for Intel and Apple silicon (run on a Mac)
 npm run dist:win   # Landwright-Setup-<version>-x64/arm64.exe and a portable .exe
 ```
 
-Each platform has to be built on its own OS. The **Desktop app** GitHub Actions workflow (`.github/workflows/desktop.yml`) does both. Run it from the Actions tab and download the installers from the run, or push a tag to publish a release:
+Each platform has to be built on its own OS. The **Desktop app** GitHub Actions workflow (`.github/workflows/desktop.yml`) does both. Run it from the Actions tab and download the installers from the run, or push a tag to put them on a draft release (publish it from the Releases page when ready):
 
 ```bash
 git tag desktop-v2.18.6 && git push origin desktop-v2.18.6
