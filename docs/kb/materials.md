@@ -18,6 +18,28 @@ Forest is a separate density action below the ground palette. It does not replac
 
 During an edit the renderer uses a smaller raster, then rebuilds finer texture on release. This can cause a short pause on larger maps, especially in Canvas fallback. Texture detail does not add editable terrain cells.
 
+## Character dials
+
+With a ground material selected, Paint shows one more dial under Size and Opacity. Its name and two ends change with the material, because each texture has something different worth controlling:
+
+| Material | Dial | Left end | Right end |
+| --- | --- | --- | --- |
+| Grass | Growth | Trimmed lawn | Wild meadow with straw patches |
+| Loam | Clods | Fine tilth | Rough clods |
+| Clay | Drying | Wet and smooth | Deep cracks |
+| Bedrock | Fractures | Smooth slab | Shattered, jointed rock |
+| Scree | Busyness | A few scattered stones | Dense small rubble |
+| Mud | Wetness | Firm | Standing puddles |
+| Sand | Ripples | Flat | Crisp ripples over dunes |
+| Snow | Depth | Thin dusting over rock | Deep, even drift |
+| Moss | Cover | Patchy | Lush cushion |
+| Lava | Heat | Dark cooling crust | Wide molten flows |
+| Metamorphic Rock | Foliation | Massive stone | Tight bright veins |
+
+The middle (50%) is the material's ordinary look. The dial is painted along with the material, so you can make one ridge smooth and the next shattered: set the dial, then paint. To change an area's character without changing its material, paint the same material over it. Lower Opacity makes the change partial, and soft brush edges blend it. Shift-erasing surface paint, or painting a Biome, returns the area to the ordinary look. Each material remembers its own dial while the editor is open.
+
+Forest shows **Density** (Open glade → Closed canopy) in the same place instead.
+
 ## Existing projects
 
 The app writes schema9 and imports versions1–8. Existing painted colors/opacity remain intact; those painted areas acquire new material texture when repainted. New projects use procedural texture for natural unpainted ground as well. The saved file contains small material coverage values per cell, not texture images. Downloaded v9 projects require the current app.

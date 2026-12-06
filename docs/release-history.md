@@ -603,3 +603,14 @@ The user found the starter-map descriptions far too long and preferred the earli
 The landmark chips are gone from the New world dialog, with `startLandmarks()` and its chip CSS (including the phone rule that clamped the long description to four lines). The plans in `starts.mjs` keep their landmark names; only the dialog stopped listing them. A new test caps each description at 140 characters and checks that no chip list remains.
 
 - **Live:** merged as `67575dd` (PR #40) on December 6, 2026; Pages run 47589299914 succeeded, and the live editor loads `app.mjs?v=2.18.5`. Checked against the live site in headless Chromium at 1440×900 and 390×844: every start shows its new description, no chips, no console errors.
+
+## Material character dials — December 6, 2026 (cache `2.18.6`)
+
+The user noticed that the brush's density slider only did anything for Forest and asked for a "strength"-style slider under Size and Opacity that means something different for each texture: bedrock from smooth to cracked, scree more or less busy, lava temperature, and so on, with the rest left to imagination.
+
+- **One dial, eleven meanings.** `material-character.mjs` names each ground material's dial and its two ends (Grass Growth, Loam Clods, Clay Drying, Bedrock Fractures, Scree Busyness, Mud Wetness, Sand Ripples, Snow Depth, Moss Cover, Lava Heat, Metamorphic Foliation). Forest's Density slider moved out of the palette into the same slot, so the toolbox has one place for "how this brush looks".
+- **Painted, not global.** A single byte per cell holds the dial (128 neutral). A global per-material setting was simpler but would have made every bedrock on the map change at once; painting it lets one ridge be smooth and the next shattered. One shared byte, not one per material, keeps the cost to N×H bytes; where two materials blend they share a character, which reads fine in practice.
+- **No visual change to existing worlds.** Every dial term in `pigment()` is multiplied by the signed dial value, so 128 draws byte-identical output; a test asserts this for all eleven materials. Several dials reuse the atlas at 9× sampling for finer detail (hairline fractures, small rubble, fine cracks).
+- **Saving.** Optional base64 `surfaceCharacter`, omitted when the whole field is neutral, so the schema stays at 9/10/11 and older builds simply ignore it. Validated on import like material coverage.
+- **Art direction.** These are first-pass looks by Claude, checked as a swatch sheet (every material at 0/25/50/75/100%) and in the editor in headless Chromium. Mud's puddles were redone twice (streaks, then oversized blue pools). The exact looks are open to art-direction review.
+- Not verified: real GPU, touch, and how the dials read on a large painted world in 3D.

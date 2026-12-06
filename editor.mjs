@@ -1,10 +1,11 @@
-import {dims} from './grid.mjs?v=2.18.5';
-import {DEFAULT_FLOOR,DEFAULT_CEILING,validHeightRange} from './terrain.mjs?v=2.18.5';
-import {MAX_WATER_DROPS} from './water-dropper.mjs?v=2.18.5';
-import{validateMaterialCoverage}from'./material-paint.mjs?v=2.18.5';
-import{validRoute,routeWork,PROJECT_WORK_LIMIT,MAX_ROUTES,MAX_ROUTE_POINTS}from'./routes.mjs?v=2.18.5';
-import {LEGACY_MATERIAL_COLORS} from './brushes.mjs?v=2.18.5';
-import {validShape} from './shapes.mjs?v=2.18.5';
+import {dims} from './grid.mjs?v=2.18.6';
+import {DEFAULT_FLOOR,DEFAULT_CEILING,validHeightRange} from './terrain.mjs?v=2.18.6';
+import {MAX_WATER_DROPS} from './water-dropper.mjs?v=2.18.6';
+import{validateMaterialCoverage}from'./material-paint.mjs?v=2.18.6';
+import{decodeCharacter}from'./material-character.mjs?v=2.18.6';
+import{validRoute,routeWork,PROJECT_WORK_LIMIT,MAX_ROUTES,MAX_ROUTE_POINTS}from'./routes.mjs?v=2.18.6';
+import {LEGACY_MATERIAL_COLORS} from './brushes.mjs?v=2.18.6';
+import {validShape} from './shapes.mjs?v=2.18.6';
 export const isWorldSize = size => [128, 192, 256, 512].includes(size);
 // Rectangular worlds (schema 11): each side 16..512 cells.
 export const isWorldDims = (w, h) => [w, h].every(v => Number.isInteger(v) && v >= 16 && v <= 512);
@@ -36,7 +37,9 @@ export function normalizeProject(s,n){
  if(s.version>=3){if(!Array.isArray(s.paintColors)||s.paintColors.length!==cells*3||!s.paintColors.every(v=>Number.isInteger(v)&&v>=0&&v<=255)||!Array.isArray(s.paintAlpha)||s.paintAlpha.length!==cells||!s.paintAlpha.every(v=>finite(v,0,1)))bad();paintColors=[...s.paintColors];paintAlpha=[...s.paintAlpha];}
  else{paintColors=Array(cells*3).fill(0);paintAlpha=s.paint.map(v=>v?1:0);s.paint.forEach((v,i)=>{if(v)for(let k=0;k<3;k++)paintColors[i*3+k]=LEGACY_MATERIAL_COLORS[v-1][k];});}
  let surfaceMaterials=s.version>=7?s.surfaceMaterials:'';validateMaterialCoverage(surfaceMaterials,n,paintAlpha,s.version);
+ // Optional texture-character dial per cell; older files have none (all neutral).
+ const surfaceCharacter=s.surfaceCharacter===undefined||s.surfaceCharacter===''?undefined:s.surfaceCharacter;if(surfaceCharacter!==undefined)decodeCharacter(surfaceCharacter,n);
  const floor=s.floor??DEFAULT_FLOOR,ceiling=s.ceiling??DEFAULT_CEILING;if(!validHeightRange(floor,ceiling))bad();
 const springs=s.springs??[];if(!Array.isArray(springs)||springs.length>64||!springs.every(e=>Array.isArray(e)&&(e.length===2||e.length===3)&&Number.isInteger(e[0])&&e[0]>=0&&e[0]<cells&&finite(e[1],Number.MIN_VALUE,100)&&(e.length===2||finite(e[2],0,2))))bad();
-return{version:gw!==gh||s.version>=11?11:s.version>=10?10:9,floor,ceiling,...(springs.length?{springs:springs.map(e=>e.slice())}:{}),...(pouredWater.length?{pouredWater:pouredWater.map(entry=>entry.slice())}:{}),...(waterDrops.length?{waterDrops:waterDrops.map(({cell,level})=>({cell,level}))}:{}),surfaceMaterials,forest:[...forest],routes:structuredClone(routes),size:gw===gh?gw:{w:gw,h:gh},width:gw,height:gh,...(['a4','a3','letter'].includes(s.paper)?{paper:s.paper}:{}),name:String(s.name||'Untitled world').slice(0,80),heights:[...s.heights],paint:[...s.paint],paintColors,paintAlpha,sea:s.sea,water:s.water!==false,shade:s.shade!==false,marks:marks.filter(m=>m.type!=='town').map(m=>({type:m.type,x:m.x,y:m.y,size:m.size,opacity:m.opacity??1})),shapes:structuredClone(shapes),layers};
+return{version:gw!==gh||s.version>=11?11:s.version>=10?10:9,floor,ceiling,...(springs.length?{springs:springs.map(e=>e.slice())}:{}),...(pouredWater.length?{pouredWater:pouredWater.map(entry=>entry.slice())}:{}),...(waterDrops.length?{waterDrops:waterDrops.map(({cell,level})=>({cell,level}))}:{}),surfaceMaterials,...(surfaceCharacter?{surfaceCharacter}:{}),forest:[...forest],routes:structuredClone(routes),size:gw===gh?gw:{w:gw,h:gh},width:gw,height:gh,...(['a4','a3','letter'].includes(s.paper)?{paper:s.paper}:{}),name:String(s.name||'Untitled world').slice(0,80),heights:[...s.heights],paint:[...s.paint],paintColors,paintAlpha,sea:s.sea,water:s.water!==false,shade:s.shade!==false,marks:marks.filter(m=>m.type!=='town').map(m=>({type:m.type,x:m.x,y:m.y,size:m.size,opacity:m.opacity??1})),shapes:structuredClone(shapes),layers};
 }
