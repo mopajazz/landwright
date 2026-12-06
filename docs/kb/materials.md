@@ -1,20 +1,22 @@
 # Earthen materials
 
+Paint's palette has four groups, each a row of one-click swatches: **Earth & Sediment** (Loam, Clay, Mud, Sand), **Rock & Stone** (Bedrock, Metamorphic Rock, Scree, Lava), **Land Cover** (Grass, Moss, Snow, Forest) and **Biomes** (Jungle, Volcanic Field, Alpine Tundra, Appalachian Cove). Hover over a swatch, or Tab to it, to see its name and a short note.
+
 Texture belongs to the material. Paint a material onto terrain using Soft Round, Hard Round, Coastline or Grain; each footprint works with every ground material. Grain scatters coverage; the selected material still supplies its own terrain-responsive texture.
 
-| Family | Material | Character |
+| Group | Material | Character |
 | --- | --- | --- |
-| Living ground | Grass | Soft, tufted ground |
-| Soils | Loam, Clay | Crumbly earth or smoother cracked soil |
-| Stone | Bedrock, Scree | Layered rock or broken fragments |
-| Wet ground | Mud | Dark, mottled ground responding to nearby water |
-| Dry & cold | Sand, Snow | Rippled sand or sheltered snow |
+| Earth & Sediment | Loam, Clay, Mud, Sand | Crumbly earth, cracked soil, dark wet ground near water, rippled sand |
+| Rock & Stone | Bedrock, Metamorphic Rock | Layered or folded, veined rock |
+| Rock & Stone | Scree | Loose broken rock: clusters of angular stones and a few big slabs, with gaps where the ground shows through. On a slope the rubble streaks downhill; on flat ground it has no direction |
+| Rock & Stone | Lava | Cooling flows with glowing fissures |
+| Land Cover | Grass, Moss, Snow | Tufted turf, low green cushions, snow that lies deepest in hollows |
 
 Slope, hollows, lighting and proximity to sea or saved rivers influence the texture automatically. Hiding water does not remove the underlying river context. This changes appearance, not terrain elevation, material placement or physical water flow.
 
 Use Opacity to blend materials, D/E to adjust it, and separate strokes to build coverage. Repeated samples within one held stroke respect its opacity cap. Shift+Paint with Surface paint selected erases coverage without changing terrain. Surface visibility and locks still apply.
 
-Forest is a separate density action below the ground palette. It does not replace ground paint. Painted material textures appear in 2D, 3D and Map PNG exports. Heightmap and Biomes remain diagnostic views, and Heightmap exports contain only terrain elevations.
+Forest, in Land Cover, paints tree density rather than a ground colour; its density slider appears when it is selected. Biome brushes paint ground and trees in one stroke. **Appalachian Cove** fills sheltered hollows and side folds with dense hardwood over loam and moss, thins toward the ridges, puts rock and open grass on shoulders and steep ribs, and paints creek banks while leaving the water open. Forest It does not replace ground paint. Painted material textures appear in 2D, 3D and Map PNG exports. Heightmap and Biomes remain diagnostic views, and Heightmap exports contain only terrain elevations.
 
 During an edit the renderer uses a smaller raster, then rebuilds finer texture on release. This can cause a short pause on larger maps, especially in Canvas fallback. Texture detail does not add editable terrain cells.
 

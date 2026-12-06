@@ -1,5 +1,6 @@
 import {test,after} from 'node:test';
 import assert from 'node:assert/strict';
+import {TOURS} from '../tours.mjs';
 import fs from 'node:fs/promises';
 import {JSDOM} from 'jsdom';
 import{projectTerrain,sampleTerrain}from'../terrain3d.mjs';
@@ -132,7 +133,7 @@ test('New World previews shape and detail without modifying the current map',asy
 test('New World adds a world instead of offering to replace or back up the open one',()=>{$('new').click();assert.equal($('backup-world'),null);assert.match(doc.querySelector('.world-backup').textContent,/beside your others/);$('newdialog').close('cancel');});
 test('Download artwork from Worlds: map sizes and heightmap, for the open world and a closed one',async()=>{await settle();const before=await state(),openId=app.libraryState().currentId;const original=w.HTMLCanvasElement.prototype.toBlob;const sizes=[];w.HTMLCanvasElement.prototype.toBlob=function(cb){sizes.push([this.width,this.height]);cb(new Blob(['image']));};try{$('worlds').click();assert.equal($('library').open,true);for(const n of[1024,2048,4096]){await menuAction(openId,`map-${n}`);assert.deepEqual(sizes.at(-1),[n,n]);assert.ok(same(await state(),before));}await menuAction(openId,'heightmap');assert.deepEqual(sizes.at(-1),[before.size,before.size]);const other=app.libraryState().worlds.find(w=>w.id!==openId&&!w.deleted);assert.ok(other,'another world exists from earlier tests');blobs=[];await menuAction(other.id,'map-1024');assert.deepEqual(sizes.at(-1),[1024,1024]);assert.equal(blobs.length,1);assert.ok(same(await state(),before),'rendering a closed world leaves the open world untouched');assert.equal(app.libraryState().currentId,openId);await menuAction(other.id,'heightmap');assert.deepEqual(sizes.at(-1),[other.size,other.size]);}finally{w.HTMLCanvasElement.prototype.toBlob=original;$('library').close();}});
 
-test('earthen palette lists eleven ground swatches with accessible names, Forest separate, four named footprints',()=>{clickTool('paint');assert.deepEqual([...doc.querySelectorAll('#palette [data-material]')].map(e=>+e.dataset.material),[1,6,7,3,8,9,2,5,10,11,12]);for(const b of doc.querySelectorAll('[data-material]'))assert.ok(b.getAttribute('aria-label')&&b.title,b.dataset.material);assert.equal(doc.querySelectorAll('#palette .material-family').length,0);doc.querySelector('[data-brush="coast"]').click();assert.equal($('brush-name').textContent,'Coastline');for(const b of doc.querySelectorAll('[data-brush]'))assert.ok(b.getAttribute('aria-label'));assert.ok(doc.querySelector('#forest-paint [data-material="4"]'));assert.ok(doc.querySelector('[data-brush="grain"]'));assert.equal(doc.querySelectorAll('[data-brush]').length,4);doc.querySelector('[data-brush="grain"]').click();assert.match($('paint-status').textContent,/Grain/);assert.equal(doc.querySelectorAll('[data-tool]').length,8);});
+test('earthen palette lists eleven ground swatches with accessible names, Forest separate, four named footprints',()=>{clickTool('paint');assert.deepEqual([...doc.querySelectorAll('#palette [data-material]')].map(e=>+e.dataset.material),[6,7,9,2,3,12,8,11,1,10,5,4]);for(const b of doc.querySelectorAll('[data-material],[data-biome-brush]'))assert.ok(b.getAttribute('aria-label')&&b.dataset.tip,b.dataset.material);assert.equal(doc.querySelectorAll('#palette .material-family').length,0);doc.querySelector('[data-brush="coast"]').click();assert.equal($('brush-name').textContent,'Coastline');for(const b of doc.querySelectorAll('[data-brush]'))assert.ok(b.getAttribute('aria-label'));assert.ok(doc.querySelector('[data-group="cover"] [data-material="4"]'));assert.ok(doc.querySelector('[data-brush="grain"]'));assert.equal(doc.querySelectorAll('[data-brush]').length,4);doc.querySelector('[data-brush="grain"]').click();assert.match($('paint-status').textContent,/Grain/);assert.equal(doc.querySelectorAll('[data-tool]').length,8);});
 test('earthen material coverage paints, mixes once per stroke, erases, and restores through undo',async()=>{flatTestWorld();clickTool('paint');doc.querySelector('[data-brush="hard"]').click();$('opacity').value='50';doc.querySelector('[data-material="7"]').click();const before=await state();pointer('pointerdown');for(let i=0;i<5;i++)pointer('pointermove');pointer('pointerup');const clay=await state();assert.equal(clay.version,9);assert.ok(clay.surfaceMaterials.length>0);let bytes=Uint8Array.from(atob(clay.surfaceMaterials),c=>c.charCodeAt(0)),cell=64*128+64;assert.ok(bytes[cell*8+5]>=127&&bytes[cell*8+5]<=128);assert.deepEqual(clay.heights,before.heights);assert.deepEqual(clay.forest,before.forest);doc.querySelector('[data-material="8"]').click();pointer('pointerdown');pointer('pointerup');const mixed=await state();bytes=Uint8Array.from(atob(mixed.surfaceMaterials),c=>c.charCodeAt(0));assert.ok(bytes[cell*8+5]>0&&bytes[cell*8+6]>0);$('undo').click();assert.equal((await state()).surfaceMaterials,clay.surfaceMaterials);$('redo').click();assert.equal((await state()).surfaceMaterials,mixed.surfaceMaterials);eraseTarget('surface');$('opacity').value='100';pointer('pointerdown');pointer('pointerup');const erased=await state();bytes=erased.surfaceMaterials?Uint8Array.from(atob(erased.surfaceMaterials),c=>c.charCodeAt(0)):new Uint8Array(128*128*8);assert.ok([...bytes.slice(cell*8,cell*8+8)].every(v=>v===0));assert.deepEqual(erased.heights,before.heights);});
 test('old blended paint and legacy palette RGB survive migration; malformed material coverage preserves world and redo',async()=>{flatTestWorld();let legacy=await state();legacy.version=6;delete legacy.surfaceMaterials;legacy.paint[0]=3;legacy.paintAlpha[0]=.37;legacy.paintColors.splice(0,3,101,118,137);Object.defineProperty($('file'),'files',{configurable:true,value:[{name:'oldpaint.json',size:100,text:async()=>JSON.stringify(legacy)}]});await $('file').onchange();const migrated=await state();assert.equal(migrated.version,9);assert.equal(migrated.surfaceMaterials,'');assert.deepEqual(migrated.paintColors,legacy.paintColors);assert.deepEqual(migrated.paintAlpha,legacy.paintAlpha);$('water').click();$('undo').click();const before=await state();assert.equal($('redo').disabled,false);Object.defineProperty($('file'),'files',{configurable:true,value:[{name:'badcoverage.json',size:100,text:async()=>JSON.stringify({...migrated,surfaceMaterials:'not-base64!'})}]});await $('file').onchange();assert.ok(same(await state(),before));assert.equal($('redo').disabled,false);});
 test('all eleven earthen materials paint in 3D without changing terrain or forest density',async()=>{flatTestWorld();$('mode3d').click();$('orbit-reset').click();clickTool('paint');$('opacity').value='100';const before=await state();for(let id of[1,6,7,3,8,9,2,5,10,11,12]){doc.querySelector(`[data-material="${id}"]`).click();let p=projectTerrain(64,64,80,224,165,{yaw:-.65,pitch:.65,zoom:1,size:128});event3('pointerdown',p);event3('pointerup',p);const s=await state();assert.equal(s.paint[64*128+64],id);assert.deepEqual(s.heights,before.heights);assert.deepEqual(s.forest,before.forest);}assert.ok((await state()).surfaceMaterials.length>0);$('mode2d').click();});
@@ -258,7 +259,7 @@ test('Parchment exposes ink in Paint and edits the existing world with undo',asy
  view('parchment').click();
  assert.equal($('ink-palette').hidden,false);
  assert.equal($('palette').hidden,false);
- assert.equal($('biome-palette').parentElement.hidden,false);
+ assert.equal(doc.querySelectorAll('[data-group="biomes"] [data-biome-brush]').length,4,'biomes stay in the Parchment palette');
  assert.deepEqual(await state(),before);
  const fineLine=doc.querySelector('[data-ink][aria-label="Fine Line"]');
  fineLine.click();
@@ -302,8 +303,8 @@ test('Parchment exposes every material and paints biome coverage with the full p
  clickTool('paint');
  doc.querySelector('[data-brush="hard"]').click();
  $('opacity').value='100';$('size').value='32';
- assert.equal($('palette').querySelectorAll('button').length,11);
- assert.equal($('biome-palette').querySelectorAll('button').length,3);
+ assert.equal($('palette').querySelectorAll('[data-material]').length,12);
+ assert.equal($('palette').querySelectorAll('[data-biome-brush]').length,4);
  const before=await state();
  const place=()=>{pointer('pointerdown');pointer('pointerup');};
  for(const [id,name] of [[10,'Moss'],[11,'Lava'],[12,'Metamorphic Rock']]){
@@ -326,12 +327,12 @@ test('Parchment exposes every material and paints biome coverage with the full p
 test('right panel collapses to a rail and the 3D preview toggles from either place',()=>{const body=doc.body;assert.equal(body.classList.contains('right-collapsed'),false);assert.equal($('preview3d-toggle').getAttribute('aria-pressed'),'true');$('collapse-right').click();assert.equal(body.classList.contains('right-collapsed'),true);assert.equal($('collapse-right').getAttribute('aria-expanded'),'false');$('rail-preview3d').click();assert.equal($('preview3d-toggle').getAttribute('aria-pressed'),'false');assert.equal($('preview3d-wrap').hidden,true);assert.equal(JSON.parse(w.localStorage.getItem('landwright-ui')).preview3d,false);$('collapse-right').click();$('preview3d-toggle').click();assert.equal($('preview3d-wrap').hidden,false);assert.equal(body.classList.contains('right-collapsed'),false);$('mode3d').click();assert.equal($('terrain-preview3d').hidden,false,'3D mode keeps the preview as a top-down map');assert.equal($('preview3d-title').textContent,'MAP OVERVIEW');assert.ok($('terrain-preview3d').classList.contains('top-down'));assert.equal($('preview3d-open').textContent,'Back to 2D');$('preview3d-open').click();assert.equal($('map').hidden,false);assert.equal($('preview3d-title').textContent,'3D PREVIEW');assert.ok(!$('terrain-preview3d').classList.contains('top-down'));});
 test('Walk and Living World are gone from the interface',()=>{for(let id of['walk','walk-controls','walk-exit','living-overlay','living-toggle','living-options','living-status','living-water','living-clouds','living-vegetation'])assert.equal($(id),null,id);assert.doesNotMatch(doc.getElementById('helpdialog').textContent,/Walk/);});
 test('New world describes every start in a line or two, without landmark tags',()=>{$('new').click();for(const b of doc.querySelectorAll('[data-shape]')){b.click();const text=$('shape-description').textContent;assert.ok(text.length>0&&text.length<=140,`${b.dataset.shape}: ${text.length} characters`);}assert.equal(doc.querySelector('.landmark-chip, #shape-landmarks'),null);$('newdialog').close('');});
-test('Paint shows a per-material character dial under Opacity; Forest shows Density there; strokes save and undo the dial',async()=>{$('mode2d').click();$('new').click();$('world-size').value='128';doc.querySelector('[data-shape="flat"]').click();$('newdialog').close('generate');clickTool('raise');assert.equal($('character-label').hidden,true);clickTool('paint');doc.querySelector('[data-material="3"]').click();assert.equal($('character-label').hidden,false);assert.equal($('forest-settings').hidden,true);assert.equal($('character-name').textContent,'Fractures');assert.equal($('character-low').textContent,'Smooth');assert.equal($('character').value,'50');
+test('Paint shows a per-material character dial under Opacity; Forest shows Density there; strokes save and undo the dial',async()=>{$('mode2d').click();$('new').click();$('world-size').value='128';doc.querySelector('[data-shape="flat"]').click();$('newdialog').close('generate');clickTool('raise');assert.equal($('character-label').hidden,true);clickTool('paint');doc.querySelector('#palette [data-material="3"]').click();assert.equal($('character-label').hidden,false);assert.equal($('forest-settings').hidden,true);assert.equal($('character-name').textContent,'Fractures');assert.equal($('character-low').textContent,'Smooth');assert.equal($('character').value,'50');
  const dials=[...$('brush-controls').children];assert.ok(dials.indexOf($('character-label'))>dials.indexOf($('opacity-label')),'the dial sits below Opacity');
  $('character').value='100';$('character').oninput();assert.equal($('characterout').value,'100%');
- doc.querySelector('[data-material="11"]').click();assert.equal($('character-name').textContent,'Heat');assert.equal($('character').value,'50','each material remembers its own dial');
- doc.querySelector('[data-material="4"]').click();assert.equal($('character-label').hidden,true);assert.equal($('forest-settings').hidden,false);assert.equal($('forest-note').hidden,false);
- doc.querySelector('[data-material="3"]').click();assert.equal($('character').value,'100');
+ doc.querySelector('#palette [data-material="11"]').click();assert.equal($('character-name').textContent,'Heat');assert.equal($('character').value,'50','each material remembers its own dial');
+ doc.querySelector('#palette [data-material="4"]').click();assert.equal($('character-label').hidden,true);assert.equal($('forest-settings').hidden,false);assert.equal($('forest-note').hidden,false);
+ doc.querySelector('#palette [data-material="3"]').click();assert.equal($('character').value,'100');
  doc.querySelector('[data-brush="hard"]').click();$('opacity').value='100';let before=await state();assert.equal(before.surfaceCharacter,undefined);
  pointer('pointerdown');pointer('pointerup');let after=await state();assert.equal(typeof after.surfaceCharacter,'string');assert.equal(after.version,9,'the dial needs no new schema');
  const bytes=Uint8Array.from(atob(after.surfaceCharacter),c=>c.charCodeAt(0));assert.equal(Math.max(...bytes),255);
@@ -342,5 +343,73 @@ test('[ and ] step the Paint character dial and Forest density without touching 
  key(']');assert.equal(+$('character').value,start+5);assert.equal($('characterout').value,$('character').value+'%');key('[',{code:'BracketLeft'});key('[',{code:'BracketLeft'});assert.equal(+$('character').value,start-5);
  key('}',{code:'BracketRight',shiftKey:true});assert.equal(+$('character').value,start+15);assert.equal($('opacity').value,'60');assert.match($('toolkeys').textContent,/\[ \] busyness/);
  for(let i=0;i<10;i++)key(']');assert.equal($('character').value,'100');
- doc.querySelector('#forest-paint [data-material="4"]').click();const density=+$('forest-density').value;key('[');assert.equal(+$('forest-density').value,density-5);assert.equal($('forest-densityout').value,$('forest-density').value+'%');
+ doc.querySelector('#palette [data-material="4"]').click();const density=+$('forest-density').value;key('[');assert.equal(+$('forest-density').value,density-5);assert.equal($('forest-densityout').value,$('forest-density').value+'%');
  clickTool('raise');const strength=$('strength').value;key(']');assert.equal($('strength').value,strength);assert.equal(+$('forest-density').value,density-5);});
+
+test('Paint palette: four headed groups, one-click selection, density only for Forest, tips on hover and keyboard focus',()=>{
+ clickTool('paint');
+ const groups=[...doc.querySelectorAll('#palette .paint-group')];
+ assert.deepEqual(groups.map(g=>g.querySelector('.paint-group-title').textContent),['Earth & Sediment','Rock & Stone','Land Cover','Biomes']);
+ for(const g of groups){assert.equal(g.getAttribute('role'),'group');assert.equal(doc.getElementById(g.getAttribute('aria-labelledby')).textContent,g.querySelector('.paint-group-title').textContent);}
+ const names=g=>[...g.querySelectorAll('button')].map(b=>b.getAttribute('aria-label'));
+ assert.deepEqual(groups.map(names),[['Loam','Clay','Mud','Sand'],['Bedrock','Metamorphic Rock','Scree','Lava'],['Grass','Moss','Snow','Forest'],['Jungle','Volcanic Field','Alpine Tundra','Appalachian Cove']]);
+ assert.equal(doc.querySelectorAll('#palette [title]').length,0,'names come from the shared tooltip, not native titles');
+ const cove=doc.querySelector('[data-biome-brush="cove"]');
+ assert.equal(cove.dataset.tip,'Sheltered hardwood forest, mossy ground, and exposed rock.');
+ doc.querySelector('#palette [data-material="4"]').click();
+ assert.equal($('forest-settings').hidden,false);
+ assert.equal(doc.querySelector('#palette [data-material="4"]').getAttribute('aria-pressed'),'true');
+ cove.click();
+ assert.equal($('forest-settings').hidden,true);
+ assert.equal(cove.getAttribute('aria-pressed'),'true');
+ assert.equal(doc.querySelectorAll('#palette [aria-pressed="true"]').length,1,'exactly one brush is selected');
+ assert.match($('paint-status').textContent,/Appalachian Cove/);
+ const tip=$('swatch-tip'),scree=doc.querySelector('#palette [data-material="8"]');
+ scree.dispatchEvent(new w.FocusEvent('focusin',{bubbles:true}));
+ assert.equal(tip.hidden,false);
+ assert.equal(tip.querySelector('strong').textContent,'Scree');
+ assert.equal(scree.getAttribute('aria-describedby'),'swatch-tip');
+ scree.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+ assert.equal(tip.hidden,true);
+ assert.equal(scree.hasAttribute('aria-describedby'),false);
+ cove.dispatchEvent(new w.MouseEvent('mouseover',{bubbles:true}));
+ assert.equal(tip.querySelector('strong').textContent,'Appalachian Cove');
+ assert.match(tip.textContent,/Sheltered hardwood forest/);
+ cove.dispatchEvent(new w.MouseEvent('mouseout',{bubbles:true,relatedTarget:doc.body}));
+ assert.equal(tip.hidden,true);
+ doc.querySelector('#palette [data-material="1"]').click();
+});
+
+test('Paint tour points at the palette groups that exist at runtime',()=>{
+ const tour=TOURS.find(t=>/paint/i.test(t.title));
+ assert.ok(tour,'a Paint tour exists');
+ const targets=tour.steps.map(s=>Array.isArray(s.target)?s.target[0]:s.target).filter(Boolean);
+ for(const selector of ['#palette','[data-group="cover"]','[data-group="biomes"]'])assert.ok(targets.includes(selector),selector);
+ for(const selector of targets)assert.ok(doc.querySelector(selector),`${selector} resolves`);
+});
+
+test('Appalachian Cove paints ground and canopy in one undo, leaves height alone, and Shift erases it',async()=>{
+ flatTestWorld();
+ clickTool('paint');
+ doc.querySelector('[data-brush="hard"]').click();
+ $('opacity').value='100';
+ const before=await state();
+ doc.querySelector('[data-biome-brush="cove"]').click();
+ pointer('pointerdown',480,380);pointer('pointermove',560,380);pointer('pointerup',560,380);
+ const cove=await state();
+ assert.deepEqual(cove.heights,before.heights);
+ assert.ok(cove.paint.some(m=>[6,10,1].includes(m)),'woodland ground');
+ assert.ok(cove.forest.some(d=>d>.3),'canopy');
+ $('undo').click();
+ assert.ok(same(await state(),before),'one undo removes the whole stroke');
+ $('redo').click();
+ assert.ok(same(await state(),cove));
+ shiftErase=true;
+ pointer('pointerdown',480,380);pointer('pointermove',560,380);pointer('pointerup',560,380);
+ shiftErase=false;
+ const erased=await state();
+ assert.ok(erased.forest.reduce((s,d)=>s+d,0)<cove.forest.reduce((s,d)=>s+d,0)*.5,'canopy cleared');
+ assert.deepEqual(erased.heights,before.heights);
+ $('undo').click();
+ doc.querySelector('#palette [data-material="1"]').click();
+});

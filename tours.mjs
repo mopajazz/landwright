@@ -35,9 +35,9 @@ export const TOURS = [
   ], finish:'[data-tool="raise"]'},
   {id:'paint', title:'Paint and biomes', summary:'Ground materials, forest and biome brushes.', steps:[
     {click:'[data-tool="paint"]', target:'[data-tool="paint"]', title:'Paint', body:'Paint (P) colours the ground without changing its height.'},
-    {target:'#palette', title:'Ground materials', body:'Grass, loam, clay, bedrock, scree, mud, sand and snow. Their texture reacts to slope, shelter and nearby water on its own.'},
-    {target:'#forest-paint', title:'Forest', body:'Forest paints trees as their own layer, with a density control. The ground colour stays underneath.'},
-    {target:'#biome-palette', title:'Biome brushes', body:'Jungle, Volcanic Field and Alpine Tundra paint a whole mix of materials and trees in one stroke.'},
+    {target:'#palette', title:'Brushes by what you paint', body:'Earth & Sediment, Rock & Stone, Land Cover and Biomes. Point at a swatch, or Tab to it, to see its name. Ground texture reacts to slope, shelter and nearby water on its own.'},
+    {target:['[data-group="cover"]','#palette'], title:'Land cover and forest', body:'Grass, moss, snow and Forest. Forest paints trees as their own layer, with a density control; the ground colour stays underneath.'},
+    {target:['[data-group="biomes"]','#palette'], title:'Biome brushes', body:'Jungle, Volcanic Field, Alpine Tundra and Appalachian Cove paint a mix of ground and trees in one stroke. Appalachian Cove fills sheltered hollows with woodland and leaves ridges rocky.'},
     {target:'#opacity-label', title:'Opacity', body:'Lower opacity builds colour up gradually over several strokes. D and E step it.'},
     {target:'#paint-status', title:'Erasing', body:'Hold Shift while you paint to erase. New worlds start with biome paint, and you can paint over or erase all of it.'},
   ], finish:'[data-tool="raise"]'},
