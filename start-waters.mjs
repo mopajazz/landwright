@@ -1,7 +1,7 @@
-import {dims} from './grid.mjs?v=2.18.5';
-import {flowRoute, accumulate} from './flow.mjs?v=2.18.5';
-import {creekRoute} from './river-wand.mjs?v=2.18.5';
-import {STARTS} from './starts.mjs?v=2.18.5';
+import {dims} from './grid.mjs?v=2.18.6';
+import {flowRoute, accumulate} from './flow.mjs?v=2.18.6';
+import {creekRoute} from './river-wand.mjs?v=2.18.6';
+import {STARTS} from './starts.mjs?v=2.18.6';
 // Rivers and lakes for a new start, read from the land itself.
 //
 // After the world is generated and fitted, water is routed over it. Wherever

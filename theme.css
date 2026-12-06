@@ -160,12 +160,24 @@ body:not(.sidebar-collapsed) #tools button.selected:before{left:8px;right:8px;to
 #brush-presets .brush-symbol{width:20px;height:20px;margin:0}
 #brush-description{height:auto;min-height:2lh;overflow:visible;margin:6px 0 0;font-size:10px;line-height:1.4}
 #palette-section[hidden]{display:none}
-#palette-section{display:grid;grid-template-columns:repeat(auto-fill,minmax(24px,1fr));gap:4px}
-#palette-section:not([hidden])>:not(#palette):not(#forest-paint){grid-column:1/-1}
-#palette,#forest-paint{display:contents}
-#palette button,#forest-paint button,#biome-palette button{width:auto;height:auto;aspect-ratio:1;max-width:32px;padding:3px;border:1px solid var(--border);border-radius:6px;background:var(--surface)}
-#palette .swatch,#forest-paint .swatch,#biome-palette .swatch{display:block;width:100%;height:100%;border-radius:4px;box-shadow:inset 0 0 0 1px #0003}
-#palette button.selected,#forest-paint button.selected,#biome-palette button.selected{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+#palette-section{display:flex;flex-direction:column;gap:4px}
+#palette-section>.panel-title{margin-bottom:6px}
+/* Four labelled rows: the heading on the left, four swatches on the right. A
+   narrow toolbox wraps the heading above its swatches. */
+#palette{display:flex;flex-direction:column;gap:4px}
+.paint-group{display:flex;flex-wrap:wrap;align-items:center;gap:3px 8px}
+.paint-group-title{flex:1 1 66px;min-width:0;font-size:11px;line-height:1.15;color:var(--secondary)}
+.paint-swatches{display:flex;gap:4px}
+#palette button,#ink-palette button{position:relative;width:26px;height:26px;padding:3px;border:1px solid var(--border);border-radius:6px;background:var(--surface)}
+#palette .swatch,#ink-palette .swatch{display:block;width:100%;height:100%;border-radius:4px;box-shadow:inset 0 0 0 1px #0003}
+/* Selected: a thick accent ring and a corner tick, readable at a glance in both themes. */
+#palette button.selected,#ink-palette button.selected{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+#palette button.selected::before,#ink-palette button.selected::before{content:'';position:absolute;z-index:1;right:-5px;top:-5px;width:11px;height:11px;border-radius:50%;background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 6.2 5.1 8.3 9 4' fill='none' stroke='%23182411' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat;box-shadow:0 0 0 1.5px var(--panel)}
+#palette button:focus-visible,#ink-palette button:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.swatch-tip{position:fixed;z-index:60;max-width:220px;padding:6px 9px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--fg);font-size:11px;line-height:1.35;box-shadow:0 6px 18px #0005;pointer-events:none}
+.swatch-tip strong{display:block;font-weight:600}
+.swatch-tip span{display:block;color:var(--secondary)}
+.swatch-tip span:empty{display:none}
 #paint-status{margin:6px 0 0;font-size:10px}
 #forest-settings label{margin-top:6px}
 #erase-settings label{font-size:11px}
@@ -264,21 +276,16 @@ dialog.library::backdrop{background:var(--bg)}
 @media(prefers-reduced-motion:reduce){.world-thumb,.world-menu .chev,.library-trash>summary:before{transition:none}.world-spinner{animation-duration:2.4s}}
 
 
-/* Biome swatches follow the compact Paint palette. */
-.biome-row{display:flex;align-items:center;gap:8px;margin:4px 0;color:var(--secondary);font-size:11px}
-#biome-palette{display:flex;gap:4px;margin:0}
-#biome-palette button{width:26px}
+/* Biome swatches mix their materials so each reads at a glance. */
 .biome-swatch.jungle{background:linear-gradient(135deg,#315b43 48%,#72864b 49% 72%,#675641 73%)}
 .biome-swatch.volcanic{background:linear-gradient(135deg,#4e4140 45%,#c56a3f 46% 58%,#574f4c 59%)}
 .biome-swatch.alpine{background:linear-gradient(135deg,#e1e5da 43%,#81838e 44% 72%,#6b7953 73%)}
+.biome-swatch.cove{background:radial-gradient(circle at 74% 72%,#898c82 0 17%,transparent 18%),linear-gradient(45deg,#7e5e41 0 46%,#576c2f 47%)}
 
 
-#palette-section #ink-palette[hidden],#palette-section #palette[hidden],#palette-section #forest-paint[hidden]{display:none}
+#palette-section #ink-palette[hidden],#palette-section #palette[hidden]{display:none}
 #ink-palette{display:flex;gap:5px}
-#ink-palette button{width:32px;aspect-ratio:1;padding:3px;border-radius:6px}
-#ink-palette .swatch{display:block;width:100%;height:100%;border-radius:4px;background:var(--c)}
 .parchment-workspace .workspace{background:#827460}
-.biome-row[hidden]{display:none}
 
 #ink-palette-label[hidden]{display:none}
 

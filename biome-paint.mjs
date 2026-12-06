@@ -1,9 +1,11 @@
-import {noise} from './brushes.mjs?v=2.18.5';
+import {noise} from './brushes.mjs?v=2.18.6';
+import {dims} from './grid.mjs?v=2.18.6';
 
 export const BIOME_BRUSHES = [
   {key:'jungle', name:'Jungle', description:'Dense canopy, moss and damp soil.'},
   {key:'volcanic', name:'Volcanic Field', description:'Lava in hollows, with exposed stone and scree.'},
-  {key:'alpine', name:'Alpine Tundra', description:'Snow pockets, exposed rock and sparse vegetation.'}
+  {key:'alpine', name:'Alpine Tundra', description:'Snow pockets, exposed rock and sparse vegetation.'},
+  {key:'cove', name:'Appalachian Cove', description:'Sheltered hardwood forest, mossy ground, and exposed rock.'}
 ];
 
 const clamp = value => Math.max(0,Math.min(1,value));
@@ -15,7 +17,69 @@ function patch(x,y) {
     +(noise(ix,iy+1)*(1-u)+noise(ix+1,iy+1)*u)*v;
 }
 
-export function biomeCell(key,x,y,height,slope,shelter) {
+// Appalachian Cove reads the land around a cell, not just its neighbours.
+// `hollow` is how far the cell sits below rings of terrain at four scales,
+// per cell of distance (positive in hollows and side folds, negative on
+// shoulders and ribs). Small rings find side folds and large ones the cove
+// itself; ring samples on open water are skipped, so a creek's own channel
+// does not make its hollow look like a shoulder. `creek` is the distance to
+// the nearest open water within three cells (99 when none).
+const RINGS=[[3,.5],[7,1],[13,1],[24,1.2]],RING_STEPS=12;
+export function coveSetting(heights,size,x,y,isWater){
+  const {w,h}=dims(size),scale=Math.max(w,h)/256,here=heights[y*w+x];
+  let hollow=0,weights=0;
+  for(const [ring,weight] of RINGS){
+    const r=ring*scale;let sum=0,count=0;
+    for(let k=0;k<RING_STEPS;k++){
+      const a=k*2*Math.PI/RING_STEPS,sx=Math.max(0,Math.min(w-1,Math.round(x+Math.cos(a)*r))),sy=Math.max(0,Math.min(h-1,Math.round(y+Math.sin(a)*r))),j=sy*w+sx;
+      if(isWater(j))continue;
+      sum+=heights[j];count++;
+    }
+    if(count>=RING_STEPS/3){hollow+=weight*(sum/count-here)/r;weights+=weight;}
+  }
+  hollow=weights?hollow/weights:0;
+  let creek=99;
+  for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){
+    const sx=x+dx,sy=y+dy;if(sx<0||sy<0||sx>=w||sy>=h)continue;
+    const d=Math.hypot(dx,dy);if(d<creek&&isWater(sy*w+sx))creek=d;
+  }
+  return {hollow,creek};
+}
+
+const ramp=(a,b,v)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t);};
+// Sheltered hollows: loam, irregular moss and dense, uneven hardwood canopy with
+// a few open gaps. Midslopes thin out, moss breaks into smaller patches and rock
+// shows as the ground steepens. Shoulders and ribs: rock and open ground with
+// sparse clumps of trees. Banks: damp ground, canopy held back from the channel.
+export function coveCell(x,y,height,slope,{hollow,creek}){
+  const shelter=clamp(.5+hollow*1.2);
+  const steep=ramp(.1,.48,slope);
+  // Shelter outweighs slope: a gentle hollow carries more canopy than an
+  // equally gentle shoulder, and open neutral ground only a few clumps.
+  const cove=clamp((shelter-.5)*2.2+.35-steep*.8);
+  const broad=soft(x,y),fine=lattice(x/3.1+19,y/3.1+7),gaps=lattice(x/6.5+51,y/6.5+23),clumps=lattice(x/4.2+87,y/4.2+3);
+  let density=ramp(.3,.8,cove)*(.72+.28*broad);
+  const gapLine=.22+.26*(1-cove);
+  density*=ramp(gapLine-.02,gapLine+.07,gaps);
+  // Sparse clumps of trees anywhere the canopy is otherwise open.
+  density=Math.max(density,ramp(.72,.88,clumps)*.42);
+  density*=1-steep*.8;
+  // Moss lies in broad patches in the hollow and breaks up on the slopes.
+  const moss=broad*(.3+.7*cove)+fine*(.7-.7*cove)+shelter*.12;
+  const rock=steep*1.2+(.5-shelter)*1.4+(fine-.5)*.45-.45;
+  let material;
+  if(creek<=1.6){material=fine<.5?9:10;density*=.12;}
+  else{
+    if(creek<=2.6)density*=.55;
+    if(rock>0)material=steep>.35&&broad>.58?8:12;
+    else if(cove>.55)material=moss>.62?10:6;
+    else material=moss>.74?10:broad>.28?1:6;
+  }
+  return {material,density:clamp(density)};
+}
+
+export function biomeCell(key,x,y,height,slope,shelter,setting) {
+  if(key==='cove')return coveCell(x,y,height,slope,setting);
   const variation=patch(x,y);
   if(key==='jungle') {
     const material=slope>.64?12:shelter*.57+variation*.43>.56?10:variation<.27?9:6;

@@ -1,6 +1,6 @@
-import {dims} from './grid.mjs?v=2.18.5';
-import{rasterFrame,rasterHeight}from'./raster-cache.mjs?v=2.18.5';
-import {MATERIAL_IDS} from './material-paint.mjs?v=2.18.5';
+import {dims} from './grid.mjs?v=2.18.6';
+import{rasterFrame,rasterHeight}from'./raster-cache.mjs?v=2.18.6';
+import {MATERIAL_IDS} from './material-paint.mjs?v=2.18.6';
 
 export const EARTHEN_MATERIALS = [
   [1,'grass','Grass','Living ground',[105,125,72]],
@@ -63,9 +63,156 @@ function pattern() {
   return cachedPattern={grain,mid,tuft,crack,rubble};
 }
 
+// ---- Scree: world-anchored rubble (no periodic atlas, so it never tiles) ----
+function hash32(x,y,seed){
+  let h=Math.imul(x,374761393)^Math.imul(y,668265263)^Math.imul(seed,1442695041);
+  h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;
+  return h>>>0;
+}
+const unit=h=>h/4294967296;
+const remix=h=>{h=Math.imul(h^(h>>>15),2246822519);h=Math.imul(h^(h>>>13),3266489917);return (h^(h>>>16))>>>0;};
+const DIRECTIONS=Array.from({length:64},(_,i)=>[Math.cos(i*tau/64),Math.sin(i*tau/64)]);
+const SUN=[-.78,-.63];
+function valueNoise(x,y,seed){
+  const ix=Math.floor(x),iy=Math.floor(y);let u=x-ix,v=y-iy;u=u*u*(3-2*u);v=v*v*(3-2*v);
+  return mix(mix(unit(hash32(ix,iy,seed)),unit(hash32(ix+1,iy,seed)),u),mix(unit(hash32(ix,iy+1,seed)),unit(hash32(ix+1,iy+1,seed)),u),v);
+}
+const CLUSTER=7;
+// How much rubble a cell holds (0 = bare pocket, 1 = packed). Clusters are
+// ellipses that stretch downhill on slopes and lie any way on flat ground.
+function screeDeposit(x,y,heights,gw,gh){
+  const ix=Math.floor(x/CLUSTER),iy=Math.floor(y/CLUSTER);let rubble=0;
+  for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){
+    const cx=ix+i,cy=iy+j,h=hash32(cx,cy,5101);
+    const px=(cx+.1+.8*unit(h))*CLUSTER,py=(cy+.1+.8*unit(remix(h)))*CLUSTER;
+    const qx=Math.max(1,Math.min(gw-2,Math.round(px))),qy=Math.max(1,Math.min(gh-2,Math.round(py))),q=qy*gw+qx;
+    const gx=heights[q+1]-heights[q-1],gy=heights[q+gw]-heights[q-gw],g=Math.hypot(gx,gy);
+    const steep=clamp((g/25-.03)/.22),h2=remix(remix(h)),[rx,ry]=DIRECTIONS[h2&63];
+    let ux=rx,uy=ry;
+    if(g>1e-6){ux=mix(rx,-gx/g,steep);uy=mix(ry,-gy/g,steep);const l=Math.hypot(ux,uy)||1;ux/=l;uy/=l;}
+    const radius=CLUSTER*(.5+.45*unit(remix(h2^0x1b873593))),aspect=1+(unit(remix(h2))-.5)*.5*(1-steep);
+    const along=radius*aspect*(1+1.5*steep),across=radius/aspect*(1-.3*steep);
+    const dx=x-px,dy=y-py,a=(dx*ux+dy*uy)/along,b=(-dx*uy+dy*ux)/across,e=1-a*a-b*b;
+    if(e>0){const weight=e*(.55+.65*unit(remix(h2^0x9e37)));rubble=1-(1-rubble)*(1-Math.min(1,weight));}
+  }
+  return clamp(rubble*1.15+(valueNoise(x/2.6,y/2.6,77)-.5)*.42+(valueNoise(x/1.1,y/1.1,78)-.5)*.14-.04);
+}
+// Stones sit on jittered grids. Everything about a stone depends only on its
+// grid cell, so each grid is laid out once per world size and then only read.
+// A stone is an irregular, asymmetric hexagon: six half-planes, each with its
+// own reach, turned to its own angle. Interleaved per stone (STRIDE floats):
+// x, y, extent, odds, cos, sin, six reaches, tone, warmth.
+const STRIDE=14;
+function stoneGrid(gw,gh,grid,seed,base,spread,q){
+  const cols=Math.ceil(gw/grid)+3,rows=Math.ceil(gh/grid)+3,data=new Float32Array(cols*rows*STRIDE),cell=new Int32Array(cols*rows);
+  for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
+    const e=row*cols+col,o=e*STRIDE,cx=col-1,cy=row-1,h=hash32(cx,cy,seed),h2=remix(remix(h)),h3=remix(h2^0x2c1b),shape=remix(h3);
+    const x=(cx+unit(h))*grid,y=(cy+unit(remix(h)))*grid,radius=grid*(base+spread*unit(h2)+((h2&255)<20?spread*.6:0));
+    const [c,s]=DIRECTIONS[h3&63];
+    data[o]=x;data[o+1]=y;data[o+2]=radius*1.2;data[o+3]=unit(remix(h2^0x51ed));data[o+4]=c;data[o+5]=s;
+    for(let side=0;side<6;side++)data[o+6+side]=radius*(.68+((shape>>>(side*5))&31)/31*.5);
+    data[o+12]=.9+.2*unit(remix(shape));data[o+13]=unit(h3)-.5;
+    cell[e]=Math.max(0,Math.min(gh-1,Math.round(y)))*gw+Math.max(0,Math.min(gw-1,Math.round(x)));
+  }
+  // Per bucket (1/q of a map cell), the stones whose outline can reach it.
+  const bw=gw*q,bh=gh*q,count=new Int32Array(bw*bh+1),span=e=>{const o=e*STRIDE,r=data[o+2];return [Math.max(0,Math.floor((data[o]-r)*q)),Math.min(bw-1,Math.floor((data[o]+r)*q)),Math.max(0,Math.floor((data[o+1]-r)*q)),Math.min(bh-1,Math.floor((data[o+1]+r)*q))];};
+  for(let e=0;e<cols*rows;e++){const [x0,x1,y0,y1]=span(e);for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)count[y*bw+x+1]++;}
+  for(let i=0;i<bw*bh;i++)count[i+1]+=count[i];
+  const list=new Int32Array(count[bw*bh]),fill=count.slice(0,bw*bh);
+  for(let e=0;e<cols*rows;e++){const [x0,x1,y0,y1]=span(e);for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)list[fill[y*bw+x]++]=e;}
+  return {q,bw,bh,data,cell,start:count,list};
+}
+const grids=new Map();
+function screeGrids(gw,gh){
+  const key=gw+'x'+gh;
+  if(!grids.has(key)){if(grids.size>=2)grids.delete(grids.keys().next().value);grids.set(key,{slabs:stoneGrid(gw,gh,5.4,6211,.25,.16,1),fragments:stoneGrid(gw,gh,1.3,6203,.31,.3,2)});}
+  return grids.get(key);
+}
+const FACE_NORMALS=[1,0,-.5,.866,-.5,-.866,-1,0,.5,-.866,.5,.866];
+const stone={k:9,shade:1,tone:1,warm:0,size:1};
+let stoneFace=0;
+function hexagon(data,o,qx,qy){
+  let k=qx<0?-qx/data[o+9]:qx/data[o+6];stoneFace=qx<0?3:0;
+  let d=-.5*qx+.866*qy,v=d<0?-d/data[o+10]:d/data[o+7];if(v>k){k=v;stoneFace=d<0?4:1;}
+  d=-.5*qx-.866*qy;v=d<0?-d/data[o+11]:d/data[o+8];if(v>k){k=v;stoneFace=d<0?5:2;}
+  return k;
+}
+// Finds the stone under (x,y), keeping the one the point is deepest inside
+// (a point well inside one stone stops looking).
+function nearestStone(x,y,table,deposit,low,span,most,shading){
+  const data=table.data,cell=table.cell,list=table.list,at=Math.min(table.bh-1,y*table.q|0)*table.bw+Math.min(table.bw-1,x*table.q|0),end=table.start[at+1];
+  for(let n=table.start[at];n<end;n++){
+    const e=list[n],o=e*STRIDE,dx=x-data[o],dy=y-data[o+1],r=data[o+2];
+    if(dx>r||dx<-r||dy>r||dy<-r)continue;
+    const presence=(deposit[cell[e]]-low)/span;
+    if(data[o+3]>(presence>1?1:presence)*most)continue;
+    const c=data[o+4],s=data[o+5],k=hexagon(data,o,dx*c+dy*s,-dx*s+dy*c);
+    if(k<stone.k){
+      stone.k=k;stone.tone=data[o+12];stone.warm=data[o+13];stone.size=r/1.2;
+      const fx=FACE_NORMALS[stoneFace*2],fy=FACE_NORMALS[stoneFace*2+1],bevel=k<.42?0:(k-.42)/.58;
+      stone.shade=1+((fx*c-fy*s)*SUN[0]+(fx*s+fy*c)*SUN[1])*bevel*shading+(1-bevel)*.05;
+      if(k<.55)return;
+    }
+  }
+}
+// Between stones: is a stone just up-sun of this point, casting a short shadow?
+function inShadow(x,y,table,deposit,low,span,most){
+  const sx=x-SUN[0]*.3,sy=y-SUN[1]*.3,data=table.data,cell=table.cell,list=table.list,at=Math.min(table.bh-1,y*table.q|0)*table.bw+Math.min(table.bw-1,x*table.q|0),end=table.start[at+1];
+  for(let n=table.start[at];n<end;n++){
+    const e=list[n],o=e*STRIDE,dx=sx-data[o],dy=sy-data[o+1],r=data[o+2];
+    if(dx>r||dx<-r||dy>r||dy<-r)continue;
+    const presence=(deposit[cell[e]]-low)/span;
+    if(data[o+3]>(presence>1?1:presence)*most)continue;
+    const c=data[o+4],s=data[o+5];if(hexagon(data,o,dx*c+dy*s,-dx*s+dy*c)<1)return true;
+  }
+  return false;
+}
+// The unpainted land colour, as the app draws it (app.mjs color()), for pockets.
+const GROUND=[[175,166,116],[93,126,73],[108,132,84],[140,145,116],[216,216,195]];
+function screePigment(f,g,out){
+  const x=f.x,y=f.y,dep=f.dep,deposit=f.deposit,grids=f.grids;
+  stone.k=9;
+  // Occasional larger slabs on a coarse grid, in the denser part of a deposit;
+  // fragments lie over a slab's rim.
+  if(dep>.3)nearestStone(x,y,grids.slabs,deposit,.35,.4,.3,.3);
+  let k=stone.k,tone=stone.tone*stone.shade*1.04,warm=stone.warm,size=stone.size;
+  if(k>.94&&dep>.04){
+    stone.k=9;
+    nearestStone(x,y,grids.fragments,deposit,.12,.4,.97,.32);
+    if(stone.k<1){k=stone.k;tone=stone.tone*stone.shade;warm=stone.warm;size=stone.size;}
+  }
+  const t=clamp(.32+f.shelter*.8-f.slope*.26),r=mix(125,154,t),v=mix(127,143,t),b=mix(116,124,t);
+  // Between stones: fine grit, darker in a stone's short shadow; in thin pockets
+  // the land underneath shows.
+  const shadow=k>=1&&dep>.15&&inShadow(x,y,grids.fragments,deposit,.12,.4,.97);
+  const grit=(shadow?.7:.84)+(g-.5)*.1,ground=GROUND[f.under],bare=clamp((.32-dep+(g-.5)*.12)/.3)*.82,soil=.9+g*.1;
+  let red=mix(r*.9*grit,ground[0]*soil,bare),green=mix(v*.9*grit,ground[1]*soil,bare),blue=mix(b*.9*grit,ground[2]*soil,bare);
+  if(k<1){
+    // Anti-aliased outline: about half a raster pixel of blend at 4 px per cell.
+    const cover=clamp((1-k)*size/.14),lit=(tone+(g-.5)*.05)*(.95+.08*dep),w=warm*10;
+    red=mix(red,(r+w)*lit,cover);green=mix(green,v*lit,cover);blue=mix(blue,(b-w)*lit,cover);
+  }
+  out[0]=red;out[1]=green;out[2]=blue;
+}
+// The deposit depends only on terrain, so it is kept between frames and only
+// recomputed around cells whose height changed (a cluster can reach ~20 cells).
+let depositCache=null;
+function screeDepositField(heights,gw,gh,near){
+  let c=depositCache;
+  if(!c||c.gw!==gw||c.gh!==gh){c=depositCache={gw,gh,heights:Float32Array.from(heights),deposit:new Float32Array(gw*gh),done:new Uint8Array(gw*gh)};}
+  else{
+    let x0=gw,y0=gh,x1=-1,y1=-1;
+    for(let i=0;i<heights.length;i++)if(heights[i]!==c.heights[i]){c.heights[i]=heights[i];const x=i%gw,y=(i-x)/gw;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
+    if(x1>=0){const m=3*CLUSTER;for(let y=Math.max(0,y0-m);y<=Math.min(gh-1,y1+m);y++)c.done.fill(0,y*gw+Math.max(0,x0-m),y*gw+Math.min(gw-1,x1+m)+1);}
+  }
+  for(let i=0;i<near.length;i++)if(near[i]&2&&!c.done[i]){c.deposit[i]=screeDeposit(i%gw,Math.floor(i/gw),heights,gw,gh);c.done[i]=1;}
+  return c.deposit;
+}
+
 function context(s){
-  const {n,heights,sea,rawRiverWater=s.riverWater,paintAlpha,weights,surfaceVisible=true}=s,{w:gw}=dims(n);
+  const {n,heights,sea,rawRiverWater=s.riverWater,paintAlpha,weights,surfaceVisible=true}=s,{w:gw,h:gh}=dims(n);
   const length=heights.length, wet=new Float32Array(length),slope=new Float32Array(length),shelter=new Float32Array(length),light=new Float32Array(length);
+  const under=new Uint8Array(length),screeChannel=MATERIAL_IDS.indexOf(8);
   const coverage=new Float32Array(length*channelsPerCell),active=new Uint16Array(length);
   const weightChannels = weights ? weights.length / length : 0;
   // Two city-block distance sweeps suffice for the short damp shoreline band.
@@ -82,7 +229,7 @@ function context(s){
     slope[i]=clamp(Math.hypot(r-l,d-u)/25);
     shelter[i]=clamp(.45+(r+l+u+d-4*h)*.075);
     light[i]=s.shade!==false&&s.elevationVisible!==false?clamp(1+(r-l+d-u)*.055,.47,1.4):1;
-    const natural=h<sea+4?1:h>180?3:h>145?2:0;
+    const natural=h<sea+4?1:h>180?3:h>145?2:0;under[i]=h<sea+4?0:h>180?4:h>145?3:h>110?2:1;
     const a=surfaceVisible?(paintAlpha?.[i]??0):0;
     for(let k=0;k<channelsPerCell;k++){
       const value=(k===natural?1-a:0)+(surfaceVisible&&k<weightChannels?weights[i*weightChannels+k]/255:0);
@@ -93,7 +240,15 @@ function context(s){
   for(let i=0;i<length;i++){
     wet[i]=clamp(.60*(1-wet[i]/12)+clamp((sea+30-heights[i])/55)*.4+shelter[i]*.34-slope[i]*.12);
   }
-  return {wet,slope,shelter,light,coverage,active};
+  // Rubble deposit only where Scree is painted, plus a margin wide enough for
+  // slabs near the edge, so the cost follows the painted area.
+  const near=new Uint8Array(length),reach=4;
+  for(let y=0;y<gh;y++){let last=-99;for(let x=0;x<gw;x++){if(active[y*gw+x]>>screeChannel&1)last=x;if(x-last<=reach)near[y*gw+x]=1;}
+    last=999999;for(let x=gw-1;x>=0;x--){if(active[y*gw+x]>>screeChannel&1)last=x;if(last-x<=reach)near[y*gw+x]=1;}}
+  for(let x=0;x<gw;x++){let last=-99;for(let y=0;y<gh;y++){if(near[y*gw+x]&1)last=y;if(y-last<=reach)near[y*gw+x]|=2;}
+    last=999999;for(let y=gh-1;y>=0;y--){if(near[y*gw+x]&1)last=y;if(last-y<=reach)near[y*gw+x]|=2;}}
+  const deposit=screeDepositField(heights,gw,gh,near);
+  return {wet,slope,shelter,light,coverage,active,deposit,under};
 }
 
 function pigment(k,f,atlas,p,out){
@@ -125,9 +280,7 @@ function pigment(k,f,atlas,p,out){
       t=wet*.4;r=mix(r,123,t);v=mix(v,99,t);b=mix(b,77,t);
       tone+=(g-.5)*.015-atlas.crack[p]*clamp(1-wet*1.15)*.27;break;
     case 8:
-      t=clamp(.32+shelter*.8-slope*.26);
-      r=mix(125,154,t);v=mix(127,143,t);b=mix(116,124,t);
-      tone+=atlas.rubble[p]*t;break;
+      screePigment(f,g,out);out[0]-=base[0];out[1]-=base[1];out[2]-=base[2];return;
     case 9:
       r=mix(123,77,wet);v=mix(107,78,wet);b=mix(79,60,wet);
       tone+=Math.sin(y*1.04+x*.14+m*7)*.018;
@@ -166,7 +319,7 @@ export function renderEarthen(s){
   const {w:gw,h:gh}=dims(n),width=clamp(Math.round(s.resolution??gw),1,2048),height=rasterHeight(n,width);
   const terrain=view==='terrain',ctx=terrain?context(s):null,atlas=terrain?pattern():null;
   const {data,bounds}=rasterFrame(s.cache,n,width,[heights,baseColors,...(oceanOpaque?[oceanOpaque]:[]),...(riverWater?[riverWater]:[]),...(ctx?Object.values(ctx):[])],`${view}|${water}|${sea}|${!!oceanOpaque}`);
-  const out=[0,0,0],f={x:0,y:0,h:0,low:0,slope:0,shelter:0,wet:0};
+  const out=[0,0,0],f={x:0,y:0,h:0,low:0,slope:0,shelter:0,wet:0,dep:0,under:0,deposit:ctx?.deposit,grids:terrain?screeGrids(gw,gh):null};
   for(let py=bounds.y0;py<bounds.y1;py++){
     const y=clamp((py+.5)*gh/height-.5,0,gh-1),iy=Math.floor(y),v=y-iy;
     for(let px=bounds.x0;px<bounds.x1;px++){
@@ -187,6 +340,7 @@ export function renderEarthen(s){
           f.slope=interpolate(ctx.slope,a,b,c,d,wa,wb,wc,wd);
           f.wet=interpolate(ctx.wet,a,b,c,d,wa,wb,wc,wd);
           f.shelter=interpolate(ctx.shelter,a,b,c,d,wa,wb,wc,wd);
+          f.dep=interpolate(ctx.deposit,a,b,c,d,wa,wb,wc,wd);f.under=ctx.under[nearest];
           const p=(Math.floor(y*4)&mask)*size+(Math.floor(x*4)&mask);
           f.low=atlas.mid[(Math.floor(y*.73)&mask)*size+(Math.floor(x*.73)&mask)];
           const light=interpolate(ctx.light,a,b,c,d,wa,wb,wc,wd);
@@ -205,3 +359,6 @@ export function renderEarthen(s){
   }
   return {width,height,data,bounds};
 }
+
+// For tests: the Scree rubble deposit at a cell (0 = bare pocket, 1 = packed).
+export {screeDeposit};

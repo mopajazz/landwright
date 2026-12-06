@@ -1,4 +1,4 @@
-import {dims} from './grid.mjs?v=2.18.5';
+import {dims} from './grid.mjs?v=2.18.6';
 // Water routing over a heightmap, used when a new world is generated.
 //
 // flowRoute() floods inward from every outlet (sea cells and the page edge)
