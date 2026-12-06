@@ -1,6 +1,6 @@
-import {dims} from './grid.mjs?v=2.18.5';
-import{rasterFrame,rasterHeight}from'./raster-cache.mjs?v=2.18.5';
-import {MATERIAL_IDS} from './material-paint.mjs?v=2.18.5';
+import {dims} from './grid.mjs?v=2.18.6';
+import{rasterFrame,rasterHeight}from'./raster-cache.mjs?v=2.18.6';
+import {MATERIAL_IDS} from './material-paint.mjs?v=2.18.6';
 
 export const EARTHEN_MATERIALS = [
   [1,'grass','Grass','Living ground',[105,125,72]],
@@ -65,8 +65,9 @@ function pattern() {
 
 function context(s){
   const {n,heights,sea,rawRiverWater=s.riverWater,paintAlpha,weights,surfaceVisible=true}=s,{w:gw}=dims(n);
+  const dial=surfaceVisible?s.character:null;
   const length=heights.length, wet=new Float32Array(length),slope=new Float32Array(length),shelter=new Float32Array(length),light=new Float32Array(length);
-  const coverage=new Float32Array(length*channelsPerCell),active=new Uint16Array(length);
+  const coverage=new Float32Array(length*channelsPerCell),active=new Uint16Array(length),character=new Float32Array(length);
   const weightChannels = weights ? weights.length / length : 0;
   // Two city-block distance sweeps suffice for the short damp shoreline band.
   for(let i=0;i<length;i++){
@@ -82,6 +83,7 @@ function context(s){
     slope[i]=clamp(Math.hypot(r-l,d-u)/25);
     shelter[i]=clamp(.45+(r+l+u+d-4*h)*.075);
     light[i]=s.shade!==false&&s.elevationVisible!==false?clamp(1+(r-l+d-u)*.055,.47,1.4):1;
+    if(dial)character[i]=clamp((dial[i]-128)/127,-1,1);
     const natural=h<sea+4?1:h>180?3:h>145?2:0;
     const a=surfaceVisible?(paintAlpha?.[i]??0):0;
     for(let k=0;k<channelsPerCell;k++){
@@ -93,64 +95,93 @@ function context(s){
   for(let i=0;i<length;i++){
     wet[i]=clamp(.60*(1-wet[i]/12)+clamp((sea+30-heights[i])/55)*.4+shelter[i]*.34-slope[i]*.12);
   }
-  return {wet,slope,shelter,light,coverage,active};
+  return {wet,slope,shelter,light,coverage,active,character};
 }
 
+// `f.ch` is the painted character dial, -1..1; 0 must draw exactly the
+// material's ordinary look, so every term below vanishes at ch=0.
 function pigment(k,f,atlas,p,out){
-  const base=colors[k],g=atlas.grain[p],m=atlas.mid[p],{slope,shelter,wet,x,y,h,low}=f;
-  let r=base[0],b=base[2],v=base[1],t;
+  const base=colors[k],g=atlas.grain[p],m=atlas.mid[p],{slope,shelter,x,y,h,low,ch}=f;
+  const up=ch>0?ch:0,down=ch<0?-ch:0;
+  // A finer copy of the atlas, for materials whose dial adds smaller detail.
+  const fine=up?(Math.floor(y*9)&mask)*size+(Math.floor(x*9)&mask):p;
+  let {wet}=f,r=base[0],b=base[2],v=base[1],t;
   let tone=1+(low-.5)*.12+(m-.5)*.07+(g-.5)*.07;
   switch(MATERIAL_IDS[k]){
-    case 1:
-      t=clamp(.3+shelter*.65-slope*.2);
+    case 1: // Growth: trimmed lawn ... wild meadow with straw and seed heads
+      tone=1+(tone-1)*(1-down*.6);
+      t=clamp(.3+shelter*.65-slope*.2+ch*.12);
       r=mix(146,91,t);v=mix(139,115,t);b=mix(86,66,t);
-      tone+=(atlas.tuft[p]-.2)*.16;break;
-    case 2:
-      tone+=Math.sin(y*1.15+x*.18+h*.24+low*8)*.045;
+      tone+=(atlas.tuft[p]-.2)*.16*(1+ch*.9);
+      if(up){t=up*clamp((m-.5)*3.5)*.55;r=mix(r,176,t);v=mix(v,160,t);b=mix(b,94,t);tone+=(atlas.tuft[fine]-.2)*.22*up;}
+      break;
+    case 2: // Ripples: flat pan ... crisp ripples over broad dunes
+      tone+=Math.sin(y*1.15+x*.18+h*.24+low*8)*.045*(1+ch);
+      if(up)tone+=Math.sin(y*.13+x*.05+low*5)*.07*up;
       t=wet*.24;r=mix(r,145,t);v=mix(v,137,t);b=mix(b,100,t);break;
-    case 3:
-      t=(1+Math.sin((h*.16+x*.027+y*.008+low*.35)*tau))*.5;
+    case 3: // Fractures: polished slab ... shattered, jointed rock
+      t=(1+Math.sin((h*.16+x*.027+y*.008+low*.35)*tau))*.5*(1-down*.7);
       r=mix(117,158,t*.45);v=mix(126,155,t*.45);b=mix(119,137,t*.45);
-      tone+=g*.055-shelter*.06-t**16*.12;break;
-    case 5:
-      t=clamp((.78+shelter*.38-slope*.3-clamp((h-150)/100)*.3+(low-.5)*.3-.5)*3);
+      tone+=g*.055*(1-down*.8)-shelter*.06-t**16*.12;
+      if(up){
+        const joints=atlas.crack[p]**2*clamp(up*1.6),hairline=atlas.crack[fine]**3*clamp(up*2-.8);
+        tone+=atlas.rubble[p]*up*.4-joints*.46-hairline*.3;
+      }
+      break;
+    case 5: // Depth: thin dusting over rock ... deep, even drift
+      t=clamp((.78+shelter*.38-slope*.3-clamp((h-150)/100)*.3+(low-.5)*.3-.5+ch*.32)*3);
       r=mix(133,r,t);v=mix(139,v,t);b=mix(131,b,t);
       t=shelter*.035;r=mix(r,159,t);v=mix(v,182,t);b=mix(b,188,t);
-      tone+=(g-.5)*.02;break;
-    case 6:
-      tone+=(g-.5)*.16-shelter*.065;
-      if(g>.78){r=mix(r,164,.35);v=mix(v,139,.35);b=mix(b,104,.35);}
+      tone+=(g-.5)*.02*(1+down*3);break;
+    case 6: // Clods: fine tilth ... rough clodded earth
+      tone+=(g-.5)*.16*(1+ch*.8)-shelter*.065;
+      if(g>.78-up*.14){t=.35*(1+ch*.5);r=mix(r,164,t);v=mix(v,139,t);b=mix(b,104,t);}
+      if(up)tone+=atlas.rubble[p]*up*.4;
       break;
-    case 7:
-      t=wet*.4;r=mix(r,123,t);v=mix(v,99,t);b=mix(b,77,t);
-      tone+=(g-.5)*.015-atlas.crack[p]*clamp(1-wet*1.15)*.27;break;
-    case 8:
+    case 7: // Drying: wet, smooth clay ... deep desiccation cracks
+      t=clamp(wet*.4+down*.3);r=mix(r,123,t);v=mix(v,99,t);b=mix(b,77,t);
+      tone+=(g-.5)*.015-atlas.crack[p]*clamp(1-wet*1.15+up*.4)*.27*(1+ch);
+      if(up)tone-=atlas.crack[fine]**2*up*.16;
+      break;
+    case 8: { // Busyness: a few scattered stones ... dense, small rubble
       t=clamp(.32+shelter*.8-slope*.26);
       r=mix(125,154,t);v=mix(127,143,t);b=mix(116,124,t);
-      tone+=atlas.rubble[p]*t;break;
-    case 9:
+      const stones=up?mix(atlas.rubble[p],atlas.rubble[fine],up*.7):atlas.rubble[p];
+      tone+=stones*t*(1+up*.7-down*.85);break;
+    }
+    case 9: { // Wetness: firm, drying mud ... standing puddles
+      wet=clamp(wet+ch*.45);
       r=mix(123,77,wet);v=mix(107,78,wet);b=mix(79,60,wet);
       tone+=Math.sin(y*1.04+x*.14+m*7)*.018;
-      t=clamp(Math.sin(y*.78+x*.1+low*8))**28*wet*(1-slope)*.14;
-      r=mix(r,147,t);v=mix(v,164,t);b=mix(b,145,t);break;
-    case 10:
-      t=clamp((low*.45+m*.28+wet*.24+shelter*.20-slope*.27-.26)*3.2);
-      r=mix(67,119,t);v=mix(72,143,t);b=mix(41,61,t);
-      tone+=(atlas.tuft[p]-.16)*.33+(g-.5)*.14;break;
-    case 11: {
-      const fissure=clamp((atlas.crack[p]-.32)*1.6)*(0.48+low*.52);
-      const glow=fissure*fissure;
-      r=mix(38+atlas.rubble[p]*42,253,glow);
-      v=mix(32+atlas.rubble[p]*32,106,glow**1.25);
-      b=mix(35+atlas.rubble[p]*29,22,glow);break;
+      t=clamp(Math.sin(y*.78+x*.1+low*8))**(28-up*20)*wet*(1-slope)*.14*(1+up*2.2);
+      r=mix(r,147,t);v=mix(v,164,t);b=mix(b,145,t);
+      if(up){ // standing water collects in the low patches, with a pale rim
+        const edge=.24+up*.16,pool=clamp((edge-m)*14)*up*(1-slope),rim=clamp(1-Math.abs(m-edge-.03)*36)*up*.3;
+        r=mix(r,82,pool*.85);v=mix(v,88,pool*.85);b=mix(b,78,pool*.85);tone+=pool*.06+rim*.1;
+      }
+      break;
     }
-    case 12: {
-      const fold=Math.sin(y*.38+x*.27+h*.19+Math.sin(x*.22+y*.15)*2.6+low*.9);
-      const band=clamp(.5+fold*.65);
-      const vein=clamp((.11-Math.abs(fold-.45))*7.5);
-      r=mix(mix(78,152,band),206,vein*.76);
-      v=mix(mix(87,142,band),194,vein*.76);
-      b=mix(mix(104,145,band),181,vein*.76);
+    case 10: // Cover: patchy moss over soil ... thick cushion
+      t=clamp((low*.45+m*.28+wet*.24+shelter*.20-slope*.27-.26+ch*.3)*3.2);
+      r=mix(67,119,t);v=mix(72,143,t);b=mix(41,61,t);
+      tone+=(atlas.tuft[p]-.16)*.33*(1+up*.6)+(g-.5)*.14;break;
+    case 11: { // Heat: a dark crust with dull seams ... wide incandescent flows
+      const fissure=clamp((atlas.crack[p]-.32+up*.22)*1.6*(1-down*.55))*(0.48+low*.52);
+      const glow=fissure*fissure;
+      const hot=up*up;
+      r=mix(38+atlas.rubble[p]*42*(1-down*.6)+hot*70,253,glow);
+      v=mix(32+atlas.rubble[p]*32*(1-down*.6)+hot*12,106+up*118,glow**1.25);
+      b=mix(35+atlas.rubble[p]*29*(1-down*.6),22+up*40,glow);break;
+    }
+    case 12: { // Foliation: massive, even stone ... tight, bright veins
+      const s=1+ch*.6;
+      const fold=Math.sin(y*.38*s+x*.27*s+h*.19+Math.sin(x*.22*s+y*.15*s)*2.6+low*.9);
+      const band=clamp(.5+fold*.65*(1+ch*.5));
+      const vein=clamp((.11*(1+ch*.8)-Math.abs(fold-.45))*7.5);
+      const strength=.76*(1+ch*.3);
+      r=mix(mix(78,152,band),206,vein*strength);
+      v=mix(mix(87,142,band),194,vein*strength);
+      b=mix(mix(104,145,band),181,vein*strength);
       tone+=atlas.rubble[p]*.45;break;
     }
   }
@@ -166,7 +197,7 @@ export function renderEarthen(s){
   const {w:gw,h:gh}=dims(n),width=clamp(Math.round(s.resolution??gw),1,2048),height=rasterHeight(n,width);
   const terrain=view==='terrain',ctx=terrain?context(s):null,atlas=terrain?pattern():null;
   const {data,bounds}=rasterFrame(s.cache,n,width,[heights,baseColors,...(oceanOpaque?[oceanOpaque]:[]),...(riverWater?[riverWater]:[]),...(ctx?Object.values(ctx):[])],`${view}|${water}|${sea}|${!!oceanOpaque}`);
-  const out=[0,0,0],f={x:0,y:0,h:0,low:0,slope:0,shelter:0,wet:0};
+  const out=[0,0,0],f={x:0,y:0,h:0,low:0,slope:0,shelter:0,wet:0,ch:0};
   for(let py=bounds.y0;py<bounds.y1;py++){
     const y=clamp((py+.5)*gh/height-.5,0,gh-1),iy=Math.floor(y),v=y-iy;
     for(let px=bounds.x0;px<bounds.x1;px++){
@@ -187,6 +218,7 @@ export function renderEarthen(s){
           f.slope=interpolate(ctx.slope,a,b,c,d,wa,wb,wc,wd);
           f.wet=interpolate(ctx.wet,a,b,c,d,wa,wb,wc,wd);
           f.shelter=interpolate(ctx.shelter,a,b,c,d,wa,wb,wc,wd);
+          f.ch=interpolate(ctx.character,a,b,c,d,wa,wb,wc,wd);
           const p=(Math.floor(y*4)&mask)*size+(Math.floor(x*4)&mask);
           f.low=atlas.mid[(Math.floor(y*.73)&mask)*size+(Math.floor(x*.73)&mask)];
           const light=interpolate(ctx.light,a,b,c,d,wa,wb,wc,wd);

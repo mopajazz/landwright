@@ -21,7 +21,7 @@ Do not lower paint Opacity to tame sculpting: Raise, Lower, Smooth, Flatten, and
 - Sand+Coastline works in Paint without raising/lowering terrain. Land is the separate tool for coastline height changes.
 - W/S resizes by 1; Shift+W/S by 10; Shift+wheel also resizes. Ordinary diameter range is 4–120.
 
-The terrain palette appears with Paint. Painting underwater is concealed by enabled Water. Forest has a target density slider and its own layer; it leaves ground color intact. Drawing and Details creation tools were removed.
+The terrain palette appears with Paint. Painting underwater is concealed by enabled Water. Below Size and Opacity, each ground material shows its own **character dial** (see [Earthen materials](materials.md#character-dials)). Forest shows **Density** in the same place and has its own layer; it leaves ground color intact. Drawing and Details creation tools were removed.
 
 ## Opacity and erasing
 
