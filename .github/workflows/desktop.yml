@@ -1,14 +1,24 @@
 name: Desktop app
 
 # Builds the Windows and macOS apps. Every run uploads the installers as
-# workflow artifacts; pushing a tag such as desktop-v2.18.7 also puts them on
-# a draft GitHub release (visible only to maintainers until you publish it).
+# workflow artifacts.
+#
+# To make a release, open Actions -> Desktop app -> Run workflow on main and
+# leave "Make a draft release" ticked. The release is named after the version
+# in desktop/package.json (desktop-v<version>), so no tag needs pushing; the
+# tag is created when you publish the draft. Pushing a desktop-v* tag still
+# works too. Drafts are visible only to maintainers until published.
 # Publishing the release is what rolls an update out: installed apps check the
 # latest published desktop-v* release (desktop/updater.mjs). The Windows
 # updater reads latest.yml and the .blockmap files, so those are attached too.
 # The tag must match the version in desktop/package.json.
 on:
   workflow_dispatch:
+    inputs:
+      release:
+        description: Make a draft release (only from main)
+        type: boolean
+        default: true
   push:
     tags: ['desktop-v*']
   pull_request:
@@ -56,12 +66,29 @@ jobs:
             desktop/dist/latest*.yml
 
   release:
-    if: startsWith(github.ref, 'refs/tags/desktop-v')
+    if: startsWith(github.ref, 'refs/tags/desktop-v') || (github.event_name == 'workflow_dispatch' && inputs.release && github.ref == 'refs/heads/main')
     needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: desktop/package.json
+          sparse-checkout-cone-mode: false
+      - name: Release name from the app version
+        id: name
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="desktop-v$(node -p 'require("./desktop/package.json").version')"
+          if [[ "$GITHUB_REF" == refs/tags/* && "$GITHUB_REF_NAME" != "$tag" ]]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match desktop/package.json ($tag)."; exit 1
+          fi
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::A release named $tag already exists. Bump the version in desktop/package.json (and the web cache revision) first."; exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v4
         with:
           path: dist
@@ -69,8 +96,9 @@ jobs:
       - name: Create a draft release
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.name.outputs.tag }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/* --draft \
+          gh release create "$TAG" dist/* --draft --target "$GITHUB_SHA" \
             --repo "$GITHUB_REPOSITORY" \
-            --title "Landwright desktop ${GITHUB_REF_NAME#desktop-v}" \
+            --title "Landwright desktop ${TAG#desktop-v}" \
             --notes "Landwright for Windows and macOS. Installed copies find this release once it is published: the Windows installer updates itself, and macOS and the portable .exe offer the download. These builds are not code-signed yet: on macOS, right-click the app and choose Open the first time; on Windows, choose More info → Run anyway."
