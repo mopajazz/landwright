@@ -27,11 +27,9 @@ npm run dist:mac   # Landwright-<version>-mac.dmg, for Intel and Apple silicon (
 npm run dist:win   # Landwright-Setup-<version>-x64/arm64.exe and a portable .exe
 ```
 
-Each platform has to be built on its own OS. The **Desktop app** GitHub Actions workflow (`.github/workflows/desktop.yml`) does both. Run it from the Actions tab and download the installers from the run, or push a tag to put them on a draft release (publish it from the Releases page when ready):
+Each platform has to be built on its own OS. The **Desktop app** GitHub Actions workflow (`.github/workflows/desktop.yml`) does both.
 
-```bash
-git tag desktop-v2.18.7 && git push origin desktop-v2.18.7
-```
+**To make a release** (no git commands needed): on GitHub, open **Actions → Desktop app → Run workflow**, keep the branch on `main` and **Make a draft release** ticked, and press the green button. About 15 minutes later a draft release named `desktop-v<version>` appears under **Releases** with the Mac `.dmg`, the Windows installers and `latest.yml`. Check it, then press **Publish**. Pushing a matching `desktop-v*` tag does the same, if you prefer git.
 
 Keep `version` in `desktop/package.json` in step with the web cache revision. A desktop test fails if they differ, and the workflow refuses a tag that doesn't match.
 
@@ -43,7 +41,7 @@ Installed copies check GitHub about 15 seconds after launch and every six hours,
 - **macOS and the Windows portable .exe:** a dialog offers the new version and opens its release page, and you install it over the old copy. macOS can't swap in an unsigned app by itself; once the build is signed and notarized, the Mac can use the same automatic path as Windows (add a `zip` target to `mac.target` and set `mode` in `updater.mjs`).
 - **Worlds are kept across updates.** They live in the app's own storage, not inside the app bundle.
 
-To ship one: merge the web change, bump `version`, push the matching tag, wait for the workflow, then publish the draft release.
+To ship one: merge the web change, bump `version`, run the workflow as above, then publish the draft release.
 
 ## Not code-signed yet
 
