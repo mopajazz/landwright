@@ -1,7 +1,7 @@
-import {dims} from './grid.mjs?v=2.18.3';
-import{rasterFrame,rasterHeight}from'./raster-cache.mjs?v=2.18.3';
-import{pathField,riverField}from'./routes.mjs?v=2.18.3';
-import{brushWeight}from'./brushes.mjs?v=2.18.3';
+import {dims} from './grid.mjs?v=2.18.4';
+import{rasterFrame,rasterHeight}from'./raster-cache.mjs?v=2.18.4';
+import{pathField,riverField}from'./routes.mjs?v=2.18.4';
+import{brushWeight}from'./brushes.mjs?v=2.18.4';
 // Authoritative density is independent of surface paint. A gesture blends once
 // against its starting field, so event frequency cannot amplify opacity.
 export function forestStroke(field,n,cx,cy,r,{preset='soft',opacity=1,density=.65,erase=false,initial,coverage}={}){

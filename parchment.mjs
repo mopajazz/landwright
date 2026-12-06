@@ -1,6 +1,6 @@
-import {dims} from './grid.mjs?v=2.18.3';
-import {rasterFrame} from './raster-cache.mjs?v=2.18.3';
-import {MATERIAL_IDS} from './material-paint.mjs?v=2.18.3';
+import {dims} from './grid.mjs?v=2.18.4';
+import {rasterFrame} from './raster-cache.mjs?v=2.18.4';
+import {MATERIAL_IDS} from './material-paint.mjs?v=2.18.4';
 
 export const INK_BRUSHES = [
   {id:1,name:'Hatch',swatch:'#826447',description:'Slope-following pen strokes'},
