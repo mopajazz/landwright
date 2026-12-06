@@ -584,3 +584,14 @@ The user asked for "more effort and detail into the starter maps… a highly rea
 - Generation takes about 0.6 s at 256 × 181 offline and about 3.8 s end-to-end on Create in headless Chromium.
 - **Live:** merged as `0d80f7b` (PR #37) on December 5, 2026; Pages run 47584975499 succeeded, and the live editor loads `app.mjs?v=2.18.3`. Before merging, headless Chromium at 1440×900 and 390×844 showed every start's landmark chips (hidden on phones) and no console errors.
 
+## Guided tours — December 6, 2026 (cache `2.18.4`)
+
+Five short tours, written in plain language and run over the live editor, so each control can be tried while it is pointed at. **Welcome** opens on its own on a first visit, right after the first world is created from the New world menu, and can be skipped; **Sculpt the land**, **Water and rivers**, **Paint and biomes** and **Views, print and export** live at the top of Help. Tours that need a hidden control open the tool-settings flyout or the world panel for that step and close it afterwards. Progress is remembered per browser.
+
+The Help button had been hidden below 800 px since v2.1, which left phones with no way to reach Help. It now shows at every width; the header's icon buttons shrink at ≤500 px and the theme toggle hides below 380 px to make room.
+
+Checked in headless Chromium at 1440×900, 900×800 and 390×844: every step except the centred welcome finds its control, every tour records progress and hands back Raise, and there were no console errors.
+
+Help was reorganised at the same time. The old dialog was a wall of paragraphs; it is now **Tours and shortcuts**: the tour cards first, then four shortcut cards (Tools, Brush, Map, Edit and save) with key chips, then the tutorial and knowledge-base links. The prose about Worlds, Import, River and Path was dropped from Help because the tours and the knowledge base cover it.
+
+- **Live:** merged as `9b53a9f` (PR #34) on December 6, 2026; Pages run 47586155580 succeeded, and the live editor loads `app.mjs?v=2.18.4`. Checked against the live site in headless Chromium at 1440×900 and 390×844: Welcome after the first Create, five tours in Help, no console errors.
