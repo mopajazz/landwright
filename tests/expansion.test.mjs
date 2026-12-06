@@ -17,6 +17,3 @@ test('Medium Earth: sea in the west, Mount Mildly Doomed above the ash, the Lone
 test("Wester-O's: a wall of ice across the north, sea on both sides, desert in the south",()=>{const w=181,h=256,a=generate({w,h},42,{shape:'wester'}),at=(u,v)=>a[Math.floor((v+1)/2*h)*w+Math.floor((u+1)/2*w)];
  assert.ok(at(.0,-.62)>at(.0,-.5)+40&&at(.0,-.62)>at(.0,-.75)+25,'the wall stands above the land on both sides');assert.ok(at(-.97,0)<62&&at(.97,0)<62,'sea to the west and east');assert.ok(at(0,.86)>62,'land reaches the far south');});
 
-test('every start names its landmarks, once each, with a kind for its chip',async()=>{const {startLandmarks,STARTS}=await import('../starts.mjs');
- for(const shape of Object.keys(STARTS)){const list=startLandmarks(shape);assert.ok(list.length>=8,`${shape} has landmarks`);assert.equal(new Set(list.map(l=>l.name)).size,list.length,`${shape} lists each name once`);for(const l of list)assert.match(l.kind,/^(wall|volcano|range|plateau|peak|site|desert|lowland|lake)$/);}
- assert.ok(startLandmarks('kingdom').some(l=>l.name==='Mount Pyre-ish'),'twin peaks share one chip');assert.deepEqual(startLandmarks('flat'),[]);});

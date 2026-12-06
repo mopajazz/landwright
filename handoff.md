@@ -1,7 +1,7 @@
 # Landwright — engineering and product handoff
 
 **Documentation date:** December 6, 2026 (America/New_York)<br>
-**Displayed release:** `v2.18` · **Cache revision:** `2.18.4` · **Project schema written:** `9` or `10` (square), `11` (other pages)<br>
+**Displayed release:** `v2.18` · **Cache revision:** `2.18.5` · **Project schema written:** `9` or `10` (square), `11` (other pages)<br>
 **Repository:** https://github.com/mopajazz/landwright · **Live app:** https://mopajazz.github.io/landwright/
 
 This document describes **the app as it is now**. It is edited in place whenever behavior changes; it is not appended to. Release-by-release engineering notes (why decisions were made, measurements, rejected directions) live in [docs/release-history.md](docs/release-history.md). Source and tests are authoritative where this document and the code disagree; fix the document when that happens.
@@ -296,7 +296,7 @@ Semantic color tokens live in `theme.css`, loaded after `style.css`:
 | `library-view.mjs` | Draws library cards, Recently deleted and the per-world menu; no storage |
 | `editor.mjs` | Project validation, migration (v1–v10), sizes, default layers, brush-size helpers |
 | `terrain.mjs` | Deterministic generation and bounded sculpt strokes |
-| `starts.mjs` | Landmark plans for the eight land starts, `buildStart()`, lake digging, `startClimate()` biomes, `startLandmarks()` |
+| `starts.mjs` | Landmark plans for the eight land starts, `buildStart()`, lake digging, `startClimate()` biomes |
 | `flow.mjs` | Priority-flood water routing, flow accumulation, stream-power erosion (`erode`, `erodeBroad`) |
 | `start-waters.mjs` | Rivers and lakes for a new start (`startWaters`) and their preview mask (`waterCells`) |
 | `brushes.mjs` | Material table, footprints, alpha compositing, Land operation |
@@ -457,7 +457,7 @@ Also run `node --check` on changed modules and `git diff --check`.
 
 GitHub Pages builds `main:/` automatically (legacy build; no workflow file). Before merging a release PR:
 
-- Bump the cache revision **everywhere at once**: the `?v=` query on `style.css`, `theme.css` and `app.mjs` in `editor.html`, and on every local module import. `assets.test.mjs` checks they match. Current value: `2.18.4`. Update the footer version when appropriate. Documentation-only changes need no bump.
+- Bump the cache revision **everywhere at once**: the `?v=` query on `style.css`, `theme.css` and `app.mjs` in `editor.html`, and on every local module import. `assets.test.mjs` checks they match. Current value: `2.18.5`. Update the footer version when appropriate. Documentation-only changes need no bump.
 - Check help text, tutorial and KB against the implemented controls.
 
 After merging, find the Pages run for the exact merge commit, wait for success, then load the live site and confirm the footer and the changed flow. A push is not a deployment. To roll back, revert the faulty commits through a PR and verify Pages again; note any schema implications for files saved by the newer version.
