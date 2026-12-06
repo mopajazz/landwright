@@ -2,6 +2,8 @@
 
 This tutorial covers the current v2.11 interface. It takes you from a flat field to a sculpted map with a path, river, forests and visual atmosphere. [Open Landwright](https://mopajazz.github.io/landwright/) or browse the [knowledge base](kb/index.md).
 
+> **Prefer to be shown around?** Landwright opens a one-minute Welcome tour on your first visit. Four more tours (sculpting, water, paint and biomes, printing and export) are at the top of Help (**?**). Each one points at the real controls, so you can try them as you go.
+
 ## Before your first stroke: start with low Strength
 
 **Before using Raise or Lower, set Strength to around 5–10%. Make a short stroke, inspect the result in 3D, and build up with more strokes.** Raise and Lower start at 8%; press D/E to change it. The world's *Highest peak* and *Seabed floor* (World Settings) are never passed. Smooth and Flatten have their own Strength, starting at 35%.
