@@ -45,6 +45,10 @@ A minimalist, dependency-free browser map builder, inspired by WorldPainter's te
 
 Brush sizing follows [Inkarnate's documented controls](https://help.inkarnate.com/articles/4018103-brush-tool). Smooth moved from S to Q to avoid a conflict.
 
+## Desktop app
+
+Landwright also runs as a desktop app for Windows and macOS, wrapping the same files in Electron with its own window, native menus and offline storage. See [desktop/README.md](desktop/README.md) to run it, build installers, or publish a release (the **Desktop app** workflow builds both platforms).
+
 ## Development and hosting
 
 Serve this directory with any static HTTP server. GitHub Pages serves the root of `main`; `.nojekyll` bypasses Jekyll. There is no build step. Install test-only dependencies with `npm ci`, then run `npm test`. The application itself needs no dependencies. DOM interaction tests stub canvas drawing; they do not verify browser rendering or PNG encoding.

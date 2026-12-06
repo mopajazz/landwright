@@ -1,0 +1,122 @@
+{
+  "name": "landwright-desktop",
+  "productName": "Landwright",
+  "version": "2.18.7",
+  "description": "Landwright terrain studio as a desktop app for Windows and macOS.",
+  "author": "Landwright",
+  "private": true,
+  "type": "module",
+  "main": "main.mjs",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder",
+    "dist:mac": "electron-builder --mac",
+    "dist:win": "electron-builder --win",
+    "icon": "node scripts/make-icon.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "io.github.mopajazz.landwright",
+    "productName": "Landwright",
+    "copyright": "Landwright",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.mjs",
+      "app-protocol.mjs",
+      "menu.mjs",
+      "window-state.mjs",
+      "package.json",
+      "updater.mjs",
+      "update-version.mjs"
+    ],
+    "extraResources": [
+      {
+        "from": "..",
+        "to": "web",
+        "filter": [
+          "*.mjs",
+          "*.css",
+          "*.svg",
+          "editor.html",
+          "!landing*",
+          "!*.config.*"
+        ]
+      }
+    ],
+    "mac": {
+      "category": "public.app-category.graphics-design",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "dmg": {
+      "title": "Landwright",
+      "artifactName": "Landwright-${version}-mac.${ext}"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Landwright",
+      "artifactName": "Landwright-Setup-${version}-${arch}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Landwright-Portable-${version}.${ext}"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Graphics",
+      "icon": "build/icon.png"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "mopajazz",
+        "repo": "landwright",
+        "releaseType": "release"
+      }
+    ]
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mopajazz/landwright.git"
+  },
+  "homepage": "https://mopajazz.github.io/landwright/",
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  }
+}
