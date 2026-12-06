@@ -1,5 +1,5 @@
-import {dims} from './grid.mjs?v=2.18.4';
-import {flowRoute, accumulate, erodeBroad} from './flow.mjs?v=2.18.4';
+import {dims} from './grid.mjs?v=2.18.5';
+import {flowRoute, accumulate, erodeBroad} from './flow.mjs?v=2.18.5';
 // Starting worlds, planned like real regions.
 //
 // Each start is a written plan: a coastline, named mountain ranges, peaks,
@@ -541,18 +541,3 @@ export function startClimate(n, seed, shape, heights, noise) {
   return {zone, weight};
 }
 
-// The named places of a start, for the New world dialog: one entry per name,
-// biggest features first, each with a kind for its chip colour.
-export function startLandmarks(shape) {
-  const plan = STARTS[shape]; if (!plan) return [];
-  const out = [], seen = new Set();
-  const add = (name, kind) => { name = name.replace(/ \((left|right)\)$/, ''); if (!seen.has(name)) { seen.add(name); out.push({name, kind}); } };
-  for (const wl of plan.walls ?? []) add(wl.name, 'wall');
-  for (const p of plan.peaks ?? []) if (p.kind === 'volcano') add(p.name, 'volcano');
-  for (const r of plan.ranges ?? []) add(r.name, 'range');
-  for (const m of plan.mesas ?? []) add(m.name, 'plateau');
-  for (const p of plan.peaks ?? []) if (p.kind !== 'volcano') add(p.name, p.kind === 'dome' ? 'site' : 'peak');
-  for (const b of plan.basins ?? []) add(b.name, b.dunes ? 'desert' : 'lowland');
-  for (const l of plan.lakes ?? []) add(l.name, 'lake');
-  return out;
-}

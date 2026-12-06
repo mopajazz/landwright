@@ -595,3 +595,9 @@ Checked in headless Chromium at 1440×900, 900×800 and 390×844: every step exc
 Help was reorganised at the same time. The old dialog was a wall of paragraphs; it is now **Tours and shortcuts**: the tour cards first, then four shortcut cards (Tools, Brush, Map, Edit and save) with key chips, then the tutorial and knowledge-base links. The prose about Worlds, Import, River and Path was dropped from Help because the tours and the knowledge base cover it.
 
 - **Live:** merged as `9b53a9f` (PR #34) on December 6, 2026; Pages run 47586155580 succeeded, and the live editor loads `app.mjs?v=2.18.4`. Checked against the live site in headless Chromium at 1440×900 and 390×844: Welcome after the first Create, five tours in Help, no console errors.
+
+## Shorter start descriptions — December 6, 2026 (cache `2.18.5`)
+
+The user found the starter-map descriptions far too long and preferred the earlier, funnier ones, and did not like the landmark chips under them. Every land start now has a one- or two-line description: a short line about the land and one joke, about a third of the previous length. Several reuse the pre-2.18.3 jokes; North-ish Kingdoms, Nearly Narnia and Semi-Final Fantasy were rewritten because their old text described the old maps (the old Mountain Kingdom put the mountains in the east; Coast and Gulf had a long gulf rather than an inland sea).
+
+The landmark chips are gone from the New world dialog, with `startLandmarks()` and its chip CSS (including the phone rule that clamped the long description to four lines). The plans in `starts.mjs` keep their landmark names; only the dialog stopped listing them. A new test caps each description at 140 characters and checks that no chip list remains.
