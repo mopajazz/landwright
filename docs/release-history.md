@@ -614,3 +614,5 @@ The user noticed that the brush's density slider only did anything for Forest an
 - **Saving.** Optional base64 `surfaceCharacter`, omitted when the whole field is neutral, so the schema stays at 9/10/11 and older builds simply ignore it. Validated on import like material coverage.
 - **Art direction.** These are first-pass looks by Claude, checked as a swatch sheet (every material at 0/25/50/75/100%) and in the editor in headless Chromium. Mud's puddles were redone twice (streaks, then oversized blue pools). The exact looks are open to art-direction review.
 - Not verified: real GPU, touch, and how the dials read on a large painted world in 3D.
+- **Shortcuts:** `[` / `]` step the dial (or Forest Density) by 5%, Shift by 20%, only in Paint.
+- **Live:** merged as `78154ba` (PR #42) on December 6, 2026; Pages run 47609276771 succeeded, and the live editor loads `app.mjs?v=2.18.6`. Checked against the live site in headless Chromium at 1440×900: the Heat dial shows for Lava, `]` steps it, no page errors.
