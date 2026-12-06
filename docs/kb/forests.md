@@ -4,7 +4,7 @@
 
 1. Select **Paint (P/B)** and **Forest** in the material palette. This keeps Paint selected; there is no extra tool or Forest Scatter footprint.
 2. Choose a footprint and brush size. Soft Round gives gentle boundaries; Hard Round makes a clear patch; Coastline and Grain also work.
-3. Set **Forest density** (default 65%). Start around 40–65% for open woodland. Set Opacity below 100% for a gentler application.
+3. Set **Density** (default 65%), the dial under Size and Opacity; `[` and `]` adjust it. Start around 40–65% for open woodland. Set Opacity below 100% for a gentler application.
 4. Brush across suitable land. Switch to 3D to inspect the integrated canopy following the slopes.
 
 Forest paints tree density, leaving ground color and elevation intact. Other materials still paint the ground. Density is a **target**, not a growth rate: on empty land, density 80% at opacity 50% gives 40% density; a second separate stroke approaches 60%. Repeated samples within one held stroke do not multiply opacity. A lower target thins existing woodland.
