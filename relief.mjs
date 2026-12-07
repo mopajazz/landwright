@@ -1,6 +1,6 @@
 import {dims} from './grid.mjs?v=2.18.7';
 // Relief in motion: terrain tools change a target height map, and the real bed
-// heaves toward it over about a second and a half. Every brush algorithm still sees
+// heaves toward it in well under a second. Every brush algorithm still sees
 // the heights it would have produced (the target), while the water, erosion and
 // drawing see the ground actually rise and sink, so the sea sheds off land that
 // heaves out of it and pours into ground that drops.
@@ -9,12 +9,12 @@ import {dims} from './grid.mjs?v=2.18.7';
 // gathers speed, heaves past the target by about OVERSHOOT and settles back,
 // so rising land surges up out of the sea and sinking land dips and rebounds.
 // With DAMPING ζ and frequency OMEGA the first peak comes at
-// π / (OMEGA·√(1−ζ²)) ≈ 0.7 s and the motion has settled by about 1.5 s.
+// π / (OMEGA·√(1−ζ²)) ≈ 0.37 s and the motion has settled by about 0.7 s.
 // Nothing here is saved; `flush` lands everything at once whenever the app
 // needs the final ground (a new stroke, undo, saving).
 
-export const DAMPING = .6, OMEGA = 5.6;    // ζ, rad/s
-export const OVERSHOOT = Math.exp(-Math.PI * DAMPING / Math.sqrt(1 - DAMPING * DAMPING)); // ≈ 0.095
+export const DAMPING = .7, OMEGA = 12;       // ζ, rad/s
+export const OVERSHOOT = Math.exp(-Math.PI * DAMPING / Math.sqrt(1 - DAMPING * DAMPING)); // ≈ 0.046
 const DONE = 1e-3, STILL = 2e-3;           // close enough, slow enough to count as arrived
 const MAX_STEP = 16;                       // ms per integration substep
 
