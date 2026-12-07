@@ -640,3 +640,13 @@ Three connected Paint changes, aimed at one experience: looking at a bare slope,
 - **Not checked:** real GPU, touch devices.
 - **Pre-existing, unchanged:** vertical streaks in the water at a creek's source after reopening a world show the same in the old build without any paint.
 - **Live:** merged as `18d8e4d` (PR #45) on December 6, 2026; Pages run 47703332314 succeeded, and the live editor loads `app.mjs?v=2.18.7`. Checked against the live site in headless Chromium at 1440×900: four palette groups, Scree Busyness dial, Forest Density, Appalachian Cove, no page errors. `claude/cool-gates-1giroa` deleted.
+
+## Desktop app and its first release — December 6–7, 2026 (`desktop-v2.18.7`)
+
+The Electron app (`desktop/`, PR #44, started in another session) was brought up to date with `main` at 2.18.7 and given auto-update before merging as `af65a8b`.
+
+- **Updates** (`desktop/updater.mjs`): checks 15 s after launch, every 6 h, and from **Check for Updates…**. The Windows installer updates itself through electron-updater (background download, restart prompt, otherwise installs on quit, saving the open world first). macOS and the portable `.exe` read the latest release from the GitHub API and offer the download page, because Squirrel.Mac refuses unsigned apps. Moving the Mac to full auto-update needs an Apple Developer ID, notarization and a `zip` target.
+- **Version discipline:** `desktop/package.json`'s version must equal the web cache revision (a desktop test enforces it), and the release is named after it.
+- **Releasing without tags** (PR #47, `dd8e34f`): the user found pushing a tag by hand confusing, and this session's proxy refuses tag pushes (403). The workflow now makes the draft release from **Run workflow** on `main`, named from the package version, and refuses a name that already exists. Claude can trigger it through the Actions API.
+- **First release:** run 47719454869 built both platforms and drafted `desktop-v2.18.7`; the user published it on December 7, 2026. `latest.yml` (version 2.18.7, three NSIS installers) and `releases/latest` both resolve without authentication, which is what installed copies use.
+- **Not verified:** installing, launching or self-updating on real Windows or macOS machines; the self-update path first runs when a later version is published.
