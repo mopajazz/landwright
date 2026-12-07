@@ -1,6 +1,6 @@
 # Living surface: sharp GPU maps and land that pushes back
 
-**Date:** 2026-12-07 · **Status:** draft for approval · **Scope:** projects 1 and 2 of 3 (see *Sequence*)
+**Date:** 2026-12-07 · **Status:** awaiting owner approval · **Scope:** projects 1 and 2 of 3 (see *Sequence*)
 
 ## Intent and the why
 
@@ -48,7 +48,7 @@ The desktop app (Electron, so Chromium, so WebGL2 is always available) is the re
 - **A slower editor.** Sculpting and painting at 256 must stay as responsive as today on the same machine.
 - **Screen and export disagree.** What you see in 2D is what prints, minus editor overlays.
 - **The browser becomes second-class.** The same GPU path runs in browsers with WebGL2.
-- **Old worlds become unrecognisable.** See *Open: existing painted worlds*.
+- **Old worlds become unrecognisable.** Existing worlds open with *Let the land decide* off (section 6).
 
 ## Constraints
 
@@ -142,10 +142,18 @@ The rules module runs on the CPU as well as in the shader. Forest push-back (tre
 - **3D** samples the same surface by rendering it into a texture at a suitable size (builder's latitude on size and refresh).
 - The **CPU renderers stay** as they are, used when WebGL2 is unavailable or the context is lost.
 
-### 5. Starter maps and existing worlds
+### 5. Unpainted ground is dressed too (owner's decision)
 
-- New worlds: `startClimate()` biome paint becomes intent like any other paint, so starts get push-back for free (treelines, scree under cliffs, beaches only on gentle shores).
-- Existing worlds: see *Open* below.
+Natural cover applies everywhere, painted or not. Where a world has no paint, the land still shows what it would grow or expose: bare rock on cliffs, scree gathered at their feet, snow on high and shaded ground, beaches on gentle shores, meadow on floodplains, forest only where painted (unpainted ground doesn't sprout trees). This replaces today's plain unpainted look whenever the world's switch (below) is on.
+
+### 6. "Let the land decide": a per-world switch (owner's decision)
+
+- One switch per world, in **World Settings**, labelled **Let the land decide** (wording is the builder's to polish with the UX copy rules).
+- **On:** push-back on painted intent, plus natural cover on unpainted ground (sections 2 and 5). Insist strokes work.
+- **Off:** the world looks as it does today: paint shows as painted, unpainted ground keeps its current look. It still gets the sharp GPU drawing (smooth shorelines and contours, real export detail). The Insist toggle is hidden or disabled.
+- **New worlds** (every start, Open ocean and Flat grass) are created with it **on**. **Existing worlds** open with it **off**, so nobody's map changes without their say-so.
+- Turning it on or off is a single undoable step, saved as an optional project field (for example `livingSurface: true`). A missing field means off, so there's no schema bump, and older versions ignore it.
+- Starter maps: with the switch on, `startClimate()` biome paint is intent like any other paint, so starts get treelines, scree under cliffs and beaches only on gentle shores.
 
 ## Testing and verification
 
@@ -164,6 +172,7 @@ The rules module runs on the CPU as well as in the shader. Forest push-back (tre
 
 Shader structure and file layout; the exact smooth filter; noise functions; thresholds and tuning of every rule; how environment passes are scheduled (worker or idle slices) and faded; tiling strategy for large exports; 3D texture size and refresh; the insist-visibility cue's look; whether Parchment and Terrain share one shader with modes or are two.
 
-## Open: decisions for the owner
+## Decisions log
 
-- **Existing painted worlds** (see the conversation).
+- Owner: sharp 2D, print and Parchment first; GPU; same path in browser and desktop; approach B; continuous push-back with an Insist override; natural cover on unpainted ground; per-world switch, on for new worlds and off for existing ones.
+- Mine (owner to check): Path and Parchment ink strokes always insist (3a); forest rules also drive the derived canopy and stack on the existing eligibility rules (3b); CPU renderers stay as the fallback without push-back; the override is a 1-byte optional field; the Insist toggle sits in Paint's extras row; the northern-hemisphere sun default.
