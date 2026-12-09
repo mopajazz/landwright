@@ -1,5 +1,5 @@
 const KEY='landwright-ui';
-export function normalizePreferences(value={}){let s=value&&typeof value==='object'?value:{};return{theme:s.theme==='light'?'light':'dark',sidebarWidth:Math.max(180,Math.min(360,Number.isFinite(s.sidebarWidth)?s.sidebarWidth:228)),collapsed:s.collapsed===true,rightCollapsed:s.rightCollapsed===true,preview3d:s.preview3d!==false};}
+export function normalizePreferences(value={}){let s=value&&typeof value==='object'?value:{};return{theme:s.theme==='light'?'light':'dark',sidebarWidth:Math.max(180,Math.min(360,Number.isFinite(s.sidebarWidth)?s.sidebarWidth:256)),collapsed:s.collapsed===true,rightCollapsed:s.rightCollapsed===true,preview3d:s.preview3d!==false};}
 export function effectiveSidebarWidth(preferred,viewport){return Math.max(128,Math.min(preferred,360,viewport-(viewport<=800?180:viewport<=1100?470:510)));}
 export function initUI(doc=document,storage=localStorage,{onLayout=()=>{},onPreview3d=()=>{}}={}){
  const $=id=>doc.getElementById(id),root=doc.documentElement,body=doc.body;let saved=null;try{saved=JSON.parse(storage.getItem(KEY));}catch{}let prefs=normalizePreferences(saved);if(!saved&&(globalThis.innerWidth||doc.defaultView?.innerWidth||1280)<800)prefs.collapsed=true;

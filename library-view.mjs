@@ -1,7 +1,7 @@
-import{relativeTime,daysLeft,formatBytes}from'./library.mjs?v=2.18.7';
+import{relativeTime,daysLeft,formatBytes}from'./library.mjs?v=2.19.0';
 // DOM for the Worlds library: cards, Recently deleted and the per-world menu.
 // It only draws; app.mjs owns storage and the open world.
-export const MAP_SIZES=[1024,2048,4096];
+export const MAP_SIZES=[1024,2048,4096,8192];
 
 function make(doc,tag,props={},...kids){
  const el=doc.createElement(tag);

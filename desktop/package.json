@@ -1,7 +1,7 @@
 {
   "name": "landwright-desktop",
   "productName": "Landwright",
-  "version": "2.18.7",
+  "version": "2.19.0",
   "description": "Landwright terrain studio as a desktop app for Windows and macOS.",
   "author": "Landwright",
   "private": true,

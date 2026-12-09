@@ -1,9 +1,9 @@
-import {dims} from './grid.mjs?v=2.18.7';
+import {dims} from './grid.mjs?v=2.19.0';
 // Small 3D overview of the world for the right panel. It reuses the Canvas 2D
 // terrain renderer at a coarse step so it stays cheap while you edit in 2D. It
 // reads the same surface heights and map rasters as the main view and writes
 // nothing back: it is a picture of the world, never part of it.
-import{renderTerrain}from'./terrain3d.mjs?v=2.18.7';
+import{renderTerrain}from'./terrain3d.mjs?v=2.19.0';
 
 export const PREVIEW_INTERVAL=140;
 export const previewStep=n=>{const{w,h}=dims(n);return Math.max(2,Math.round(Math.max(w,h)/64));};

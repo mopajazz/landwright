@@ -129,7 +129,7 @@ test('Erase is removed from the toolbar and E no longer selects a tool',()=>{ass
 test('opacity shortcuts respect typing and dialogs',()=>{clickTool('paint');$('opacity').value='50';$('worldname').dispatchEvent(new w.KeyboardEvent('keydown',{key:'e',bubbles:true}));assert.equal($('opacity').value,'50');$('help').click();key('d');assert.equal($('opacity').value,'50');$('helpdialog').close();});
 
 
-test('New World previews shape and detail without modifying the current map',async()=>{const before=await state();$('new').click();assert.equal($('newdialog').getAttribute('aria-labelledby'),'new-world-title');$('world-size').value='192';$('world-size').dispatchEvent(new w.Event('change'));doc.querySelector('[data-shape="flat"]').click();assert.equal($('world-preview').width,192);assert.match($('new-world-summary').textContent,/192 × 192/);assert.match($('shape-description').textContent,/level|flat/i);assert.match($('world-size-help').textContent,/export/i);$('newdialog').close('cancel');assert.deepEqual(await state(),before);});
+test('New World previews shape and detail without modifying the current map',async()=>{const before=await state();$('new').click();assert.equal($('newdialog').getAttribute('aria-labelledby'),'new-world-title');$('world-size').value='192';$('world-size').dispatchEvent(new w.Event('change'));doc.querySelector('[data-shape="flat"]').click();assert.equal($('world-preview').width,192);assert.match($('new-world-summary').textContent,/192 × 192/);assert.match($('shape-description').textContent,/level|flat/i);assert.match($('world-size-help').textContent,/download/i);assert.equal(doc.querySelector('[data-detail="192"]').getAttribute('aria-pressed'),'true','the size buttons follow the chosen detail');$('newdialog').close('cancel');assert.deepEqual(await state(),before);});
 test('New World adds a world instead of offering to replace or back up the open one',()=>{$('new').click();assert.equal($('backup-world'),null);assert.match(doc.querySelector('.world-backup').textContent,/beside your others/);$('newdialog').close('cancel');});
 test('Download artwork from Worlds: map sizes and heightmap, for the open world and a closed one',async()=>{await settle();const before=await state(),openId=app.libraryState().currentId;const original=w.HTMLCanvasElement.prototype.toBlob;const sizes=[];w.HTMLCanvasElement.prototype.toBlob=function(cb){sizes.push([this.width,this.height]);cb(new Blob(['image']));};try{$('worlds').click();assert.equal($('library').open,true);for(const n of[1024,2048,4096]){await menuAction(openId,`map-${n}`);assert.deepEqual(sizes.at(-1),[n,n]);assert.ok(same(await state(),before));}await menuAction(openId,'heightmap');assert.deepEqual(sizes.at(-1),[before.size,before.size]);const other=app.libraryState().worlds.find(w=>w.id!==openId&&!w.deleted);assert.ok(other,'another world exists from earlier tests');blobs=[];await menuAction(other.id,'map-1024');assert.deepEqual(sizes.at(-1),[1024,1024]);assert.equal(blobs.length,1);assert.ok(same(await state(),before),'rendering a closed world leaves the open world untouched');assert.equal(app.libraryState().currentId,openId);await menuAction(other.id,'heightmap');assert.deepEqual(sizes.at(-1),[other.size,other.size]);}finally{w.HTMLCanvasElement.prototype.toBlob=original;$('library').close();}});
 
@@ -412,4 +412,22 @@ test('Appalachian Cove paints ground and canopy in one undo, leaves height alone
  assert.deepEqual(erased.heights,before.heights);
  $('undo').click();
  doc.querySelector('#palette [data-material="1"]').click();
+});
+test('height shows beside the cursor for Raise, Lower and Flatten only; Alt + click sets the Flatten target',async()=>{
+ $('mode2d').click();flatTestWorld();const box=$('cursor-height'),move=(t,x=520,y=390,more={})=>$('map')['on'+t](new w.MouseEvent(t,{clientX:x,clientY:y,button:0,bubbles:true,...more}));
+ clickTool('raise');move('pointermove');assert.equal(box.hidden,false,'Raise shows the height');
+ assert.equal(box.querySelector('b').textContent,$('heightstatus').textContent.replace('Height: ',''));assert.equal(box.querySelector('span').hidden,true,'only Flatten shows the target line');
+ clickTool('flatten');move('pointermove');assert.equal(box.hidden,false);assert.equal(box.querySelector('span').hidden,false);assert.match(box.querySelector('span').textContent,/target/);
+ const before=await state();$('target').value='150';$('target').oninput();
+ move('pointerdown',520,390,{altKey:true});move('pointerup',520,390,{altKey:true});
+ assert.equal($('target').value,'80','Alt + click takes the target from the flat ground');assert.deepEqual((await state()).heights,before.heights,'Alt + click does not flatten');
+ assert.match(box.querySelector('span').textContent,/at target/);
+ clickTool('paint');assert.equal(box.hidden,true,'switching to Paint hides it');move('pointermove');assert.equal(box.hidden,true,'Paint never shows it');
+ clickTool('lower');move('pointermove');assert.equal(box.hidden,false);move('pointerleave');assert.equal(box.hidden,true,'leaving the map hides it');
+});
+test('tool buttons use one plain mark each and keep their names and keys',()=>{
+ const marks=[...doc.querySelectorAll('#tools [data-tool]')].map(b=>[b.dataset.tool,b.querySelector('svg.tool-icon')?.innerHTML.length>0,b.textContent.trim().replace(/[A-Z]$/,'')]);
+ assert.deepEqual(marks.map(m=>m[0]),['raise','lower','smooth','flatten','river','land','path','paint']);
+ assert.ok(marks.every(m=>m[1]),'every tool has an icon');
+ assert.match(doc.querySelector('[data-tool="raise"] svg').innerHTML,/m5 16 7-8 7 8/,'Raise is a caret up');assert.match(doc.querySelector('[data-tool="lower"] svg').innerHTML,/m5 8 7 8 7-8/,'Lower is a caret down');assert.match(doc.querySelector('[data-tool="flatten"] svg').innerHTML,/M4 18h16/,'Flatten is a line');
 });

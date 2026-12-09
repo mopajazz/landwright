@@ -1,4 +1,4 @@
-import {dims} from './grid.mjs?v=2.18.7';
+import {dims} from './grid.mjs?v=2.19.0';
 // Derived raster storage only. Compare cell inputs, then repaint the affected
 // pixel rectangle plus interpolation/shadow neighbors at the original resolution.
 // `n` is the grid size (a number for a square grid, or {w, h}); `width` is the

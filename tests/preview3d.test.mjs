@@ -4,7 +4,7 @@ import{projectTerrain}from'../terrain3d.mjs';
 import{normalizePreferences}from'../ui.mjs';
 import{terrainScale}from'../terrain3d.mjs';
 test('3D preview stays coarse and fits a panel-sized canvas',()=>{assert.equal(previewStep(128),2);assert.equal(previewStep(256),4);assert.equal(previewStep(512),8);let w=222,h=158,s=terrainScale(w,h,{zoom:previewZoom(w,h),size:256});assert.ok(s*256*Math.SQRT2<=w*1.05,'map diagonal fits the preview width at any yaw');assert.ok(s*256*Math.SQRT2>=w*.85,'map fills most of the preview');});
-test('right panel preferences default to expanded with the preview on',()=>{assert.deepEqual(normalizePreferences({}),{theme:'dark',sidebarWidth:228,collapsed:false,rightCollapsed:false,preview3d:true});assert.equal(normalizePreferences({preview3d:false}).preview3d,false);assert.equal(normalizePreferences({rightCollapsed:true}).rightCollapsed,true);});
+test('right panel preferences default to expanded with the preview on',()=>{assert.deepEqual(normalizePreferences({}),{theme:'dark',sidebarWidth:256,collapsed:false,rightCollapsed:false,preview3d:true});assert.equal(normalizePreferences({preview3d:false}).preview3d,false);assert.equal(normalizePreferences({rightCollapsed:true}).rightCollapsed,true);});
 test('preview renders coalesce, skip while disabled, and never touch the scene',()=>{
  let calls=0,timers=[],clock=0,listeners={};
  const ctx=new Proxy({getImageData:(x,y,a,b)=>({data:new Uint8ClampedArray(a*b*4)})},{get:(o,k)=>k in o?o[k]:()=>{calls++;}});

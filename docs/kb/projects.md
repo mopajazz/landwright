@@ -10,7 +10,7 @@ New world and Import add a world; they never replace the one you have open. Undo
 
 All three are in each world's **⋯** menu in Worlds, for open and closed worlds alike.
 
-- Map image:1024², 2048², or 4096² top-down PNG of the selected visualization and visible content, including static forests and visible legacy artwork.
+- Map image:1024², 2048², 4096² or 8192² top-down PNG of the selected visualization and visible content, including static forests and visible legacy artwork.
 - Heightmap:N² grayscale PNG of actual terrain, including the carved river bed, without water surfaces, trees, or buildings.
 - Project JSON: editable authoritative data, not an image.
 

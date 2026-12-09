@@ -1,4 +1,4 @@
-import {dims} from './grid.mjs?v=2.18.7';
+import {dims} from './grid.mjs?v=2.19.0';
 // The first eight channels retain their legacy order. Forest belongs to the canopy layer.
 export const MATERIAL_IDS = Object.freeze([1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12]);
 const legacyChannels = 8;
