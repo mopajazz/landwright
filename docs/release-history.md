@@ -661,3 +661,70 @@ Asked for by the user after a first-time tester (a family member) found the inte
 - **Downloads** gain an 8192-pixel map image so 8K means what it says.
 
 Verified with the full suite (296 tests, including new ones for the cursor height, Alt + click and the marks) and by screenshots in headless Chromium at 1440×900 (Canvas fallback; Google Fonts were unreachable in the sandbox, so Atkinson Hyperlegible itself was not seen rendering). Not verified: a real GPU, touch, light theme by eye, and the 8K download's memory use in a real browser.
+
+## River stroke baseline — December 10, 2026 (visual pass Phase 0)
+
+Phase 0 of the [visual pass](plans/2026-12-09-visual-pass.md): one River stroke timed part by part, so every later visual-pass PR is compared against the same numbers. No app code changed. The profiler, its method and the raw summary are committed in [`studies/river-stroke-profile/`](../studies/river-stroke-profile/README.md) (`summary.json`); `tests/river-stroke-profile.test.mjs` keeps its source rewrites in step with `app.mjs`.
+
+**Setup.** `main` at `e17d108` (v2.19, cache `2.19.0`). Headless Chromium 158 at 1440 × 900, DPR 1, three fresh-context runs per case. Breath of the Mild, Square, seed 42, at 4K (256) and 8K (512), erosion Off, Gentle and Wild. River with its defaults (brush 42, Carve depth 1.5): a 60-block stroke down the steepest descent from a fixed lattice (the flank of Mildly Concerning Mountain, NE), drawn by a hand that takes 2 s, then 5 s of release. Off is a reference for the wand alone.
+
+**Machine caveat.** This ran in a cloud container: 4 vCPU Xeon at 2.3 GHz, no GPU, so Chromium rasterised Canvas 2D in software. Absolute times are several times what the M5 in [terrain-resolution-512.md](terrain-resolution-512.md) would show, and `draw` at 8K (about 18 ms a frame, compositing the 2048² ground canvas) is probably mostly that software raster. The **shares** are the finding; rerun the script on the M5 for absolute numbers before using the gates in Feature 1b.
+
+### During the stroke (about 2.4 s at 4K, 4 s at 8K)
+
+| Part (ms of main-thread work per second) | 4K Off | 4K Gentle | 4K Wild | 8K Off | 8K Gentle | 8K Wild |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Ground repaint**: colour pass + `renderEarthen` (`texture`) | **357** | **357** | **368** | **631** | **601** | **620** |
+| of which `renderEarthen` | 292 | 302 | 317 | 580 | 551 | 573 |
+| Woodland raster (`renderWoodland`) | 85 | 79 | 83 | 123 | 134 | 125 |
+| `updateSurface` (incl. `buildWoodland`) | 44 | 41 | 38 | 50 | 51 | 47 |
+| Right-panel 3D preview | 52 | 54 | 50 | 17 | 24 | 17 |
+| Water steps (`field.step`) | 93 | 77 | 78 | 48 | 61 | 58 |
+| Erosion (`erodeField`) | 0 | 21 | 18 | 0 | 1 | 2 |
+| Bank slump (`slump`) | 0 | 0 | 16 | 0 | 0 | 6 |
+| `relief.step` | 0 | 0 | 0 | 0 | 0 | 0 |
+| Water layer (`redrawWater`) | 11 | 10 | 10 | 8 | 8 | 7 |
+| 2D composite (`draw`) | 4 | 5 | 4 | 47 | 47 | 47 |
+| Pointer handler incl. `wandDab` | 3 | 3 | 4 | 2 | 2 | 1 |
+| Frame interval median / p95 (ms) | 33 / 150 | 50 / 167 | 50 / 150 | 83 / 1033 | 67 / 1100 | 67 / 1167 |
+| Intervals over 20 ms (3 runs) | 82 of 114 | 85 of 99 | 88 of 103 | 30 of 33 | 31 of 34 | 32 of 35 |
+| Ground rebuilds per second | 5.7 | 4.9 | 4.8 | 1.1 | 1.1 | 1.1 |
+| One ground repaint, p95 (ms) | 97 | 82 | 79 | 801 | 742 | 738 |
+| Erosion / water steps per second | 0 / 20 | 23 / 13 | 23 / 14 | 0 / 2 | 4 / 3 | 4 / 2 |
+
+### The 5 s after release
+
+| Part (ms of main-thread work per second) | 4K Off | 4K Gentle | 4K Wild | 8K Off | 8K Gentle | 8K Wild |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Ground repaint** (`texture`) | 0 | **154** | **152** | 0 | **588** | **544** |
+| Woodland raster + `updateSurface` | 0 | 45 | 44 | 0 | 141 | 131 |
+| Right-panel 3D preview | 71 | 63 | 65 | 81 | 24 | 28 |
+| Water steps (`field.step`) | **250** | 117 | 119 | **368** | 65 | 86 |
+| Erosion + slump | 0 | 39 | 62 | 0 | 1 | 3 |
+| Water layer (`redrawWater`) | 22 | 17 | 16 | 56 | 10 | 12 |
+| 2D composite (`draw`) | 4 | 4 | 4 | 353 | 60 | 78 |
+| Frame interval median / p95 (ms) | 17 / 33 | 17 / 100 | 17 / 117 | 50 / 83 | 67 / 800 | 67 / 717 |
+| Intervals over 20 ms (3 runs) | 207 of 681 | 180 of 543 | 212 of 471 | 312 of 312 | 69 of 69 | 81 of 81 |
+| Erosion / water steps per second | 0 / 55 | 43 / 22 | 42 / 21 | 0 / 19 | 4 / 3 | 4 / 4 |
+
+### Carving depth
+
+Mean cut along the path the app received, in height units, averaged over three runs. "Erosion after release" is the extra depth between release and 5 s later in the same run, so stroke geometry cancels out.
+
+| | 4K Off | 4K Gentle | 4K Wild | 8K Off | 8K Gentle | 8K Wild |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Mean cut at release | 6.0 | 3.5 | 3.4 | 6.5 | 8.1 | 8.1 |
+| Mean cut after 5 s | 6.0 | 7.7 | 9.5 | 6.5 | 7.8 | 5.7 |
+| **Erosion after release** (per run) | 0 | **+4.2** (3.8, 4.2, 4.6) | **+6.1** (6.5, 7.2, 4.5) | 0 | **−0.4** (−0.1, −0.4, −0.6) | **−2.4** (−1.4, −2.5, −3.2) |
+| Pointer moves the app received in a 2 s stroke | 9–13 | 10 | 9–10 | 2–3 | 2–3 | 2–3 |
+
+The cut at release varies a lot between runs (4K Off: 3.0, 8.7 and 6.2), because a busy page receives only a handful of pointer moves and the wand carves straight chords between them; compare levels with the after-release row. Every edit window had closed by 5 s.
+
+### What it says
+
+- **The ground repaint dominates.** At 4K it is about 36% of the main thread during the stroke (357–368 ms a second, up to about 100 ms per repaint), and with the woodland raster, `updateSurface` and the right-panel preview the rebuild chain is about half. Water is 8–9% and erosion 2–4%. At 8K the repaint alone is about 60% (up to 800 ms per repaint), so a 2 s stroke reaches the app as 2 or 3 pointer moves and is drawn as straight chords. By the plan's rule this means **Feature 2 also fixes much of the sluggishness**, and Feature 1a should follow it rather than jump ahead.
+- **Erosion is starved, not slow.** Erosion ticks ride on frames, so it gets 23 steps a second during a 4K stroke and 42–43 after release (the plan estimated 67), and about 4 a second at 8K. Each step costs only 1.5–2.5 ms at 4K. After release at 4K, a Gentle or Wild window also repaints the ground every 600 ms, which halves the water steps compared with Off (22 against 55 a second).
+- **At 8K, erosion after release fills the channel instead of cutting it** (−0.4 Gentle, −2.4 Wild): at 3–4 steps a second deposition and slump win. At 4K, Wild cuts about 1.5× as much as Gentle in the window.
+- **The relief spring costs a River stroke nothing.** River writes the bed directly (only Raise, Lower, Smooth, Flatten and Land ease), so `relief.step` never ran. That answers 1a.5: no River-only shortening is needed.
+- **One water step at 8K takes 16–20 ms**, longer than the whole `FLOW_BUDGET` (6 ms), so the budget cannot hold at 8K; with no erosion, water and `draw` make every 8K frame over 20 ms after release.
+- **Not measured:** a real GPU, the M5 (absolute timings), the 3D view, touch, and Canvas fallback differences. GC and browser input dispatch are inside the frame intervals but outside the named parts.

@@ -1,6 +1,6 @@
 # Visual pass: lighting, water, strata, detail and carving
 
-**Planned:** December 9, 2026, with the user. **Status:** not started; Phase 0 comes first. Written against `c5bffd8` (v2.19). Working copy kept in the user's Claude Doc "Landwright visual pass"; this file is the repository copy. Reference: the user's "Deep Time" geological simulator artifact (single-file WebGL 2 erosion sim) is the model these features borrow from.
+**Planned:** December 9, 2026, with the user. **Status:** Phase 0 done (December 10, 2026; results in `docs/release-history.md`, *River stroke baseline*): the ground repaint dominates, so Feature 2 is next. Written against `c5bffd8` (v2.19). Working copy kept in the user's Claude Doc "Landwright visual pass"; this file is the repository copy. Reference: the user's "Deep Time" geological simulator artifact (single-file WebGL 2 erosion sim) is the model these features borrow from.
 
 ## Why Deep Time feels better
 
@@ -63,6 +63,8 @@ Measure before changing anything: the diagnosis above is read from code, not tim
 5. Also record how deep the channel is after 5 s (minimum bed along the stroke against the start). That is the carving-speed number 1a and 1b are judged on.
 
 **Done when** the table is in `release-history.md` and says which part dominates. If `renderEarthen` dominates, Feature 2 also fixes much of the sluggishness. If erosion dominates, do 1a early.
+
+**Result (December 10, 2026).** Done: see *River stroke baseline* in `docs/release-history.md` and `studies/river-stroke-profile/`, whose script every later PR reruns. The ground repaint (`renderEarthen` and its colour pass) dominates: about 36% of the main thread during a 4K stroke and about 60% at 8K, against 8–9% for water and 2–4% for erosion. Erosion gets fewer steps than estimated (23 a second during a 4K stroke, 42 after release, about 4 at 8K) because its ticks ride on starved frames. River strokes never use the relief spring, so 1a.5 needs no change. Measured in a cloud container without a GPU; rerun on the M5 for absolute numbers before the 1b gate.
 
 ## Feature 2: per-pixel lighting on the GPU
 
@@ -177,7 +179,7 @@ The carving feel comes from how many erosion steps run each second, not from how
 2. **Retune the levels.** Give Lively and Wild a higher `MAX_CUT` and capacity, so a slow stroke on Wild visibly cuts a gorge within the window. Leave Gentle as the user chose it.
 3. **Keep the window open while water is still cutting.** End it when total bed change per tick drops below a threshold, capped at 8 s, instead of a fixed few seconds. Undo still treats the stroke and its aftermath as one step.
 4. **Mud is already there.** `writeWater` already tints water by suspended sediment. Its better-looking version is part of Feature 6, so leave it out of 1a.
-5. **Relief easing:** measure it in Phase 0. If it's a large part of the delay, shorten it for River strokes only and keep the heave for Raise and Lower, which Jamie liked.
+5. **Relief easing:** measure it in Phase 0. If it's a large part of the delay, shorten it for River strokes only and keep the heave for Raise and Lower, which Jamie liked. *(Phase 0: River strokes write the bed directly and never ease, so there is nothing to shorten.)*
 
 A Web Worker would take erosion off the main thread. GitHub Pages can't send the headers that `SharedArrayBuffer` needs, though, so it would copy buffers every tick. Try it only if Phase 0 shows erosion itself blocking frames.
 

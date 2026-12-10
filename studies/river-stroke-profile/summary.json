@@ -1,0 +1,1672 @@
+{
+ "date": "2026-12-10T03:49:13.057Z",
+ "browser": "158.0.8127.88",
+ "viewport": "1440x900 DPR 1",
+ "strokeBlocks": 60,
+ "strokeMs": 2000,
+ "releaseMs": 5000,
+ "cases": {
+  "256-off": {
+   "stroke": {
+    "seconds": 2.34,
+    "erosionStepsPerSecond": 0,
+    "groundRebuildsPerSecond": 5.7,
+    "framesDrawnPerSecond": 15.83,
+    "frames": 114,
+    "interval": {
+     "median": 33.4,
+     "p95": 150.1,
+     "over20": 82
+    },
+    "waterStepsPerSecond": 20.25,
+    "parts": {
+     "pointermove": {
+      "median": 0,
+      "p95": 0.8,
+      "totalPerSecond": 3.07
+     },
+     "wandDab": {
+      "median": 0,
+      "p95": 0.6,
+      "totalPerSecond": 2.41
+     },
+     "water.step": {
+      "median": 6.1,
+      "p95": 9.6,
+      "totalPerSecond": 92.55
+     },
+     "erodeField": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "slump": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "erodeSession": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "relief.step": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "updateSurface": {
+      "median": 0,
+      "p95": 10.6,
+      "totalPerSecond": 44.11
+     },
+     "buildWoodland": {
+      "median": 0,
+      "p95": 1.8,
+      "totalPerSecond": 10.25
+     },
+     "renderWoodland": {
+      "median": 0,
+      "p95": 17.2,
+      "totalPerSecond": 84.97
+     },
+     "texture": {
+      "median": 0,
+      "p95": 97,
+      "totalPerSecond": 356.87
+     },
+     "renderEarthen": {
+      "median": 0,
+      "p95": 82.3,
+      "totalPerSecond": 292.27
+     },
+     "recordRaster": {
+      "median": 0,
+      "p95": 1.4,
+      "totalPerSecond": 5.75
+     },
+     "packTerrainDetail": {
+      "median": 0,
+      "p95": 1.2,
+      "totalPerSecond": 6.53
+     },
+     "redrawWater": {
+      "median": 0.7,
+      "p95": 0.9,
+      "totalPerSecond": 10.8
+     },
+     "writeWater": {
+      "median": 0.6,
+      "p95": 0.9,
+      "totalPerSecond": 9.64
+     },
+     "draw": {
+      "median": 0.2,
+      "p95": 0.7,
+      "totalPerSecond": 4.46
+     },
+     "preview3d": {
+      "median": 0,
+      "p95": 13,
+      "totalPerSecond": 52.06
+     },
+     "renderFrame": {
+      "median": 10,
+      "p95": 130.5,
+      "totalPerSecond": 616.74
+     },
+     "saveNow": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     }
+    }
+   },
+   "release": {
+    "seconds": 5.07,
+    "erosionStepsPerSecond": 0,
+    "groundRebuildsPerSecond": 0,
+    "framesDrawnPerSecond": 44.76,
+    "frames": 681,
+    "interval": {
+     "median": 16.7,
+     "p95": 33.4,
+     "over20": 207
+    },
+    "waterStepsPerSecond": 54.74,
+    "parts": {
+     "pointermove": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "wandDab": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "water.step": {
+      "median": 8.4,
+      "p95": 9.8,
+      "totalPerSecond": 250
+     },
+     "erodeField": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "slump": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "erodeSession": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "relief.step": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "updateSurface": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "buildWoodland": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "renderWoodland": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "texture": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "renderEarthen": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "recordRaster": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "packTerrainDetail": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "redrawWater": {
+      "median": 0.7,
+      "p95": 1,
+      "totalPerSecond": 21.54
+     },
+     "writeWater": {
+      "median": 0.6,
+      "p95": 0.9,
+      "totalPerSecond": 19.33
+     },
+     "draw": {
+      "median": 0.1,
+      "p95": 0.2,
+      "totalPerSecond": 4.03
+     },
+     "preview3d": {
+      "median": 0,
+      "p95": 11.1,
+      "totalPerSecond": 70.69
+     },
+     "renderFrame": {
+      "median": 9.3,
+      "p95": 10.9,
+      "totalPerSecond": 277.46
+     },
+     "saveNow": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0.01
+     }
+    }
+   },
+   "carving": {
+    "fall": 104.14,
+    "maxCutAtRelease": 30.77,
+    "meanCutAtRelease": 5.96,
+    "maxCutAfter5s": 30.77,
+    "meanCutAfter5s": 5.96,
+    "minBedDropAfter5s": 6.09,
+    "sessionOpenAfter5s": 0,
+    "erosionAfterRelease": 0
+   },
+   "runs": [
+    {
+     "run": 1,
+     "strokeMs": 2410,
+     "pointerMoves": 9,
+     "corridorCells": 54,
+     "meanCutAtRelease": 3,
+     "meanCutAfter5s": 3,
+     "maxCutAfter5s": 6.35,
+     "erosionAfterRelease": 0
+    },
+    {
+     "run": 2,
+     "strokeMs": 2338,
+     "pointerMoves": 13,
+     "corridorCells": 56,
+     "meanCutAtRelease": 8.71,
+     "meanCutAfter5s": 8.71,
+     "maxCutAfter5s": 44.2,
+     "erosionAfterRelease": 0
+    },
+    {
+     "run": 3,
+     "strokeMs": 2354,
+     "pointerMoves": 12,
+     "corridorCells": 54,
+     "meanCutAtRelease": 6.18,
+     "meanCutAfter5s": 6.18,
+     "maxCutAfter5s": 41.75,
+     "erosionAfterRelease": 0
+    }
+   ],
+   "createMs": 70.72,
+   "strokeMs": 2367.33,
+   "errors": []
+  },
+  "256-gentle": {
+   "stroke": {
+    "seconds": 2.44,
+    "erosionStepsPerSecond": 23.21,
+    "groundRebuildsPerSecond": 4.91,
+    "framesDrawnPerSecond": 13.11,
+    "frames": 99,
+    "interval": {
+     "median": 50,
+     "p95": 166.7,
+     "over20": 85
+    },
+    "waterStepsPerSecond": 12.83,
+    "parts": {
+     "pointermove": {
+      "median": 0,
+      "p95": 1,
+      "totalPerSecond": 3.45
+     },
+     "wandDab": {
+      "median": 0,
+      "p95": 0.9,
+      "totalPerSecond": 2.54
+     },
+     "water.step": {
+      "median": 5.1,
+      "p95": 9.6,
+      "totalPerSecond": 77.27
+     },
+     "erodeField": {
+      "median": 1.5,
+      "p95": 3.8,
+      "totalPerSecond": 20.82
+     },
+     "slump": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "erodeSession": {
+      "median": 1.5,
+      "p95": 3.8,
+      "totalPerSecond": 21.35
+     },
+     "relief.step": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "updateSurface": {
+      "median": 0,
+      "p95": 9.4,
+      "totalPerSecond": 41.02
+     },
+     "buildWoodland": {
+      "median": 0,
+      "p95": 2.3,
+      "totalPerSecond": 9.23
+     },
+     "renderWoodland": {
+      "median": 0,
+      "p95": 19.9,
+      "totalPerSecond": 79.41
+     },
+     "texture": {
+      "median": 0,
+      "p95": 81.6,
+      "totalPerSecond": 356.74
+     },
+     "renderEarthen": {
+      "median": 0,
+      "p95": 70.1,
+      "totalPerSecond": 301.9
+     },
+     "recordRaster": {
+      "median": 0,
+      "p95": 1.6,
+      "totalPerSecond": 5.71
+     },
+     "packTerrainDetail": {
+      "median": 0,
+      "p95": 1.4,
+      "totalPerSecond": 5.75
+     },
+     "redrawWater": {
+      "median": 0.7,
+      "p95": 1.7,
+      "totalPerSecond": 10.36
+     },
+     "writeWater": {
+      "median": 0.6,
+      "p95": 1.5,
+      "totalPerSecond": 9.01
+     },
+     "draw": {
+      "median": 0.2,
+      "p95": 0.7,
+      "totalPerSecond": 4.56
+     },
+     "preview3d": {
+      "median": 0,
+      "p95": 13,
+      "totalPerSecond": 53.54
+     },
+     "renderFrame": {
+      "median": 9.7,
+      "p95": 127.9,
+      "totalPerSecond": 612.9
+     },
+     "saveNow": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     }
+    }
+   },
+   "release": {
+    "seconds": 5.25,
+    "erosionStepsPerSecond": 42.8,
+    "groundRebuildsPerSecond": 1.9,
+    "framesDrawnPerSecond": 34.48,
+    "frames": 543,
+    "interval": {
+     "median": 16.7,
+     "p95": 100,
+     "over20": 180
+    },
+    "waterStepsPerSecond": 21.59,
+    "parts": {
+     "pointermove": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "wandDab": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "water.step": {
+      "median": 5,
+      "p95": 7,
+      "totalPerSecond": 117.33
+     },
+     "erodeField": {
+      "median": 1.6,
+      "p95": 2.4,
+      "totalPerSecond": 39.41
+     },
+     "slump": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "erodeSession": {
+      "median": 1.6,
+      "p95": 2.4,
+      "totalPerSecond": 39.8
+     },
+     "relief.step": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "updateSurface": {
+      "median": 0,
+      "p95": 5.1,
+      "totalPerSecond": 15.04
+     },
+     "buildWoodland": {
+      "median": 0,
+      "p95": 1.4,
+      "totalPerSecond": 3.14
+     },
+     "renderWoodland": {
+      "median": 0,
+      "p95": 12.3,
+      "totalPerSecond": 29.94
+     },
+     "texture": {
+      "median": 0,
+      "p95": 57.9,
+      "totalPerSecond": 154.1
+     },
+     "renderEarthen": {
+      "median": 0,
+      "p95": 48.4,
+      "totalPerSecond": 133.66
+     },
+     "recordRaster": {
+      "median": 0,
+      "p95": 1,
+      "totalPerSecond": 2.36
+     },
+     "packTerrainDetail": {
+      "median": 0,
+      "p95": 1,
+      "totalPerSecond": 2.19
+     },
+     "redrawWater": {
+      "median": 0.7,
+      "p95": 0.9,
+      "totalPerSecond": 16.57
+     },
+     "writeWater": {
+      "median": 0.6,
+      "p95": 0.8,
+      "totalPerSecond": 14.72
+     },
+     "draw": {
+      "median": 0.1,
+      "p95": 0.3,
+      "totalPerSecond": 4.02
+     },
+     "preview3d": {
+      "median": 0,
+      "p95": 12.1,
+      "totalPerSecond": 63.04
+     },
+     "renderFrame": {
+      "median": 7.6,
+      "p95": 82.4,
+      "totalPerSecond": 379.69
+     },
+     "saveNow": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0.01
+     }
+    }
+   },
+   "carving": {
+    "fall": 104.14,
+    "maxCutAtRelease": 7.66,
+    "meanCutAtRelease": 3.49,
+    "maxCutAfter5s": 30.88,
+    "meanCutAfter5s": 7.7,
+    "minBedDropAfter5s": 5.44,
+    "sessionOpenAfter5s": 0,
+    "erosionAfterRelease": 4.21
+   },
+   "runs": [
+    {
+     "run": 1,
+     "strokeMs": 2400,
+     "pointerMoves": 10,
+     "corridorCells": 57,
+     "meanCutAtRelease": 2.75,
+     "meanCutAfter5s": 6.56,
+     "maxCutAfter5s": 29,
+     "erosionAfterRelease": 3.81
+    },
+    {
+     "run": 2,
+     "strokeMs": 2599,
+     "pointerMoves": 10,
+     "corridorCells": 54,
+     "meanCutAtRelease": 5.24,
+     "meanCutAfter5s": 9.43,
+     "maxCutAfter5s": 30.58,
+     "erosionAfterRelease": 4.18
+    },
+    {
+     "run": 3,
+     "strokeMs": 2405,
+     "pointerMoves": 10,
+     "corridorCells": 52,
+     "meanCutAtRelease": 2.47,
+     "meanCutAfter5s": 7.11,
+     "maxCutAfter5s": 33.06,
+     "erosionAfterRelease": 4.64
+    }
+   ],
+   "createMs": 75.54,
+   "strokeMs": 2468,
+   "errors": []
+  },
+  "256-wild": {
+   "stroke": {
+    "seconds": 2.43,
+    "erosionStepsPerSecond": 23.3,
+    "groundRebuildsPerSecond": 4.8,
+    "framesDrawnPerSecond": 13.7,
+    "frames": 103,
+    "interval": {
+     "median": 49.9,
+     "p95": 150,
+     "over20": 88
+    },
+    "waterStepsPerSecond": 13.7,
+    "parts": {
+     "pointermove": {
+      "median": 0,
+      "p95": 1,
+      "totalPerSecond": 3.89
+     },
+     "wandDab": {
+      "median": 0,
+      "p95": 0.8,
+      "totalPerSecond": 2.84
+     },
+     "water.step": {
+      "median": 5.2,
+      "p95": 10.1,
+      "totalPerSecond": 78.36
+     },
+     "erodeField": {
+      "median": 1.3,
+      "p95": 2.7,
+      "totalPerSecond": 18.34
+     },
+     "slump": {
+      "median": 0,
+      "p95": 3.3,
+      "totalPerSecond": 16.01
+     },
+     "erodeSession": {
+      "median": 2.4,
+      "p95": 4.9,
+      "totalPerSecond": 34.79
+     },
+     "relief.step": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "updateSurface": {
+      "median": 0,
+      "p95": 8.3,
+      "totalPerSecond": 38.32
+     },
+     "buildWoodland": {
+      "median": 0,
+      "p95": 2.3,
+      "totalPerSecond": 8.73
+     },
+     "renderWoodland": {
+      "median": 0,
+      "p95": 18.2,
+      "totalPerSecond": 83.36
+     },
+     "texture": {
+      "median": 0,
+      "p95": 79.4,
+      "totalPerSecond": 368.24
+     },
+     "renderEarthen": {
+      "median": 0,
+      "p95": 68.6,
+      "totalPerSecond": 317.32
+     },
+     "recordRaster": {
+      "median": 0,
+      "p95": 1.2,
+      "totalPerSecond": 5.1
+     },
+     "packTerrainDetail": {
+      "median": 0,
+      "p95": 1.2,
+      "totalPerSecond": 5.48
+     },
+     "redrawWater": {
+      "median": 0.7,
+      "p95": 1.1,
+      "totalPerSecond": 10.05
+     },
+     "writeWater": {
+      "median": 0.6,
+      "p95": 1.1,
+      "totalPerSecond": 9.06
+     },
+     "draw": {
+      "median": 0.2,
+      "p95": 0.7,
+      "totalPerSecond": 3.82
+     },
+     "preview3d": {
+      "median": 0,
+      "p95": 12.5,
+      "totalPerSecond": 49.94
+     },
+     "renderFrame": {
+      "median": 10.3,
+      "p95": 126.4,
+      "totalPerSecond": 638.19
+     },
+     "saveNow": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     }
+    }
+   },
+   "release": {
+    "seconds": 5.19,
+    "erosionStepsPerSecond": 41.63,
+    "groundRebuildsPerSecond": 1.8,
+    "framesDrawnPerSecond": 30.26,
+    "frames": 471,
+    "interval": {
+     "median": 16.7,
+     "p95": 116.6,
+     "over20": 212
+    },
+    "waterStepsPerSecond": 20.88,
+    "parts": {
+     "pointermove": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "wandDab": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "water.step": {
+      "median": 5,
+      "p95": 8.5,
+      "totalPerSecond": 118.96
+     },
+     "erodeField": {
+      "median": 1.6,
+      "p95": 2.4,
+      "totalPerSecond": 37.86
+     },
+     "slump": {
+      "median": 0,
+      "p95": 3.6,
+      "totalPerSecond": 23.92
+     },
+     "erodeSession": {
+      "median": 1.7,
+      "p95": 5.6,
+      "totalPerSecond": 62.3
+     },
+     "relief.step": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "updateSurface": {
+      "median": 0,
+      "p95": 5.2,
+      "totalPerSecond": 12.15
+     },
+     "buildWoodland": {
+      "median": 0,
+      "p95": 1.4,
+      "totalPerSecond": 2.88
+     },
+     "renderWoodland": {
+      "median": 0,
+      "p95": 15,
+      "totalPerSecond": 31.94
+     },
+     "texture": {
+      "median": 0,
+      "p95": 59.7,
+      "totalPerSecond": 152.39
+     },
+     "renderEarthen": {
+      "median": 0,
+      "p95": 50.8,
+      "totalPerSecond": 133.28
+     },
+     "recordRaster": {
+      "median": 0,
+      "p95": 1.1,
+      "totalPerSecond": 2.27
+     },
+     "packTerrainDetail": {
+      "median": 0,
+      "p95": 1.1,
+      "totalPerSecond": 2.24
+     },
+     "redrawWater": {
+      "median": 0.7,
+      "p95": 1,
+      "totalPerSecond": 15.94
+     },
+     "writeWater": {
+      "median": 0.6,
+      "p95": 1,
+      "totalPerSecond": 14.29
+     },
+     "draw": {
+      "median": 0.1,
+      "p95": 0.3,
+      "totalPerSecond": 3.98
+     },
+     "preview3d": {
+      "median": 0,
+      "p95": 12.8,
+      "totalPerSecond": 65.07
+     },
+     "renderFrame": {
+      "median": 7.8,
+      "p95": 92.6,
+      "totalPerSecond": 402.49
+     },
+     "saveNow": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0.01
+     }
+    }
+   },
+   "carving": {
+    "fall": 104.14,
+    "maxCutAtRelease": 14.3,
+    "meanCutAtRelease": 3.43,
+    "maxCutAfter5s": 53.16,
+    "meanCutAfter5s": 9.5,
+    "minBedDropAfter5s": 4.04,
+    "sessionOpenAfter5s": 0,
+    "erosionAfterRelease": 6.07
+   },
+   "runs": [
+    {
+     "run": 1,
+     "strokeMs": 2414,
+     "pointerMoves": 10,
+     "corridorCells": 47,
+     "meanCutAtRelease": 3.95,
+     "meanCutAfter5s": 10.45,
+     "maxCutAfter5s": 52.24,
+     "erosionAfterRelease": 6.5
+    },
+    {
+     "run": 2,
+     "strokeMs": 2497,
+     "pointerMoves": 9,
+     "corridorCells": 55,
+     "meanCutAtRelease": 1.37,
+     "meanCutAfter5s": 8.54,
+     "maxCutAfter5s": 52.09,
+     "erosionAfterRelease": 7.17
+    },
+    {
+     "run": 3,
+     "strokeMs": 2502,
+     "pointerMoves": 10,
+     "corridorCells": 48,
+     "meanCutAtRelease": 4.99,
+     "meanCutAfter5s": 9.53,
+     "maxCutAfter5s": 55.15,
+     "erosionAfterRelease": 4.54
+    }
+   ],
+   "createMs": 77.91,
+   "strokeMs": 2471,
+   "errors": []
+  },
+  "512-off": {
+   "stroke": {
+    "seconds": 4.08,
+    "erosionStepsPerSecond": 0,
+    "groundRebuildsPerSecond": 1.14,
+    "framesDrawnPerSecond": 2.45,
+    "frames": 33,
+    "interval": {
+     "median": 83.4,
+     "p95": 1033.3,
+     "over20": 30
+    },
+    "waterStepsPerSecond": 2.45,
+    "parts": {
+     "pointermove": {
+      "median": 0,
+      "p95": 2.7,
+      "totalPerSecond": 1.5
+     },
+     "wandDab": {
+      "median": 0,
+      "p95": 2.6,
+      "totalPerSecond": 1.53
+     },
+     "water.step": {
+      "median": 16.5,
+      "p95": 31.4,
+      "totalPerSecond": 47.89
+     },
+     "erodeField": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "slump": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "erodeSession": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "relief.step": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "updateSurface": {
+      "median": 0,
+      "p95": 87.9,
+      "totalPerSecond": 50.27
+     },
+     "buildWoodland": {
+      "median": 0,
+      "p95": 12.9,
+      "totalPerSecond": 9.71
+     },
+     "renderWoodland": {
+      "median": 0,
+      "p95": 161.7,
+      "totalPerSecond": 122.81
+     },
+     "texture": {
+      "median": 0,
+      "p95": 801.1,
+      "totalPerSecond": 630.51
+     },
+     "renderEarthen": {
+      "median": 0,
+      "p95": 735.1,
+      "totalPerSecond": 579.54
+     },
+     "recordRaster": {
+      "median": 0,
+      "p95": 6.7,
+      "totalPerSecond": 6.7
+     },
+     "packTerrainDetail": {
+      "median": 0,
+      "p95": 6.3,
+      "totalPerSecond": 5.48
+     },
+     "redrawWater": {
+      "median": 2.7,
+      "p95": 4.4,
+      "totalPerSecond": 7.53
+     },
+     "writeWater": {
+      "median": 2.4,
+      "p95": 4.2,
+      "totalPerSecond": 6.95
+     },
+     "draw": {
+      "median": 18.1,
+      "p95": 25.6,
+      "totalPerSecond": 47.49
+     },
+     "preview3d": {
+      "median": 0,
+      "p95": 20.2,
+      "totalPerSecond": 16.97
+     },
+     "renderFrame": {
+      "median": 49.5,
+      "p95": 1028.4,
+      "totalPerSecond": 928.91
+     },
+     "saveNow": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     }
+    }
+   },
+   "release": {
+    "seconds": 5.36,
+    "erosionStepsPerSecond": 0,
+    "groundRebuildsPerSecond": 0,
+    "framesDrawnPerSecond": 19.4,
+    "frames": 312,
+    "interval": {
+     "median": 50,
+     "p95": 83.3,
+     "over20": 312
+    },
+    "waterStepsPerSecond": 19.4,
+    "parts": {
+     "pointermove": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "wandDab": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "water.step": {
+      "median": 18.1,
+      "p95": 26.6,
+      "totalPerSecond": 368.18
+     },
+     "erodeField": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "slump": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "erodeSession": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "relief.step": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "updateSurface": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "buildWoodland": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "renderWoodland": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "texture": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "renderEarthen": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "recordRaster": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "packTerrainDetail": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "redrawWater": {
+      "median": 2.7,
+      "p95": 4.1,
+      "totalPerSecond": 56.15
+     },
+     "writeWater": {
+      "median": 2.5,
+      "p95": 3.9,
+      "totalPerSecond": 51.52
+     },
+     "draw": {
+      "median": 17.9,
+      "p95": 22.5,
+      "totalPerSecond": 352.77
+     },
+     "preview3d": {
+      "median": 0,
+      "p95": 17.2,
+      "totalPerSecond": 81.43
+     },
+     "renderFrame": {
+      "median": 39.1,
+      "p95": 51.9,
+      "totalPerSecond": 778.17
+     },
+     "saveNow": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0.01
+     }
+    }
+   },
+   "carving": {
+    "fall": 112.36,
+    "maxCutAtRelease": 17.15,
+    "meanCutAtRelease": 6.54,
+    "maxCutAfter5s": 17.15,
+    "meanCutAfter5s": 6.54,
+    "minBedDropAfter5s": 1.5,
+    "sessionOpenAfter5s": 0,
+    "erosionAfterRelease": 0
+   },
+   "runs": [
+    {
+     "run": 1,
+     "strokeMs": 4041,
+     "pointerMoves": 3,
+     "corridorCells": 68,
+     "meanCutAtRelease": 6.73,
+     "meanCutAfter5s": 6.73,
+     "maxCutAfter5s": 16.82,
+     "erosionAfterRelease": 0
+    },
+    {
+     "run": 2,
+     "strokeMs": 3824,
+     "pointerMoves": 3,
+     "corridorCells": 71,
+     "meanCutAtRelease": 4.66,
+     "meanCutAfter5s": 4.66,
+     "maxCutAfter5s": 12.23,
+     "erosionAfterRelease": 0
+    },
+    {
+     "run": 3,
+     "strokeMs": 4516,
+     "pointerMoves": 2,
+     "corridorCells": 73,
+     "meanCutAtRelease": 8.23,
+     "meanCutAfter5s": 8.23,
+     "maxCutAfter5s": 22.41,
+     "erosionAfterRelease": 0
+    }
+   ],
+   "createMs": 5213.18,
+   "strokeMs": 4127,
+   "errors": []
+  },
+  "512-gentle": {
+   "stroke": {
+    "seconds": 4.1,
+    "erosionStepsPerSecond": 4.06,
+    "groundRebuildsPerSecond": 1.14,
+    "framesDrawnPerSecond": 2.52,
+    "frames": 34,
+    "interval": {
+     "median": 66.7,
+     "p95": 1100,
+     "over20": 31
+    },
+    "waterStepsPerSecond": 2.52,
+    "parts": {
+     "pointermove": {
+      "median": 0,
+      "p95": 3.4,
+      "totalPerSecond": 1.85
+     },
+     "wandDab": {
+      "median": 0,
+      "p95": 2.8,
+      "totalPerSecond": 1.85
+     },
+     "water.step": {
+      "median": 18.9,
+      "p95": 47.8,
+      "totalPerSecond": 60.69
+     },
+     "erodeField": {
+      "median": 0.4,
+      "p95": 1.4,
+      "totalPerSecond": 1.22
+     },
+     "slump": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "erodeSession": {
+      "median": 0.5,
+      "p95": 1.4,
+      "totalPerSecond": 1.32
+     },
+     "relief.step": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "updateSurface": {
+      "median": 0,
+      "p95": 80,
+      "totalPerSecond": 51.22
+     },
+     "buildWoodland": {
+      "median": 0,
+      "p95": 12.8,
+      "totalPerSecond": 10
+     },
+     "renderWoodland": {
+      "median": 0,
+      "p95": 170,
+      "totalPerSecond": 134.33
+     },
+     "texture": {
+      "median": 0,
+      "p95": 742.3,
+      "totalPerSecond": 600.81
+     },
+     "renderEarthen": {
+      "median": 0,
+      "p95": 680.7,
+      "totalPerSecond": 551.42
+     },
+     "recordRaster": {
+      "median": 0,
+      "p95": 7.9,
+      "totalPerSecond": 7.28
+     },
+     "packTerrainDetail": {
+      "median": 0,
+      "p95": 5.4,
+      "totalPerSecond": 5.28
+     },
+     "redrawWater": {
+      "median": 2.6,
+      "p95": 7.5,
+      "totalPerSecond": 8.33
+     },
+     "writeWater": {
+      "median": 2.3,
+      "p95": 6.9,
+      "totalPerSecond": 7.62
+     },
+     "draw": {
+      "median": 17.9,
+      "p95": 24.2,
+      "totalPerSecond": 46.66
+     },
+     "preview3d": {
+      "median": 0,
+      "p95": 29.1,
+      "totalPerSecond": 23.51
+     },
+     "renderFrame": {
+      "median": 47.4,
+      "p95": 1004.5,
+      "totalPerSecond": 925.52
+     },
+     "saveNow": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     }
+    }
+   },
+   "release": {
+    "seconds": 6.66,
+    "erosionStepsPerSecond": 3.8,
+    "groundRebuildsPerSecond": 1.25,
+    "framesDrawnPerSecond": 3.45,
+    "frames": 69,
+    "interval": {
+     "median": 66.7,
+     "p95": 800,
+     "over20": 69
+    },
+    "waterStepsPerSecond": 3.45,
+    "parts": {
+     "pointermove": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "wandDab": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "water.step": {
+      "median": 18.2,
+      "p95": 35.8,
+      "totalPerSecond": 65.32
+     },
+     "erodeField": {
+      "median": 0.4,
+      "p95": 0.9,
+      "totalPerSecond": 1.45
+     },
+     "slump": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "erodeSession": {
+      "median": 0.4,
+      "p95": 0.9,
+      "totalPerSecond": 1.49
+     },
+     "relief.step": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "updateSurface": {
+      "median": 0,
+      "p95": 72.1,
+      "totalPerSecond": 43.78
+     },
+     "buildWoodland": {
+      "median": 0,
+      "p95": 10.2,
+      "totalPerSecond": 9
+     },
+     "renderWoodland": {
+      "median": 0,
+      "p95": 118.1,
+      "totalPerSecond": 97.44
+     },
+     "texture": {
+      "median": 0,
+      "p95": 756.4,
+      "totalPerSecond": 588.19
+     },
+     "renderEarthen": {
+      "median": 0,
+      "p95": 678.6,
+      "totalPerSecond": 532.71
+     },
+     "recordRaster": {
+      "median": 0,
+      "p95": 7.9,
+      "totalPerSecond": 7.5
+     },
+     "packTerrainDetail": {
+      "median": 0,
+      "p95": 6.9,
+      "totalPerSecond": 6.39
+     },
+     "redrawWater": {
+      "median": 2.5,
+      "p95": 5,
+      "totalPerSecond": 10.03
+     },
+     "writeWater": {
+      "median": 2.3,
+      "p95": 4.6,
+      "totalPerSecond": 9.16
+     },
+     "draw": {
+      "median": 16.8,
+      "p95": 23.7,
+      "totalPerSecond": 60.47
+     },
+     "preview3d": {
+      "median": 0,
+      "p95": 17,
+      "totalPerSecond": 23.51
+     },
+     "renderFrame": {
+      "median": 38,
+      "p95": 762.8,
+      "totalPerSecond": 796.77
+     },
+     "saveNow": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0.01
+     }
+    }
+   },
+   "carving": {
+    "fall": 112.36,
+    "maxCutAtRelease": 21.03,
+    "meanCutAtRelease": 8.11,
+    "maxCutAfter5s": 19.74,
+    "meanCutAfter5s": 7.75,
+    "minBedDropAfter5s": 1.29,
+    "sessionOpenAfter5s": 0,
+    "erosionAfterRelease": -0.36
+   },
+   "runs": [
+    {
+     "run": 1,
+     "strokeMs": 4322,
+     "pointerMoves": 2,
+     "corridorCells": 73,
+     "meanCutAtRelease": 9.61,
+     "meanCutAfter5s": 9.54,
+     "maxCutAfter5s": 24.81,
+     "erosionAfterRelease": -0.07
+    },
+    {
+     "run": 2,
+     "strokeMs": 4074,
+     "pointerMoves": 3,
+     "corridorCells": 70,
+     "meanCutAtRelease": 6.57,
+     "meanCutAfter5s": 6.15,
+     "maxCutAfter5s": 15.46,
+     "erosionAfterRelease": -0.41
+    },
+    {
+     "run": 3,
+     "strokeMs": 4007,
+     "pointerMoves": 3,
+     "corridorCells": 69,
+     "meanCutAtRelease": 8.16,
+     "meanCutAfter5s": 7.56,
+     "maxCutAfter5s": 18.96,
+     "erosionAfterRelease": -0.6
+    }
+   ],
+   "createMs": 5628.05,
+   "strokeMs": 4134.33,
+   "errors": []
+  },
+  "512-wild": {
+   "stroke": {
+    "seconds": 4.31,
+    "erosionStepsPerSecond": 4.02,
+    "groundRebuildsPerSecond": 1.08,
+    "framesDrawnPerSecond": 2.47,
+    "frames": 35,
+    "interval": {
+     "median": 66.7,
+     "p95": 1166.6,
+     "over20": 32
+    },
+    "waterStepsPerSecond": 2.47,
+    "parts": {
+     "pointermove": {
+      "median": 0,
+      "p95": 2.7,
+      "totalPerSecond": 1.37
+     },
+     "wandDab": {
+      "median": 0,
+      "p95": 2.9,
+      "totalPerSecond": 1.69
+     },
+     "water.step": {
+      "median": 20.4,
+      "p95": 45.3,
+      "totalPerSecond": 58.07
+     },
+     "erodeField": {
+      "median": 0.6,
+      "p95": 1.8,
+      "totalPerSecond": 1.5
+     },
+     "slump": {
+      "median": 0,
+      "p95": 7.3,
+      "totalPerSecond": 5.71
+     },
+     "erodeSession": {
+      "median": 0.8,
+      "p95": 8.2,
+      "totalPerSecond": 7.4
+     },
+     "relief.step": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "updateSurface": {
+      "median": 0,
+      "p95": 82.6,
+      "totalPerSecond": 47
+     },
+     "buildWoodland": {
+      "median": 0,
+      "p95": 10.6,
+      "totalPerSecond": 8.76
+     },
+     "renderWoodland": {
+      "median": 0,
+      "p95": 195.3,
+      "totalPerSecond": 125.36
+     },
+     "texture": {
+      "median": 0,
+      "p95": 737.7,
+      "totalPerSecond": 620.35
+     },
+     "renderEarthen": {
+      "median": 0,
+      "p95": 677.4,
+      "totalPerSecond": 573.38
+     },
+     "recordRaster": {
+      "median": 0,
+      "p95": 7.4,
+      "totalPerSecond": 7.16
+     },
+     "packTerrainDetail": {
+      "median": 0,
+      "p95": 6,
+      "totalPerSecond": 5.15
+     },
+     "redrawWater": {
+      "median": 2.7,
+      "p95": 4.7,
+      "totalPerSecond": 7.49
+     },
+     "writeWater": {
+      "median": 2.4,
+      "p95": 4.3,
+      "totalPerSecond": 6.79
+     },
+     "draw": {
+      "median": 18.6,
+      "p95": 24.2,
+      "totalPerSecond": 47.24
+     },
+     "preview3d": {
+      "median": 0,
+      "p95": 24.8,
+      "totalPerSecond": 17.01
+     },
+     "renderFrame": {
+      "median": 49.6,
+      "p95": 1048.9,
+      "totalPerSecond": 934.7
+     },
+     "saveNow": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     }
+    }
+   },
+   "release": {
+    "seconds": 6.48,
+    "erosionStepsPerSecond": 3.6,
+    "groundRebuildsPerSecond": 1.24,
+    "framesDrawnPerSecond": 4.17,
+    "frames": 81,
+    "interval": {
+     "median": 66.7,
+     "p95": 716.7,
+     "over20": 81
+    },
+    "waterStepsPerSecond": 4.17,
+    "parts": {
+     "pointermove": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "wandDab": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "water.step": {
+      "median": 19,
+      "p95": 30.6,
+      "totalPerSecond": 85.99
+     },
+     "erodeField": {
+      "median": 0,
+      "p95": 0.8,
+      "totalPerSecond": 1.48
+     },
+     "slump": {
+      "median": 0,
+      "p95": 4.4,
+      "totalPerSecond": 2.43
+     },
+     "erodeSession": {
+      "median": 0,
+      "p95": 5.2,
+      "totalPerSecond": 3.95
+     },
+     "relief.step": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0
+     },
+     "updateSurface": {
+      "median": 0,
+      "p95": 61.2,
+      "totalPerSecond": 42.39
+     },
+     "buildWoodland": {
+      "median": 0,
+      "p95": 7.2,
+      "totalPerSecond": 8.4
+     },
+     "renderWoodland": {
+      "median": 0,
+      "p95": 76.9,
+      "totalPerSecond": 88.83
+     },
+     "texture": {
+      "median": 0,
+      "p95": 516.2,
+      "totalPerSecond": 543.8
+     },
+     "renderEarthen": {
+      "median": 0,
+      "p95": 469.8,
+      "totalPerSecond": 493.33
+     },
+     "recordRaster": {
+      "median": 0,
+      "p95": 8.2,
+      "totalPerSecond": 7.86
+     },
+     "packTerrainDetail": {
+      "median": 0,
+      "p95": 6.8,
+      "totalPerSecond": 6.28
+     },
+     "redrawWater": {
+      "median": 2.6,
+      "p95": 5,
+      "totalPerSecond": 12.32
+     },
+     "writeWater": {
+      "median": 2.3,
+      "p95": 4.5,
+      "totalPerSecond": 11.17
+     },
+     "draw": {
+      "median": 17.6,
+      "p95": 24.6,
+      "totalPerSecond": 78.33
+     },
+     "preview3d": {
+      "median": 0,
+      "p95": 21.7,
+      "totalPerSecond": 27.89
+     },
+     "renderFrame": {
+      "median": 48.2,
+      "p95": 659.2,
+      "totalPerSecond": 797.98
+     },
+     "saveNow": {
+      "median": 0,
+      "p95": 0,
+      "totalPerSecond": 0.01
+     }
+    }
+   },
+   "carving": {
+    "fall": 112.36,
+    "maxCutAtRelease": 18.82,
+    "meanCutAtRelease": 8.07,
+    "maxCutAfter5s": 15.72,
+    "meanCutAfter5s": 5.7,
+    "minBedDropAfter5s": 1.31,
+    "sessionOpenAfter5s": 0,
+    "erosionAfterRelease": -2.37
+   },
+   "runs": [
+    {
+     "run": 1,
+     "strokeMs": 4571,
+     "pointerMoves": 2,
+     "corridorCells": 73,
+     "meanCutAtRelease": 8.81,
+     "meanCutAfter5s": 7.42,
+     "maxCutAfter5s": 20.57,
+     "erosionAfterRelease": -1.4
+    },
+    {
+     "run": 2,
+     "strokeMs": 4031,
+     "pointerMoves": 3,
+     "corridorCells": 66,
+     "meanCutAtRelease": 5.41,
+     "meanCutAfter5s": 2.88,
+     "maxCutAfter5s": 11.93,
+     "erosionAfterRelease": -2.53
+    },
+    {
+     "run": 3,
+     "strokeMs": 4474,
+     "pointerMoves": 3,
+     "corridorCells": 70,
+     "meanCutAtRelease": 9.99,
+     "meanCutAfter5s": 6.8,
+     "maxCutAfter5s": 14.64,
+     "erosionAfterRelease": -3.19
+    }
+   ],
+   "createMs": 5251.51,
+   "strokeMs": 4358.67,
+   "errors": []
+  }
+ }
+}
