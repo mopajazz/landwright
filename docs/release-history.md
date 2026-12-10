@@ -661,3 +661,9 @@ Asked for by the user after a first-time tester (a family member) found the inte
 - **Downloads** gain an 8192-pixel map image so 8K means what it says.
 
 Verified with the full suite (296 tests, including new ones for the cursor height, Alt + click and the marks) and by screenshots in headless Chromium at 1440×900 (Canvas fallback; Google Fonts were unreachable in the sandbox, so Atkinson Hyperlegible itself was not seen rendering). Not verified: a real GPU, touch, light theme by eye, and the 8K download's memory use in a real browser.
+
+## Readable type everywhere — December 9, 2026 (v2.20, cache `2.20.0`)
+
+The user liked v2.19's Atkinson Hyperlegible labels and asked for the same readability on every part of the site: "the sub menus, the document screen, the world settings." Every `font-size` and `font` shorthand under 14px in `style.css` and the pre-v2.19 part of `theme.css` was raised by one map (7–8→11, 9 and 9.5→12, 10→12.5, 10.5–11→13, 11.5→13.5, 12–12.5→14, 13→14.5, 13.5→15px; 157 declarations), the base size went from 12 to 14px, and DM Sans was replaced by Atkinson Hyperlegible throughout. The homepage body moved from `system-ui` to Atkinson Hyperlegible. Two layout touch-ups: the Erosion label gets a gap before its menu, and the brand subtitle hides at ≤600px, where it now ran into the header buttons.
+
+Verified with 296/296 tests and before/after screenshots in headless Chromium **with the real fonts** (served locally from the `@fontsource` packages because Google Fonts is blocked in the sandbox): editor at 1440×900 (Flatten, River, Paint, 3D, World settings to the bottom), 1100×800 light, 800×700, 390×844, New world, Help, Print, Worlds with the world menu, and the homepage. No page errors. Not verified: Windows/macOS font rendering, the desktop app, touch.

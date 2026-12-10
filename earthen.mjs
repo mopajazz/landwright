@@ -1,6 +1,6 @@
-import {dims} from './grid.mjs?v=2.19.0';
-import{rasterFrame,rasterHeight}from'./raster-cache.mjs?v=2.19.0';
-import {MATERIAL_IDS} from './material-paint.mjs?v=2.19.0';
+import {dims} from './grid.mjs?v=2.20.0';
+import{rasterFrame,rasterHeight}from'./raster-cache.mjs?v=2.20.0';
+import {MATERIAL_IDS} from './material-paint.mjs?v=2.20.0';
 
 export const EARTHEN_MATERIALS = [
   [1,'grass','Grass','Living ground',[105,125,72]],
