@@ -1,4 +1,4 @@
-import {dims} from './grid.mjs?v=2.18.7';
+import {dims} from './grid.mjs?v=2.19.0';
 // Each ground material has one "character" dial: how its texture is drawn, not
 // where it goes. The dial is painted per cell (one shared byte), so one hillside
 // can be smooth bedrock and the next shattered. 128 is the material's ordinary

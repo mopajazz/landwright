@@ -423,3 +423,41 @@ nav button{white-space:nowrap}
 #helpdialog .tour-list button{border:1px solid var(--border);background:var(--input);transition:border-color .15s,background .15s}
 #helpdialog .tour-list button:hover{border-color:var(--accent)}
 @media(max-width:600px){.help-tools ul{column-gap:14px}}
+
+/* v2.19 clearer toolbox: one plain mark per tool and a big, easy-to-read word beside it (two columns). */
+:root{--sidebar-width:256px;--ui-read:'Atkinson Hyperlegible','DM Sans',sans-serif}
+body:not(.sidebar-collapsed) #tools .tool-group-buttons{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+body:not(.sidebar-collapsed) #tools button{height:44px;min-height:44px;flex-direction:row;justify-content:flex-start;align-items:center;gap:7px;padding:0 13px 0 8px;font:700 15px/1 var(--ui-read);white-space:nowrap;overflow:hidden;color:var(--fg)}
+body:not(.sidebar-collapsed) #tools button .tool-icon,body:not(.sidebar-collapsed) #tools [data-tool=raise] .tool-icon,body:not(.sidebar-collapsed) #tools [data-tool=lower] .tool-icon{width:20px;height:20px;flex:0 0 20px;color:var(--fg)}
+body:not(.sidebar-collapsed) #tools button.selected:before{left:-2px;right:auto;top:8px;bottom:8px;width:4px;height:auto}
+body:not(.sidebar-collapsed) #tools .tool-key{top:3px;right:3px;transform:none;min-width:14px;padding:1px 3px;font:700 11px/1.1 var(--ui-read);color:var(--secondary)}
+.sidebar-collapsed #tools .tool-icon{color:var(--fg)}
+@container(max-width:250px){body:not(.sidebar-collapsed) #tools button{font-size:13px;gap:6px;padding:0 12px 0 8px}body:not(.sidebar-collapsed) #tools button .tool-icon{width:20px;height:20px;flex-basis:20px}body:not(.sidebar-collapsed) #tools .tool-key{right:4px;font-size:10px;padding:1px 3px}}
+@container(max-width:210px){body:not(.sidebar-collapsed) #tools .tool-group-buttons{grid-template-columns:minmax(0,1fr)}}
+
+/* v2.19 height by the cursor: only for Raise, Lower and Flatten. */
+.cursor-height{position:absolute;z-index:6;pointer-events:none;display:flex;flex-direction:column;gap:4px;padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:color-mix(in srgb,var(--panel) 86%,transparent);color:var(--fg);font-family:var(--ui-read);box-shadow:0 2px 10px #0004}
+.cursor-height b{font-size:18px;line-height:1}
+.cursor-height span{font-size:12px;line-height:1.1;color:var(--secondary)}
+.cursor-height[hidden],.cursor-height span[hidden]{display:none!important}
+
+/* v2.19 New world: Size (1K–8K), Shape (Wide, Tall, Square), then Start from. */
+.size-choice,.frame-choice{border:0;padding:0;margin:0 0 18px;min-width:0}
+.size-choice legend,.frame-choice legend,#newdialog .world-shapes legend,#newdialog .world-choices>label{display:block;padding:0;margin:0 0 8px;font:700 13px/1.2 var(--ui-read);color:var(--fg)}
+.size-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.size-options button{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:5px;min-height:66px;padding:10px 10px 9px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--fg);text-align:left;font-family:var(--ui-read)}
+.size-options b{font-size:22px;line-height:1}
+.size-options span{font-size:12px;line-height:1.25;color:var(--secondary)}
+.frame-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.frame-options button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:6px 8px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--fg);font:700 14px/1 var(--ui-read)}
+.frame-options svg{width:30px;height:21px;flex:0 0 30px;fill:none;stroke:currentColor;stroke-width:2.6}
+.size-options button:hover,.frame-options button:hover{background:var(--hover)}
+.size-options button.selected,.frame-options button.selected{background:var(--selected);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.size-options button:focus-visible,.frame-options button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+#newdialog .world-shapes .shape-presets{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#newdialog .world-shapes .shape-presets button{display:flex;flex-direction:row;align-items:center;gap:10px;min-height:48px;padding:5px 30px 5px 5px;text-align:left;font:700 13px/1.2 var(--ui-read)}
+#newdialog .world-shapes .shape-presets canvas{width:36px;height:36px;flex:0 0 36px;margin:0;border-radius:4px}
+#newdialog .world-shapes .shape-presets button.selected:after{top:50%;right:8px;transform:translateY(-50%)}
+#newdialog .field-help{font-size:12px;line-height:1.5}
+#newdialog #new-world-summary{font-size:14px;font-weight:600}#newdialog .preview-note{font-size:12px;line-height:1.5}
+@media(max-width:650px){.size-options{grid-template-columns:repeat(2,minmax(0,1fr))}}

@@ -73,18 +73,21 @@ test('rectangular projects round-trip with their width, height and page',()=>{
  assert.equal(square.width,128);assert.equal(square.height,128);assert.equal(square.size,128);assert.equal(square.paper,undefined);
 });
 
-test('New world on an A4 page makes a landscape or portrait world, saves it and prints it',async()=>{
+test('New world Wide and Tall make A4-shaped worlds, saves it and prints it',async()=>{
  const {$,doc,app,settle}=await bootApp({indexedDB:fakeIndexedDB(),tag:'rect'});
  $('worlds').click();$('new').click();
- doc.querySelector('[data-paper="a4"]').click();
- assert.match($('new-world-summary').textContent,/A4 landscape · 256 × 181/);
- doc.querySelector('[data-orientation="portrait"]').click();
- assert.match($('new-world-summary').textContent,/A4 portrait · 181 × 256/);
+ doc.querySelector('[data-frame="wide"]').click();
+ assert.match($('new-world-summary').textContent,/4K · Wide · 256 × 181 blocks/);
+ assert.match($('page-note').textContent,/4096 × 2896 pixels/);
+ doc.querySelector('[data-frame="tall"]').click();
+ assert.match($('new-world-summary').textContent,/Tall · 181 × 256/);
  assert.equal($('world-preview').width,181);assert.equal($('world-preview').height,256);
- doc.querySelector('[data-paper="square"]').click();
- assert.ok(doc.querySelector('[data-orientation="portrait"]').disabled,'orientation does not apply to a square page');
- doc.querySelector('[data-paper="a4"]').click();
- $('world-size').value='128';doc.querySelector('[data-shape="flat"]').click();$('newdialog').close('generate');await settle();
+ doc.querySelector('[data-frame="square"]').click();
+ assert.match($('new-world-summary').textContent,/Square · 256 × 256/);
+ assert.equal(doc.querySelector('[data-frame="square"]').getAttribute('aria-pressed'),'true');
+ doc.querySelector('[data-frame="tall"]').click();
+ doc.querySelector('[data-detail="128"]').click();assert.equal($('world-size').value,'128');assert.match($('new-world-summary').textContent,/^1K · Tall/);
+ doc.querySelector('[data-shape="flat"]').click();$('newdialog').close('generate');await settle();
  const s=app.projectState();
  assert.equal(s.width,91);assert.equal(s.height,128);assert.equal(s.heights.length,91*128);assert.equal(s.paper,'a4');
  assert.equal($('map-dimensions').textContent,'91 × 128');

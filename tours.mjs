@@ -12,7 +12,7 @@ export const TOURS = [
     {target:'#map', title:'The map', body:'Drag to use the selected tool. Scroll to zoom, and hold Space and drag to move around. Ctrl+Z (⌘Z on a Mac) undoes a stroke.'},
     {target:parentOf('#mode3d'), title:'2D or 3D', body:'Work from above, or orbit your world in 3D. Every tool works in both.'},
     {target:'#right-panel', title:'World settings', body:'Sea level, the height range, erosion, water and layers live here. The live 3D preview at the top follows every stroke.'},
-    {target:'#worlds', title:'Worlds', body:'Every map you make is kept here. New world starts a fresh one from ten starting terrains, on an A4 or square page.'},
+    {target:'#worlds', title:'Worlds', body:'Every map you make is kept here. New world starts a fresh one: pick a size from 1K to 8K, a Wide, Tall or Square shape, and one of ten starts.'},
     {target:'#help', title:'More tours', body:'Four short tours live in Help: sculpting, water, paint and printing. Open them any time.'},
   ]},
   {id:'sculpt', title:'Sculpt the land', summary:'Raise, Lower, Smooth, Flatten, brush size and strength.', steps:[

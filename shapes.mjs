@@ -1,4 +1,4 @@
-import {dims} from './grid.mjs?v=2.18.7';
+import {dims} from './grid.mjs?v=2.19.0';
 const clamp=(v,n)=>Math.max(0,Math.min(n-1,v));
 export function makeShape(type,start,end,style,constrain=false,n=256){const{w:gw,h:gh}=dims(n);let x1=clamp(start.x,gw),y1=clamp(start.y,gh),x2=clamp(end.x,gw),y2=clamp(end.y,gh);if(constrain&&['rectangle','ellipse','triangle'].includes(type)){let d=Math.min(Math.abs(x2-x1),Math.abs(y2-y1));x2=x1+Math.sign(x2-x1)*d;y2=y1+Math.sign(y2-y1)*d;}return{type,x1,y1,x2,y2,color:style.color,width:style.width,opacity:style.opacity,filled:style.filled,points:type==='freehand'?[{x:x1,y:y1}]:[]};}
 export function validShape(s,n=256){const{w:gw,h:gh}=dims(n);let point=p=>p&&[p.x,p.y].every(v=>Number.isFinite(v)&&v>=0)&&p.x<gw&&p.y<gh;return !!(s&&['freehand','line','rectangle','ellipse','triangle'].includes(s.type)&&point({x:s.x1,y:s.y1})&&point({x:s.x2,y:s.y2})&&/^#[0-9a-f]{6}$/i.test(s.color)&&Number.isFinite(s.width)&&s.width>=.25&&s.width<=12&&Number.isFinite(s.opacity)&&s.opacity>=0&&s.opacity<=1&&typeof s.filled==='boolean'&&Array.isArray(s.points)&&s.points.length<=1000&&s.points.every(point)&&(s.type!=='freehand'||s.points.length>=2));}

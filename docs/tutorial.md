@@ -14,8 +14,8 @@ Strength is sculpting power. **Opacity is separate:** it affects Paint, Path, su
 
 1. Select **Worlds** in the header, then the **New world** tile.
 2. Choose **Flat grass** for this exercise. It starts completely level at height 80.
-3. Under **Page**, choose **A4** and **Landscape** (or any page you like to print on). Under **Detail**, choose **Light** for this exercise: fewer cells make quick edits. The live preview follows your choices.
-4. Give it a name, then select Create world.
+3. Under **Size**, choose **1K** for this exercise: fewer cells make quick edits. Under **Shape**, choose **Wide** (or Tall or Square). The live preview follows your choices.
+4. Give it a name, then select **Start drawing**.
 
 Other starts include Breath of the Mild, Sky Brim, Olden Ring, Medium Earth, Wester-O's, Nearly Narnia, North-ish Kingdoms, Semi-Final Fantasy, and Open ocean. Each land start names its landmarks under the preview, arrives with rivers already flowing and lakes already full, and paints biome regions (forest, desert, snowfields, volcanic ground and more) that you can repaint. The rivers are ordinary creeks: Shift + River dries one if you want to redraw it. Generation settings contains Seed and Relief. Creating a world adds it beside your other worlds and opens it. The world you had open is saved and stays in Worlds unchanged.
 
@@ -79,7 +79,7 @@ Trees avoid water, steep slopes, and paths (new paths clear the trees they cross
 
 Your world saves itself as you work, and Ctrl/Cmd+S saves immediately. Every world is kept in **Worlds**, but only in this browser: clearing the site's data erases them. For anything you care about, open Worlds, select **⋯** on the world, then **Download backup file**. Keep the `.world.json` file: it contains editable terrain, paint, forest density, river records and layer settings, and **Import** in Worlds brings it back in any browser.
 
-For a picture, open Worlds, select **⋯** on the world, then **Download artwork** and a Map image width (1024, 2048 or 4096 pixels) for a top-down PNG in the world's shape. This changes image resolution without changing terrain detail. Heightmap gives the actual bed elevations at the world's size. This works for worlds that are not open, too. Neither export includes the cursor, route preview, editor UI, or Living World effects. Map export is not a screenshot of your 3D camera.
+For a picture, open Worlds, select **⋯** on the world, then **Download artwork** and a Map image width (1024, 2048, 4096 or 8192 pixels) for a top-down PNG in the world's shape. This changes image resolution without changing terrain detail. Heightmap gives the actual bed elevations at the world's size. This works for worlds that are not open, too. Neither export includes the cursor, route preview, editor UI, or Living World effects. Map export is not a screenshot of your 3D camera.
 
 To print, select **Print** in the header (or press Ctrl/Cmd+P), choose the paper and a margin, then Print. The map fills the page; choose *Save as PDF* in the print window for a PDF.
 
