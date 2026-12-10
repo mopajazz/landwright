@@ -1,10 +1,10 @@
-import {dims} from './grid.mjs?v=2.19.0';
+import {dims} from './grid.mjs?v=2.20.0';
 // River wand: draw a river and watch it carve. A stroke lowers the ground a
 // little under the brush, grades it downhill and releases water; the water
 // field and erosion.mjs do the rest (the water runs, cuts its bed and drops
 // sediment where it slows). Everything here works on the
 // authoritative bed and the poured-water depth field; nothing is derived-only.
-import {heightStroke} from './terrain.mjs?v=2.19.0';
+import {heightStroke} from './terrain.mjs?v=2.20.0';
 
 // Every River stroke releases the same small amount of water: enough to show
 // which way the channel runs, never enough to flood a meadow. More water is a

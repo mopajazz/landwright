@@ -1,4 +1,4 @@
-import {dims} from './grid.mjs?v=2.19.0';
+import {dims} from './grid.mjs?v=2.20.0';
 // World-space detail and lighting for the close-zoom terrain views.
 export function packTerrainDetail(bed, canopy, inlandWater, waterEnabled) {
   const pixels = new Uint8Array(bed.length * 4);

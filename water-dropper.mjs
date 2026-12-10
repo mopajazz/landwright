@@ -1,4 +1,4 @@
-import {dims} from './grid.mjs?v=2.19.0';
+import {dims} from './grid.mjs?v=2.20.0';
 export const MAX_WATER_DROPS = 32;
 
 // Reuse the same flood-fill buffers for each drop. Commit to the water
