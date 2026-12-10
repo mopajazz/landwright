@@ -1,6 +1,6 @@
-import {dims} from './grid.mjs?v=2.19.0';
-import{rasterFrame,rasterHeight}from'./raster-cache.mjs?v=2.19.0';
-import {MATERIAL_IDS} from './material-paint.mjs?v=2.19.0';
+import {dims} from './grid.mjs?v=2.19.1';
+import{rasterFrame,rasterHeight}from'./raster-cache.mjs?v=2.19.1';
+import {MATERIAL_IDS} from './material-paint.mjs?v=2.19.1';
 
 export const EARTHEN_MATERIALS = [
   [1,'grass','Grass','Living ground',[105,125,72]],
@@ -233,7 +233,8 @@ function context(s){
     const l=heights[x?i-1:i],r=heights[x<gw-1?i+1:i],u=heights[i<gw?i:i-gw],d=heights[i+gw<length?i+gw:i];
     slope[i]=clamp(Math.hypot(r-l,d-u)/25);
     shelter[i]=clamp(.45+(r+l+u+d-4*h)*.075);
-    light[i]=s.shade!==false&&s.elevationVisible!==false?clamp(1+(r-l+d-u)*.055,.47,1.4):1;
+    // The caller may pass baked sun, shadow and AO (ground-light.mjs); otherwise the old slope term.
+    light[i]=s.shade===false||s.elevationVisible===false?1:s.light?s.light[i]:clamp(1+(r-l+d-u)*.055,.47,1.4);
     if(dial)character[i]=clamp((dial[i]-128)/127,-1,1);
     const natural=h<sea+4?1:h>180?3:h>145?2:0;under[i]=h<sea+4?0:h>180?4:h>145?3:h>110?2:1;
     const a=surfaceVisible?(paintAlpha?.[i]??0):0;

@@ -47,3 +47,7 @@ Forest shows **Density** (Open glade → Closed canopy) in the same place instea
 The app writes schema9 and imports versions1–8. Existing painted colors/opacity remain intact; those painted areas acquire new material texture when repainted. New projects use procedural texture for natural unpainted ground as well. The saved file contains small material coverage values per cell, not texture images. Downloaded v9 projects require the current app.
 
 Ground textures keep the same resolution while you hold a brush stroke and after release. The editor caches unchanged areas and updates affected pixels; it no longer blurs the whole map during editing.
+
+## Hill shading
+
+With **Hill shading** on (World Settings), the ground is lit by a low sun from the north-west. Ridges and cliffs cast soft shadows to the south-east, and hollows and channels are a little darker because less sky reaches them. While you draw, the shading follows the slope under the brush; the shadows catch up a moment after you let go. Turn Hill shading off for flat colour.
