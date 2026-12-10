@@ -1,4 +1,4 @@
-import {dims} from './grid.mjs?v=2.19.0';
+import {dims} from './grid.mjs?v=2.19.1';
 // World-space detail and lighting for the close-zoom terrain views.
 export function packTerrainDetail(bed, canopy, inlandWater, waterEnabled) {
   const pixels = new Uint8Array(bed.length * 4);
@@ -52,13 +52,9 @@ float terrainDetail(vec2 uv, float ocean) {
   // Bands follow elevation through the rock face, with small breaks in the strata.
   float strata = detailNoise(vec2(h*.72+warp,p.x*.6+p.y*.48))-.5;
   grain += strata * smoothstep(2.0,9.0,slope) * .15;
-  float shadow = 0.0;
-  for(int i=0;i<5;i++){
-   float distance = 1.0+float(i)*2.0;
-   float ridge = localHeight(uv+sun*distance/u_cells);
-   shadow = max(shadow,smoothstep(-1.0,3.0,ridge-h-distance*.85));
-  }
-  lighting = clamp(-relief*.012,-.07,.07)-shadow*.15;
+  // Cast shadows come from the ground light bake (ground-light.mjs) now, so
+  // close zoom only adds the small tilt toward the sun.
+  lighting = clamp(-relief*.012,-.07,.07);
  }
  return u_detailAmount*(mix(grain,crowns,canopy)+lighting);
 }

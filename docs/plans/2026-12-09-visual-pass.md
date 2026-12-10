@@ -1,6 +1,6 @@
 # Visual pass: lighting, water, strata, detail and carving
 
-**Planned:** December 9, 2026, with the user. **Status:** Phase 0 done (December 10, 2026; results in `docs/release-history.md`, *River stroke baseline*): the ground repaint dominates, so Feature 2 is next. Written against `c5bffd8` (v2.19). Working copy kept in the user's Claude Doc "Landwright visual pass"; this file is the repository copy. Reference: the user's "Deep Time" geological simulator artifact (single-file WebGL 2 erosion sim) is the model these features borrow from.
+**Planned:** December 9, 2026, with the user. **Status:** Phase 0 done (December 10, 2026; results in `docs/release-history.md`, *River stroke baseline*): the ground repaint dominates, so Feature 2 is next. Feature 2 step A (cache `2.19.1`): shadows and AO baked on the CPU in `ground-light.mjs`, shared with the coming shader; step B moves the lighting into WebGL. Written against `c5bffd8` (v2.19). Working copy kept in the user's Claude Doc "Landwright visual pass"; this file is the repository copy. Reference: the user's "Deep Time" geological simulator artifact (single-file WebGL 2 erosion sim) is the model these features borrow from.
 
 ## Why Deep Time feels better
 
@@ -81,6 +81,8 @@ Move lighting out of the painted image and into a shader, so the CPU paints only
 4. **One lighting function** shared by the 2D ground and the 3D drape: `albedo_linear × (sun × max(N·L, 0) × shadow + sky × (.4 + .6 N.y) × AO + small warm bounce)`. Normals come from the baked slope, scaled by the world's vertical scale (`verticalScale` in `terrain3d.mjs`) so 2D and 3D agree.
 5. **Draw the 2D ground with WebGL.** Today `draw()` composites Canvas 2D images (`groundMap`, forest, `mapDetail`, ocean). Make the ground layer a WebGL canvas in orthographic top-down view, using the same shader. Keep forest, ocean, shapes and routes as they are for now. The current `mapDetail` overlay becomes part of this layer.
 6. **Upgrade ****gpu-terrain.mjs**** to WebGL 2 where available**, keeping the WebGL 1 path and the Canvas fallback.
+
+**Step A, as built (December 10, 2026).** The bake (3) runs in JavaScript (`ground-light.mjs`), not as a GPU pass: it is testable in Node, works on WebGL 1 and the Canvas fallback, and its incremental cost is a few milliseconds. It already lights the CPU-painted ground, so every consumer (2D, 3D, preview, downloads) shows shadows before the shader exists. Step B uploads its shadow and AO texture and does item 4 per pixel. The calibrated model leaves out the tilted sky term for now (see `GROUND_LIGHT`).
 
 **Keep as it is:** Parchment view (it has its own look), the diagnostic Height and Biome views, the sun direction (reuse `SUN` from `earthen.mjs`), and image exports. Exports should use the new lighting once it ships; add that in the same PR series.
 
