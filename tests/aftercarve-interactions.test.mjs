@@ -88,7 +88,7 @@ test('River water keeps carving after release, inside the same undo step', async
   $('undo').click();
   assert.deepEqual(state().heights,beforePour,'one undo removes the pour and its carving');
   // Raise heaves: the ground is still rising just after release, surges past
-  // its height, settles about a second and a half later, and the whole rise is one undo step. A new stroke
+  // its height, settles well under a second later, and the whole rise is one undo step. A new stroke
   // lands any rise still under way first.
   d.querySelector('[data-tool="raise"]').click();
   $('size').value='16';$('size').dispatchEvent(new w.Event('input'));

@@ -17,7 +17,9 @@ Do not lower paint Opacity to tame sculpting: Raise, Lower, Smooth, Flatten, and
 
 - Raise(R), Lower(L), Smooth(Q), Flatten(F), Land(C/M) change elevation. Land cuts or builds straight to its height, and cleans up any wall or pit one or two cells thick that a gap between passes would leave.
 - Paint(P/B) paints Grass, Loam, Clay, Bedrock, Scree, Mud, Sand, or Snow with terrain-responsive textures. Forest paints tree density instead; see [Forests](forests.md).
-- Soft Round, Hard Round, and Coastline determine coverage. A footprint choice does not change the selected tool.
+- Soft Round, Hard Round, Soft Square, Hard Square, Coastline, and Grain determine coverage. You can switch footprints while keeping your tool, Size and Strength.
+- **Hard Square** reaches all four corners at full strength. **Soft Square** fades toward each side at the same rate as Soft Round. They stay aligned with the map when you orbit.
+- **Line** works with Raise and Flatten. Drag from the start point and watch a straight Soft Round stroke take shape. Change direction while dragging to aim it. Release to keep one undoable edit or press Escape to cancel.
 - Sand+Coastline works in Paint without raising/lowering terrain. Land is the separate tool for coastline height changes.
 - W/S resizes by 1; Shift+W/S by 10; Shift+wheel also resizes. Ordinary diameter range is 4–120.
 

@@ -4,17 +4,21 @@
 
 Every world is kept in **Worlds** (header button, or Ctrl/Cmd+O) and saves itself as you edit; Ctrl/Cmd+S saves immediately. That library lives in this browser for this site only: it has finite storage, is erased if you clear the site's data, and is not a cloud backup. For a file you can keep, open Worlds, select **⋯** on a world, then **Download backup file**. The `.world.json` file contains terrain, paint, forest density, route geometry/levels and layers; **Import** in Worlds adds it back as a world. The save badge distinguishes saving from a completed save, and reads *Not saved · open Worlds* if the browser refuses to store more.
 
-New world and Import add a world; they never replace the one you have open. Undo history belongs to the open world and starts fresh when you open another. **Delete** moves a world to *Recently deleted* at the bottom of Worlds for 30 days (with an immediate Undo); *Delete forever* asks for a second click. Supported grid sizes are 128², 192², 256², and experimental 512². Versions 1–8 import into v9; new saves include compact material coverage, forest density and routes. Retired settlement records and old town symbols are omitted; terrain and other supported content remain. Older app versions cannot read v9. Download a backup before editing an important older project. Old painted RGB colors and opacity are preserved; new material texture is applied as you repaint. Legacy dark-green Forest paint remains color until you paint new forest density deliberately.
+New world and Import add a world; they never replace the one you have open. Undo history belongs to the open world and starts fresh when you open another. **Delete** moves a world to *Recently deleted* at the bottom of Worlds for 30 days (with an immediate Undo); *Delete forever* asks for a second click. New worlds have a long side of 128, 192, 256 or 512 cells. Imported grids may have other sizes. Versions 1–8 import into v9; new saves include compact material coverage, forest density and routes. Retired settlement records and old town symbols are omitted; terrain and other supported content remain. Older app versions cannot read v9. Download a backup before editing an important older project. Old painted RGB colors and opacity are preserved; new material texture is applied as you repaint. Legacy dark-green Forest paint remains color until you paint new forest density deliberately.
 
 ## Export types
 
 All three are in each world's **⋯** menu in Worlds, for open and closed worlds alike.
 
 - Map image:1024², 2048², 4096² or 8192² top-down PNG of the selected visualization and visible content, including static forests and visible legacy artwork.
-- Heightmap:N² grayscale PNG of actual terrain, including the carved river bed, without water surfaces, trees, or buildings.
+- **Heightmap** exports one elevation per terrain cell, including the river bed. Water surfaces, trees and lighting are excluded. The 8-bit option rounds to whole blocks. The 16-bit grayscale PNG maps 0–255 blocks to 0–65,535. In an engine, use linear height data and divide the unsigned sample by 257 to recover blocks.
 - Project JSON: editable authoritative data, not an image.
 
 Map export is not the orbit-camera screenshot. Neither PNG includes editor UI or route previews. Downloaded projects also do not store camera/tool/slider choices.
+
+## Import a heightmap
+
+Choose **Worlds → Import**. A non-interlaced 16-bit grayscale PNG preserves both bytes of each sample. Other supported images use browser-decoded luminance. The image limit is 12 MB. Each side of a 16-bit grayscale source must be 16–8192 pixels. Grids up to 512 × 512 keep their dimensions. Larger sources scale to 512 on the long side, with a minimum of 16 cells on the short side. Keep the original for its full resolution.
 
 ## Common questions
 

@@ -1,6 +1,6 @@
 # Landwright: your first living landscape
 
-This tutorial covers the current v2.11 interface. It takes you from a flat field to a sculpted map with a path, river, forests and visual atmosphere. [Open Landwright](https://mopajazz.github.io/landwright/) or browse the [knowledge base](kb/index.md).
+This tutorial takes you from a flat field to a sculpted map with a path, river, forests and visual atmosphere. [Open Landwright](https://mopajazz.github.io/landwright/) or browse the [knowledge base](kb/index.md).
 
 > **Prefer to be shown around?** Landwright opens a one-minute Welcome tour on your first visit. Four more tours (sculpting, water, paint and biomes, printing and export) are at the top of Help (**?**). Each one points at the real controls, so you can try them as you go.
 
@@ -27,7 +27,7 @@ Other starts include Breath of the Mild, Sky Brim, Olden Ring, Medium Earth, Wes
 4. Select **Lower (L)**. Keep Strength low and make a shallow valley beside the ridge.
 5. Use **Smooth (Q)** lightly if transitions become too abrupt.
 
-Switch to **3D Terrain** to inspect your slopes. Right-drag or Alt-drag orbits; hold Space and left-drag to pan from any tool, or middle-drag; the wheel zooms. All terrain tools work in 3D as well as 2D.
+Switch to **3D Terrain** to inspect your slopes. Right-drag or Alt-drag orbits; hold Space and left-drag to pan from any tool, or middle-drag; the wheel zooms. All terrain tools work in 3D as well as 2D. Watch the height beside the brush as the ground moves. Flatten also shows how far you are from the target. Toggle **Hill shading** to see how the shadows help define a valley.
 
 If you need a level area, **Flatten (F)** approaches its target height. Press D/E to lower/raise that target by 1 block, or Shift+D/E by 10. These keys adjust the target, not Strength. Preserve map edges is on by default so flattening does not move the outer rim in 3D. Only turn it off when you want to reshape the border itself.
 
@@ -79,7 +79,7 @@ Trees avoid water, steep slopes, and paths (new paths clear the trees they cross
 
 Your world saves itself as you work, and Ctrl/Cmd+S saves immediately. Every world is kept in **Worlds**, but only in this browser: clearing the site's data erases them. For anything you care about, open Worlds, select **⋯** on the world, then **Download backup file**. Keep the `.world.json` file: it contains editable terrain, paint, forest density, river records and layer settings, and **Import** in Worlds brings it back in any browser.
 
-For a picture, open Worlds, select **⋯** on the world, then **Download artwork** and a Map image width (1024, 2048, 4096 or 8192 pixels) for a top-down PNG in the world's shape. This changes image resolution without changing terrain detail. Heightmap gives the actual bed elevations at the world's size. This works for worlds that are not open, too. Neither export includes the cursor, route preview, editor UI, or Living World effects. Map export is not a screenshot of your 3D camera.
+For a picture, open Worlds, select **⋯** on the world, then **Download artwork** and a Map image width (1024, 2048, 4096 or 8192 pixels) for a top-down PNG in the world's shape. This changes image resolution without changing terrain detail. Choose **Heightmap · 16-bit** to preserve fractional bed heights for a game engine or **Heightmap · 8-bit** for whole blocks. This works for worlds that are not open, too. Neither export includes the cursor, route preview, editor UI, or Living World effects. Map export is not a screenshot of your 3D camera.
 
 To print, select **Print** in the header (or press Ctrl/Cmd+P), choose the paper and a margin, then Print. The map fills the page; choose *Save as PDF* in the print window for a PDF.
 
@@ -98,4 +98,4 @@ If you get lost, open Help & shortcuts in the application. Practice on a disposa
 
 Paint groups its brushes by what you are painting: Earth & Sediment, Rock & Stone, Land Cover and Biomes. Hover over a swatch, or Tab to it, for its name. Try Clay beside a river, Scree below a ridge (the rubble streaks downhill), and Snow across a sheltered hollow. For a whole hillside at once, pick **Appalachian Cove** in Biomes and drag one broad stroke from a valley floor up to the ridge: woodland fills the hollow and its side folds, then gives way to rock and open ground near the top. Their procedural textures respond automatically to the underlying slope, shelter and nearby water. This is a visual response; materials do not move cells or simulate erosion.
 
-Soft Round, Hard Round, Coastline and Grain control your stroke coverage. Grain makes a soft-edged scatter: try it with Loam or Scree at low Opacity for broken patches. The material still supplies its own terrain-responsive texture. D/E changes Opacity; successive strokes blend materials. Shift+Paint erases surface coverage and reveals the natural ground. Forest, in Land Cover, is a separate density layer. See [Earthen materials](kb/materials.md).
+Soft Round, Hard Round, Soft Square, Hard Square, Coastline, and Grain control stroke coverage. With Raise or Flatten, choose **Line** and drag to preview a straight Soft Round stroke in 2D or 3D. Release to keep the change or press Escape to cancel. Grain makes a soft-edged scatter: try it with Loam or Scree at low Opacity for broken patches. The material still supplies its own terrain-responsive texture. D/E changes Opacity; successive strokes blend materials. Shift+Paint erases surface coverage and reveals the natural ground. Forest, in Land Cover, is a separate density layer. See [Earthen materials](kb/materials.md).

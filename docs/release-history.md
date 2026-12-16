@@ -728,3 +728,17 @@ The cut at release varies a lot between runs (4K Off: 3.0, 8.7 and 6.2), because
 - **The relief spring costs a River stroke nothing.** River writes the bed directly (only Raise, Lower, Smooth, Flatten and Land ease), so `relief.step` never ran. That answers 1a.5: no River-only shortening is needed.
 - **One water step at 8K takes 16–20 ms**, longer than the whole `FLOW_BUDGET` (6 ms), so the budget cannot hold at 8K; with no erosion, water and `draw` make every 8K frame over 20 ms after release.
 - **Not measured:** a real GPU, the M5 (absolute timings), the 3D view, touch, and Canvas fallback differences. GC and browser input dispatch are inside the frame intervals but outside the named parts.
+
+## v2.19.1 terrain and sculpting improvements, December 16, 2026
+
+### Terrain audit, December 14
+
+- Applied the spring settings from [PR #49](https://github.com/mopajazz/landwright/pull/49). A ten-block rise reached 90% in 224 ms, previously 416 ms, at fixed 16 ms simulation steps.
+- Added soft valley shading and a 3D sculpt readout that tracks settling heights. In-memory history preserved every sampled bed value in the erosion-off redo check.
+- Added 16-bit grayscale heightmaps and grid-aware import. In headless Chrome, all 24,576 samples of a 192 × 128 ramp survived export from both the open and closed world. The public importer produced 97 elevations on a 256 × 256 grid.
+
+### Sculpting footprints, December 15
+
+- Hard Square and Soft Square use the corresponding round brush weights along each map axis. Flatten now lets the footprint determine coverage at the corners.
+- Line previews a straight Soft Round stroke with Raise or Flatten. Re-aiming recomputes the stroke from the starting terrain. Release commits one edit. Escape cancels it.
+- Headless Chrome exercised all three controls with both tools in the 2D map and the rotated, zoomed 3D workspace.

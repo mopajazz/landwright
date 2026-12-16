@@ -1,6 +1,6 @@
-import {dims} from './grid.mjs?v=2.19.0';
-import{rasterFrame,rasterHeight}from'./raster-cache.mjs?v=2.19.0';
-import {MATERIAL_IDS} from './material-paint.mjs?v=2.19.0';
+import {dims} from './grid.mjs?v=2.19.1';
+import{rasterFrame,rasterHeight}from'./raster-cache.mjs?v=2.19.1';
+import {MATERIAL_IDS} from './material-paint.mjs?v=2.19.1';
 
 export const EARTHEN_MATERIALS = [
   [1,'grass','Grass','Living ground',[105,125,72]],
@@ -213,6 +213,24 @@ function screeDepositField(heights,gw,gh,near){
   return c.deposit;
 }
 
+// Approximate sky occlusion at two distances. Opposing samples cancel on
+// planar slopes. Skip incomplete pairs so the world edge casts no shadow.
+function valleyLight(z,w,h,i,x,y){
+  const center=2*z[i];
+  let rise=0, pairs=0;
+  for(let r=2;r<=6;r+=4){
+    const across=x>=r&&x+r<w, along=y>=r&&y+r<h, step=w*r;
+    if(across){rise+=Math.max(0,z[i-r]+z[i+r]-center)/r;pairs++;}
+    if(along){rise+=Math.max(0,z[i-step]+z[i+step]-center)/r;pairs++;}
+    if(across&&along){
+      rise+=(Math.max(0,z[i-step-r]+z[i+step+r]-center)
+            +Math.max(0,z[i-step+r]+z[i+step-r]-center))*Math.SQRT1_2/r;
+      pairs+=2;
+    }
+  }
+  return rise ? 1-.29*rise/(rise+1.6*pairs) : 1;
+}
+
 function context(s){
   const {n,heights,sea,rawRiverWater=s.riverWater,paintAlpha,weights,surfaceVisible=true}=s,{w:gw,h:gh}=dims(n);
   const dial=surfaceVisible?s.character:null;
@@ -226,6 +244,8 @@ function context(s){
     if(i%gw)wet[i]=Math.min(wet[i],wet[i-1]+1);
     if(i>=gw)wet[i]=Math.min(wet[i],wet[i-gw]+1);
   }
+  const ambient=new Float32Array(length);
+  const shaded=s.shade!==false&&s.elevationVisible!==false;
   for(let i=length-1;i>=0;i--){
     const x=i%gw,h=heights[i];
     if(x<gw-1)wet[i]=Math.min(wet[i],wet[i+1]+1);
@@ -233,7 +253,8 @@ function context(s){
     const l=heights[x?i-1:i],r=heights[x<gw-1?i+1:i],u=heights[i<gw?i:i-gw],d=heights[i+gw<length?i+gw:i];
     slope[i]=clamp(Math.hypot(r-l,d-u)/25);
     shelter[i]=clamp(.45+(r+l+u+d-4*h)*.075);
-    light[i]=s.shade!==false&&s.elevationVisible!==false?clamp(1+(r-l+d-u)*.055,.47,1.4):1;
+    ambient[i]=shaded?valleyLight(heights,gw,gh,i,x,Math.floor(i/gw)):1;
+    light[i]=shaded?clamp(1+(r-l+d-u)*.055,.47,1.4):1;
     if(dial)character[i]=clamp((dial[i]-128)/127,-1,1);
     const natural=h<sea+4?1:h>180?3:h>145?2:0;under[i]=h<sea+4?0:h>180?4:h>145?3:h>110?2:1;
     const a=surfaceVisible?(paintAlpha?.[i]??0):0;
@@ -254,7 +275,7 @@ function context(s){
   for(let x=0;x<gw;x++){let last=-99;for(let y=0;y<gh;y++){if(near[y*gw+x]&1)last=y;if(y-last<=reach)near[y*gw+x]|=2;}
     last=999999;for(let y=gh-1;y>=0;y--){if(near[y*gw+x]&1)last=y;if(last-y<=reach)near[y*gw+x]|=2;}}
   const deposit=screeDepositField(heights,gw,gh,near);
-  return {wet,slope,shelter,light,coverage,active,deposit,under,character};
+  return {wet,slope,shelter,light,ambient,coverage,active,deposit,under,character};
 }
 
 // `f.ch` is the painted character dial, -1..1; 0 must draw exactly the
@@ -386,6 +407,8 @@ export function renderEarthen(s){
             red+=out[0]*amount;green+=out[1]*amount;blue+=out[2]*amount;
           }
         }
+        const ambient=interpolate(ctx.ambient,a,b,c,d,wa,wb,wc,wd);
+        red*=ambient;green*=ambient;blue*=ambient;
       }
       const offset=(py*width+px)*4;
       data[offset]=red;data[offset+1]=green;data[offset+2]=blue;data[offset+3]=interpolate(baseColors,a4+3,b4+3,c4+3,d4+3,wa,wb,wc,wd);

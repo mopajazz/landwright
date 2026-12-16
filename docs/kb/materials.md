@@ -2,7 +2,7 @@
 
 Paint's palette has four groups, each a row of one-click swatches: **Earth & Sediment** (Loam, Clay, Mud, Sand), **Rock & Stone** (Bedrock, Metamorphic Rock, Scree, Lava), **Land Cover** (Grass, Moss, Snow, Forest) and **Biomes** (Jungle, Volcanic Field, Alpine Tundra, Appalachian Cove). Hover over a swatch, or Tab to it, to see its name and a short note.
 
-Texture belongs to the material. Paint a material onto terrain using Soft Round, Hard Round, Coastline or Grain; each footprint works with every ground material. Grain scatters coverage; the selected material still supplies its own terrain-responsive texture.
+Texture belongs to the material. Paint a material onto terrain using Soft Round, Hard Round, Soft Square, Hard Square, Coastline or Grain. Each footprint works with every ground material. Grain scatters coverage; the selected material still supplies its own terrain-responsive texture.
 
 | Group | Material | Character |
 | --- | --- | --- |

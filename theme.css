@@ -61,6 +61,10 @@ input[type=range]::-moz-range-track{height:4px;background:var(--border);border-r
 @media(max-width:600px){header{gap:8px}.brand{font-size:17px}.header-actions #theme-toggle{display:flex}.header-actions #theme-toggle span{display:none}.brand>span{font-size:7px;letter-spacing:1.7px}.sidebar-head{padding-left:12px}}
 #world-size{display:block;width:100%;margin:8px 0 18px;padding:10px;background:var(--input);color:var(--fg);border:1px solid var(--border);border-radius:5px}
 .brush-symbol.hard{background:var(--accent);border-radius:50%}
+#brush.square{border-radius:0}
+.brush-symbol.hard-square{background:var(--accent)}
+.brush-symbol.soft-square{background:linear-gradient(var(--surface),transparent 26%,transparent 74%,var(--surface)),linear-gradient(90deg,var(--surface),var(--accent) 26%,var(--accent) 74%,var(--surface))}
+.brush-symbol.line{background:linear-gradient(135deg,transparent 44%,var(--accent) 44%,var(--accent) 56%,transparent 56%)}
 #sculpt-settings:empty{display:none}
 .tools button:last-child{grid-column:auto;height:auto}
 #paint-status{min-height:3em;line-height:1.6}
@@ -156,8 +160,9 @@ body:not(.sidebar-collapsed) #tools button.selected:before{left:8px;right:8px;to
 .dial kbd{margin:0;font:600 9px/1.2 'DM Sans',sans-serif;padding:1px 4px;border:1px solid var(--border);border-radius:3px;background:var(--input);color:var(--fg)}
 .dial input[type=range]{grid-column:1/-1;margin:2px 0 0}
 .dial-ends{grid-column:1/-1;display:flex;justify-content:space-between;gap:8px;margin-top:-1px;font-size:9.5px;color:var(--secondary);letter-spacing:.01em}
-#brush-presets{display:flex;flex-wrap:wrap;gap:4px}
-#brush-presets button{width:34px;height:34px;padding:0;display:flex;align-items:center;justify-content:center;font-size:0}
+#brush-presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+#brush-presets button{width:100%;height:34px;padding:0;display:flex;align-items:center;justify-content:center;font-size:0}
+#brush-presets [data-brush="line"]{grid-column:span 2;gap:5px;font-size:12px}
 #brush-presets .brush-symbol{width:20px;height:20px;margin:0}
 #brush-description{height:auto;min-height:2lh;overflow:visible;margin:6px 0 0;font-size:10px;line-height:1.4}
 #palette-section[hidden]{display:none}
@@ -237,7 +242,7 @@ dialog.library::backdrop{background:var(--bg)}
 .library .world-rename{display:block;width:100%;margin:0;padding:2px 6px;border:1px solid var(--accent);border-radius:4px;background:var(--input);color:var(--fg);font:inherit;font-weight:600}
 .library .world-more{justify-content:center;width:32px;min-height:30px;padding:0;border-color:transparent;background:transparent;color:var(--secondary);font-size:18px;line-height:1}
 .library .world-more[aria-expanded=true]{border-color:var(--line);background:var(--hover)}
-.world-menu{position:fixed;z-index:5;display:flex;flex-direction:column;min-width:236px;max-width:calc(100vw - 24px);padding:5px;border:1px solid var(--border);border-radius:8px;background:var(--surface);box-shadow:0 12px 34px rgba(0,0,0,.35)}
+.world-menu{position:fixed;max-height:calc(100dvh - 24px);overflow-y:auto;z-index:5;display:flex;flex-direction:column;min-width:236px;max-width:calc(100vw - 24px);padding:5px;border:1px solid var(--border);border-radius:8px;background:var(--surface);box-shadow:0 12px 34px rgba(0,0,0,.35)}
 .world-menu[hidden]{display:none}
 .library .world-menu button{justify-content:flex-start;width:100%;min-height:34px;padding:7px 10px;border:0;border-radius:5px;background:transparent;text-align:left}
 .library .world-menu button:hover,.library .world-menu button:focus-visible{background:var(--hover)}

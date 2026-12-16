@@ -1,4 +1,4 @@
-import{relativeTime,daysLeft,formatBytes}from'./library.mjs?v=2.19.0';
+import{relativeTime,daysLeft,formatBytes}from'./library.mjs?v=2.19.1';
 // DOM for the Worlds library: cards, Recently deleted and the per-world menu.
 // It only draws; app.mjs owns storage and the open world.
 export const MAP_SIZES=[1024,2048,4096,8192];
@@ -56,7 +56,11 @@ export function renderWorldMenu(menu,world,{current},actions){
  const item=(label,action,run,cls)=>make(doc,'button',{type:'button',role:'menuitem',class:cls,'data-action':action,onclick:run},...[].concat(label));
  const sub=make(doc,'div',{class:'world-menu-sub',hidden:true,role:'group','aria-label':'Download artwork'});
  for(const n of MAP_SIZES)sub.append(item(['Map image',make(doc,'small',{},`${n} × ${Math.round(n*(world.height??world.size)/(world.width??world.size))}${n===2048?' · default':''}`)],`map-${n}`,()=>actions.art(world.id,'map',n)));
- sub.append(item(['Heightmap',make(doc,'small',{},`${world.width??world.size} × ${world.height??world.size}`)],'heightmap',()=>actions.art(world.id,'height',world.size)));
+ const grid=(world.width??world.size)+' × '+(world.height??world.size);
+ sub.append(
+  item(['Heightmap · 8-bit',make(doc,'small',{},grid)],'heightmap',()=>actions.art(world.id,'height',world.size)),
+  item(['Heightmap · 16-bit',make(doc,'small',{},grid)],'heightmap16',()=>actions.art(world.id,'height16',world.size))
+ );
  const art=item(['Download artwork',make(doc,'span',{class:'chev','aria-hidden':'true'},'▸')],'artwork',()=>{const opening=sub.hidden;sub.hidden=!opening;art.setAttribute('aria-expanded',String(opening));actions.reposition?.();});
  art.setAttribute('aria-expanded','false');
  menu.append(

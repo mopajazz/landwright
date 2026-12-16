@@ -86,3 +86,34 @@ test('cached earthen ground is restored when opaque ocean coverage recedes',()=>
   assert.notDeepEqual(pixel(updated,center),[125,125,125,255]);
   assert.deepEqual(updated,renderEarthen({...s,oceanOpaque}).data);
 });
+
+test('valley shade darkens a sheltered floor while keeping flat land and diagnostics clear',()=>{
+ const s=scene();
+ s.resolution=s.n;
+ const sample=()=>renderEarthen(s).data[(8*16+8)*4];
+ const open=sample();
+ for(let y=0;y<16;y++)for(let x=0;x<16;x++)s.heights[y*16+x]+=Math.max(0,Math.abs(x-8)-1)*5;
+ const hollow=sample();
+ assert.ok(hollow<open);
+ s.shade=false;
+ assert.equal(sample(),open);
+ s.shade=true;
+ s.elevationVisible=false;
+ assert.equal(sample(),open);
+ s.view='height';
+ assert.deepEqual(renderEarthen(s).data,s.baseColors);
+});
+
+test('valley shading updates its full area in the cache and leaves the water surface alone',()=>{
+ const s=scene(),cache={};
+ const center=(8*16+8)*4;
+ s.resolution=16;
+ const prior=renderEarthen({...s,cache}).data[center];
+ s.heights[8*16+14]+=30;
+ const changed=renderEarthen({...s,cache}).data;
+ assert.ok(changed[center]<prior);
+ assert.deepEqual(changed,renderEarthen(s).data);
+ s.riverWater[8*16+8]=95;
+ const water=renderEarthen({...s,cache}).data;
+ assert.deepEqual(water.slice(center,center+4),s.baseColors.slice(center,center+4));
+});
