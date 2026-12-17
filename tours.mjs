@@ -21,7 +21,7 @@ export const TOURS = [
     {target:'#strength-label', title:'Strength', body:'D is weaker and E is stronger. Raise and Lower start gentle, so mountains grow without needle spikes.'},
     {target:'#brush-presets', title:'Brush shape', body:'Soft Round for gentle hills, Coastline for rugged edges, Hard Round for crisp fills and Grain for scattered texture.'},
     {click:'[data-tool="smooth"]', target:'[data-tool="smooth"]', title:'Smooth', body:'Smooth (Q) softens bumps and spikes. Handy after a quick Raise.'},
-    {click:'[data-tool="flatten"]', target:'#target-label', title:'Flatten to a height', body:'Flatten (F) pulls the ground toward the target height set here. D and E step the target up and down.'},
+    {click:'[data-tool="flatten"]', target:'#target-label', title:'Flatten to a height', body:'Flatten (F) pulls the ground toward the target height. D lowers the target and E raises it. Use [ and ] to adjust how quickly each pass gets there.'},
     {target:labelOf('#height-ceiling'), title:'How high it can go', body:'Highest peak and Seabed floor set how far Raise and Lower can reach. Raise the peak for taller mountains.'},
     {target:'#undo', title:'Undo and redo', body:'Ctrl+Z undoes a stroke and Ctrl+Shift+Z brings it back (⌘ on a Mac).'},
   ], finish:'[data-tool="raise"]'},

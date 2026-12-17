@@ -1,35 +1,35 @@
-import {encodeHeightmap16, readHeightmap} from './heightmap.mjs?v=2.19.1';
-import {INK_BRUSHES,parchmentRelief,renderParchment} from './parchment.mjs?v=2.19.1';
-import {BIOME_BRUSHES,biomeCell,coveSetting,startBiomeCell} from './biome-paint.mjs?v=2.19.1';
-import {paletteMarkup,attachSwatchTips} from './paint-palette.mjs?v=2.19.1';
-import{wandDab,springSupply,dryArea,feedSprings,feedTrail,WAND_DEFAULTS,STROKE_WATER,creekRoute}from'./river-wand.mjs?v=2.19.1';
-import{erodeField,slump,settleSuspended,talusSlope,EROSION_LEVELS,DEFAULT_EROSION}from'./erosion.mjs?v=2.19.1';
-import{createRelief}from'./relief.mjs?v=2.19.1';
-import{startWaters,waterCells}from'./start-waters.mjs?v=2.19.1';
-import {createCanvasRaster} from './raster-cache.mjs?v=2.19.1';
-import {createMapDetail, packTerrainDetail} from './terrain-detail.mjs?v=2.19.1';
-import {createBasinFill,MAX_WATER_DROPS} from './water-dropper.mjs?v=2.19.1';
-import{EARTHEN_MATERIALS,renderEarthen}from'./earthen.mjs?v=2.19.1';
-import{MATERIAL_IDS,encodeProjectMaterials,loadProjectMaterials,applyMaterialCoverage}from'./material-paint.mjs?v=2.19.1';
-import{MATERIAL_CHARACTER,NEUTRAL_CHARACTER,characterByte,applyCharacter,encodeCharacter,decodeCharacter}from'./material-character.mjs?v=2.19.1';
-import{forestStroke,buildWoodland,renderWoodland,woodlandSurface,createForestHabitatCache}from'./forests.mjs?v=2.19.1';
-import{makeRoute,applyRoute,riverField,routeTouches,waterSurface,routeWork,PROJECT_WORK_LIMIT,routeRadius,routeFractions,reflowRivers,validRoute,MAX_ROUTES,MAX_ROUTE_POINTS}from'./routes.mjs?v=2.19.1';
-import{generate,startBiomes,BIOME_ZONES,stroke,heightStroke,strengthStroke,removeSpikes,fitHeightRange,DEFAULT_FLOOR,DEFAULT_CEILING,FLOOR_MAX,CEILING_MIN,MIN_RANGE,finishSeaCut}from'./terrain.mjs?v=2.19.1';
-import{dims}from'./grid.mjs?v=2.19.1';
-import{brushDelta,resizeBrush,normalizeProject,defaultLayers,isWorldSize,isWorldDims}from'./editor.mjs?v=2.19.1';
-import{openLibrary,worldMeta,activeWorlds,deletedWorlds,sortWorlds,copyName}from'./library.mjs?v=2.19.1';
-import{renderWorldCards,renderTrash,renderWorldMenu,libraryFootText}from'./library-view.mjs?v=2.19.1';
-import{drawLandmark,createLandmarkAtlas,ATLAS_TYPES}from'./landmarks.mjs?v=2.19.1';
-import{MATERIALS,blendPaint,brushWeight,coastStroke,isSquareBrush}from'./brushes.mjs?v=2.19.1';
-import{drawShape,drawProjectedShape}from'./shapes.mjs?v=2.19.1';
-import{renderTerrain,projectTerrain,pickTerrain,sampleTerrain,terrainScale,verticalScale,createFrameScheduler}from'./terrain3d.mjs?v=2.19.1';
-import{initUI}from'./ui.mjs?v=2.19.1';
-import{createTerrainPreview,viewDirection}from'./preview3d.mjs?v=2.19.1';
-import{toolIcon}from'./icons.mjs?v=2.19.1';
-import{touchesShape}from'./eraser.mjs?v=2.19.1';
-import {createWaterField, writeWater, seaConnected, SPILL_MARGIN, WET} from './water-field.mjs?v=2.19.1';
-import{createGPUTerrain}from'./gpu-terrain.mjs?v=2.19.1';
-import{createTours}from'./tours.mjs?v=2.19.1';
+import {encodeHeightmap16, readHeightmap} from './heightmap.mjs?v=2.19.2';
+import {INK_BRUSHES,parchmentRelief,renderParchment} from './parchment.mjs?v=2.19.2';
+import {BIOME_BRUSHES,biomeCell,coveSetting,startBiomeCell} from './biome-paint.mjs?v=2.19.2';
+import {paletteMarkup,attachSwatchTips} from './paint-palette.mjs?v=2.19.2';
+import{wandDab,springSupply,dryArea,feedSprings,feedTrail,WAND_DEFAULTS,STROKE_WATER,creekRoute}from'./river-wand.mjs?v=2.19.2';
+import{erodeField,slump,settleSuspended,talusSlope,EROSION_LEVELS,DEFAULT_EROSION}from'./erosion.mjs?v=2.19.2';
+import{createRelief}from'./relief.mjs?v=2.19.2';
+import{startWaters,waterCells}from'./start-waters.mjs?v=2.19.2';
+import {createCanvasRaster} from './raster-cache.mjs?v=2.19.2';
+import {createMapDetail, packTerrainDetail} from './terrain-detail.mjs?v=2.19.2';
+import {createBasinFill,MAX_WATER_DROPS} from './water-dropper.mjs?v=2.19.2';
+import{EARTHEN_MATERIALS,renderEarthen}from'./earthen.mjs?v=2.19.2';
+import{MATERIAL_IDS,encodeProjectMaterials,loadProjectMaterials,applyMaterialCoverage}from'./material-paint.mjs?v=2.19.2';
+import{MATERIAL_CHARACTER,NEUTRAL_CHARACTER,characterByte,applyCharacter,encodeCharacter,decodeCharacter}from'./material-character.mjs?v=2.19.2';
+import{forestStroke,buildWoodland,renderWoodland,woodlandSurface,createForestHabitatCache}from'./forests.mjs?v=2.19.2';
+import{makeRoute,applyRoute,riverField,routeTouches,waterSurface,routeWork,PROJECT_WORK_LIMIT,routeRadius,routeFractions,reflowRivers,validRoute,MAX_ROUTES,MAX_ROUTE_POINTS}from'./routes.mjs?v=2.19.2';
+import{generate,startBiomes,BIOME_ZONES,stroke,heightStroke,strengthStroke,removeSpikes,fitHeightRange,DEFAULT_FLOOR,DEFAULT_CEILING,FLOOR_MAX,CEILING_MIN,MIN_RANGE,finishSeaCut}from'./terrain.mjs?v=2.19.2';
+import{dims}from'./grid.mjs?v=2.19.2';
+import{brushDelta,resizeBrush,normalizeProject,defaultLayers,isWorldSize,isWorldDims}from'./editor.mjs?v=2.19.2';
+import{openLibrary,worldMeta,activeWorlds,deletedWorlds,sortWorlds,copyName}from'./library.mjs?v=2.19.2';
+import{renderWorldCards,renderTrash,renderWorldMenu,libraryFootText}from'./library-view.mjs?v=2.19.2';
+import{drawLandmark,createLandmarkAtlas,ATLAS_TYPES}from'./landmarks.mjs?v=2.19.2';
+import{MATERIALS,blendPaint,brushWeight,coastStroke,isSquareBrush}from'./brushes.mjs?v=2.19.2';
+import{drawShape,drawProjectedShape}from'./shapes.mjs?v=2.19.2';
+import{renderTerrain,projectTerrain,pickTerrain,sampleTerrain,terrainScale,verticalScale,createFrameScheduler}from'./terrain3d.mjs?v=2.19.2';
+import{initUI}from'./ui.mjs?v=2.19.2';
+import{createTerrainPreview,viewDirection}from'./preview3d.mjs?v=2.19.2';
+import{toolIcon}from'./icons.mjs?v=2.19.2';
+import{touchesShape}from'./eraser.mjs?v=2.19.2';
+import {createWaterField, writeWater, seaConnected, SPILL_MARGIN, WET} from './water-field.mjs?v=2.19.2';
+import{createGPUTerrain}from'./gpu-terrain.mjs?v=2.19.2';
+import{createTours}from'./tours.mjs?v=2.19.2';
 let sculptLine=null;
 let terrainPreview=null;let N=256,H=256,G=256;const $=id=>document.getElementById(id),map=$('map'),ctx=map.getContext('2d'),mini=$('preview'),mc=mini.getContext('2d'),off=document.createElement('canvas');off.width=N;off.height=H;const oc=off.getContext('2d');let heights=fitHeightRange(generate(G,42)),paint=new Uint8Array(N*H),tool='raise',material=1,view='terrain',sea=62,water=true,shade=true,contours=true,grid=false,zoom=1,pan={x:0,y:0},undo=[],redo=[],down=false,last=null,modified=false,rotation=0,saveTimer,marks=[],layers=defaultLayers(),selectedShape='heartland',brushPosition=null,nameEditSnapshot=null,paintColors=new Uint8ClampedArray(N*H*3),paintAlpha=new Float32Array(N*H),drawings=[],brushPreset='soft',workspaceMode='2d',camera={yaw:-.65,pitch:.65,zoom:1},orbitPointer=null,paintStroke=null,textureDirty=true,sceneDirty=true,gpu=null,gpuFailed=false,gpuFailureReason='',orbitMode=false,lastFrameTime=0,averageFps=0,eraseTarget='surface',routes=[],routeDraft=null,routeHover=null,riverWater=new Float32Array(N*H).fill(-1),surfaceHeights=heights,riverWaterDirty=true;
 document.querySelectorAll('[data-tool]').forEach(button=>{button.querySelector('b').outerHTML=toolIcon(button.dataset.tool);button.title={path:'Place a path (J)',river:'Carve a river (V)',land:'Build a coast · Shift cuts channels from the ocean (C)',raise:'Raise terrain (R)',lower:'Lower terrain (L)',smooth:'Smooth terrain (Q)',flatten:'Flatten terrain (F)',paint:'Paint surface (B / P)'}[button.dataset.tool];button.setAttribute('aria-label',button.title);});
@@ -284,8 +284,17 @@ function flushTexture(){if(textureDirty){updateSurface();recordRaster(forestRast
  detailPixels=view==='terrain'?packTerrainDetail(heights,visibleForest()?woodland.coverage:null,riverWater,water):null;textureDirty=false;}}
 function visibleForest(){return layers.forests.visible&&view!=='height'&&!isParchment();}
 function sceneMarks(){return view==='height'||!layers.landmarks.visible?[]:marks.slice();}
+const mapScale=document.querySelector('.map-scale');
+let scalePixels=0;
+function updateScaleBar(scale){
+ if(scale===scalePixels)return;
+ scalePixels=scale;
+ const blocks=Math.max(1,Math.min(N,Math.round(95/scale)));
+ mapScale.firstElementChild.style.width=(blocks*scale)+'px';
+ mapScale.lastChild.nodeValue=blocks+(blocks===1?' block':' blocks');
+}
 function transform(){let w=map.clientWidth,h=map.clientHeight;let scale=Math.max(.05,Math.min((w-70)/N,(h-96)/H))*zoom;return{scale,x:(w-N*scale)/2+pan.x,y:(h-H*scale)/2+pan.y-4}}
-function draw(){if(workspaceMode==='3d'){sceneDirty=true;scheduleFrame();return;}let w=map.clientWidth,h=map.clientHeight;ctx.clearRect(0,0,w,h);let t=transform();ctx.save();ctx.shadowColor='#0005';ctx.shadowBlur=36;ctx.drawImage(groundMap,t.x,t.y,N*t.scale,H*t.scale);ctx.restore();if(visibleForest())ctx.drawImage(forestMap,t.x,t.y,N*t.scale,H*t.scale);drawMapDetail(t,w,h);if(oceanVisible)ctx.drawImage(oceanMap,t.x,t.y,N*t.scale,H*t.scale);if(layers.shapes.visible&&view!=='height'){ctx.save();ctx.translate(t.x,t.y);ctx.scale(t.scale,t.scale);ctx.beginPath();ctx.rect(0,0,N,H);ctx.clip();for(let shape of drawings)drawShape(ctx,shape);ctx.restore();}if(layers.landmarks.visible&&view!=='height'){ctx.save();ctx.translate(t.x,t.y);ctx.scale(t.scale,t.scale);for(let m of marks)drawLandmark(ctx,m);ctx.restore();}ctx.strokeStyle='#84988045';ctx.strokeRect(t.x,t.y,N*t.scale,H*t.scale);if(grid){ctx.strokeStyle='#dae5c62a';ctx.lineWidth=.5;for(let i=0;i<=N;i+=16){ctx.beginPath();ctx.moveTo(t.x+i*t.scale,t.y);ctx.lineTo(t.x+i*t.scale,t.y+H*t.scale);ctx.stroke()}for(let i=0;i<=H;i+=16){ctx.beginPath();ctx.moveTo(t.x,t.y+i*t.scale);ctx.lineTo(t.x+N*t.scale,t.y+i*t.scale);ctx.stroke()}}const project=p=>({x:t.x+p.x*t.scale,y:t.y+p.y*t.scale});drawRoutePreview(ctx,project);drawSculptLine(ctx,project);$('zoomtext').textContent=Math.round(zoom*100)+'%';terrainPreview?.schedule();}
+function draw(){if(workspaceMode==='3d'){sceneDirty=true;scheduleFrame();return;}let w=map.clientWidth,h=map.clientHeight;ctx.clearRect(0,0,w,h);let t=transform();updateScaleBar(t.scale);ctx.save();ctx.shadowColor='#0005';ctx.shadowBlur=36;ctx.drawImage(groundMap,t.x,t.y,N*t.scale,H*t.scale);ctx.restore();if(visibleForest())ctx.drawImage(forestMap,t.x,t.y,N*t.scale,H*t.scale);drawMapDetail(t,w,h);if(oceanVisible)ctx.drawImage(oceanMap,t.x,t.y,N*t.scale,H*t.scale);if(layers.shapes.visible&&view!=='height'){ctx.save();ctx.translate(t.x,t.y);ctx.scale(t.scale,t.scale);ctx.beginPath();ctx.rect(0,0,N,H);ctx.clip();for(let shape of drawings)drawShape(ctx,shape);ctx.restore();}if(layers.landmarks.visible&&view!=='height'){ctx.save();ctx.translate(t.x,t.y);ctx.scale(t.scale,t.scale);for(let m of marks)drawLandmark(ctx,m);ctx.restore();}ctx.strokeStyle='#84988045';ctx.strokeRect(t.x,t.y,N*t.scale,H*t.scale);if(grid){ctx.strokeStyle='#dae5c62a';ctx.lineWidth=.5;for(let i=0;i<=N;i+=16){ctx.beginPath();ctx.moveTo(t.x+i*t.scale,t.y);ctx.lineTo(t.x+i*t.scale,t.y+H*t.scale);ctx.stroke()}for(let i=0;i<=H;i+=16){ctx.beginPath();ctx.moveTo(t.x,t.y+i*t.scale);ctx.lineTo(t.x+N*t.scale,t.y+i*t.scale);ctx.stroke()}}const project=p=>({x:t.x+p.x*t.scale,y:t.y+p.y*t.scale});drawRoutePreview(ctx,project);drawSculptLine(ctx,project);$('zoomtext').textContent=Math.round(zoom*100)+'%';terrainPreview?.schedule();}
 function composeSurface(canvasFallback=false){
  const resolution=Math.max(1024,N*4),rows=Math.round(resolution*H/N);
  if(combined.width!==resolution||combined.height!==rows){combined.width=resolution;combined.height=rows;}
@@ -795,7 +804,35 @@ function cursorHeight(p,h){
  box.hidden=false;
 }
 function pickFlattenTarget(p){const x=Math.floor(p.x),y=Math.floor(p.y);if(x<0||y<0||x>=N||y>=H)return false;$('target').value=String(Math.max(+$('target').min,Math.min(+$('target').max,Math.round(heights[y*N+x]))));$('target').oninput();cursorHeight(p,Math.round(heights[y*N+x]));notify(`Flatten target set to ${$('target').value}.`);return true;}
-function changeZoom(z){zoom=Math.max(.4,Math.min(4,z));draw()}map.addEventListener('wheel',e=>{e.preventDefault();if(e.shiftKey){adjustBrush(brushDelta(e));return;}changeZoom(zoom*(e.deltaY>0?.9:1.1))},{passive:false});$('plus').onclick=()=>changeZoom(zoom*1.2);$('minus').onclick=()=>changeZoom(zoom/1.2);$('fit').onclick=()=>{zoom=1;pan={x:0,y:0};draw()};
+function syncMapBrushSize(){
+ if(brushPosition&&workspaceMode==='2d'){
+  $('brush').style.width=$('brush').style.height=(+$('size').value*transform().scale)+'px';
+ }
+}
+function changeZoom(z,anchor){
+ const next=Math.max(.4,Math.min(16,z)),ratio=next/zoom;
+ if(next===zoom)return;
+ // Scale around the hovered cell. The buttons keep the center of the view fixed.
+ if(anchor&&anchor.x>=0&&anchor.x<N&&anchor.y>=0&&anchor.y<H){
+  const t=transform();
+  pan.x+=(anchor.sx-(t.x+N*t.scale/2))*(1-ratio);
+  pan.y+=(anchor.sy-(t.y+H*t.scale/2))*(1-ratio);
+ }else{
+  pan.x*=ratio;
+  pan.y*=ratio;
+ }
+ zoom=next;
+ syncMapBrushSize();
+ draw();
+}
+map.addEventListener('wheel',e=>{
+ e.preventDefault();
+ if(e.shiftKey){adjustBrush(brushDelta(e));return;}
+ if(e.deltaY)changeZoom(zoom*(e.deltaY>0?.9:1.1),pointer(e));
+},{passive:false});
+$('plus').onclick=()=>changeZoom(zoom*1.2);
+$('minus').onclick=()=>changeZoom(zoom/1.2);
+$('fit').onclick=()=>{zoom=1;pan={x:0,y:0};syncMapBrushSize();draw()};
 let raiseLowerStrength=8,blendStrength=35,heightFloor=DEFAULT_FLOOR,heightCeiling=DEFAULT_CEILING,sculptStroke=null;
 const isHeightTool=t=>t==='raise'||t==='lower';
 // Strength is a percentage for every sculpt tool; Raise/Lower and Smooth/Flatten remember theirs separately.
@@ -809,7 +846,12 @@ function selectTool(t){if(!['raise','lower','flatten'].includes(t))$('cursor-hei
  // Re-selecting the current tool (layer and palette refreshes do this) must not
  // end a stroke in progress, such as a droplet being held down.
  if(down&&t!==tool)end();if(['raise','lower'].includes(tool))raiseLowerStrength=+$('strength').value;else if(['smooth','flatten'].includes(tool))blendStrength=+$('strength').value;if(['raise','lower','smooth','flatten'].includes(t)){strengthUnits(t);$('strength').value=['raise','lower'].includes(t)?raiseLowerStrength:blendStrength;$('strengthout').value=strengthText(t);}orbitPointer=null;orbitMode=false;$('orbit-toggle').setAttribute('aria-pressed','false');$('orbit-toggle').textContent='Orbit';tool=t;if(brushPreset==='line'&&!usesSculptLine(t))brushPreset='soft';if(isRouteTool())$('brush').style.display='none';updateBrushUI();
- $('erase-settings').hidden=t!=='paint';$('opacity-label').hidden=!usesOpacity(t);$('brush-controls').hidden=t==='river'&&waterTool();$('size-label').hidden=isRouteTool();$('size-shortcuts').hidden=isRouteTool();$('size').disabled=isRouteTool();$('opacity').disabled=t==='river';$('strength-label').hidden=!['raise','lower','smooth','flatten'].includes(t);$('target-label').hidden=t!=='flatten';$('strength-keys').hidden=t==='flatten';$('edge-protection-label').hidden=t!=='flatten';
+ $('erase-settings').hidden=t!=='paint';$('opacity-label').hidden=!usesOpacity(t);$('brush-controls').hidden=t==='river'&&waterTool();$('size-label').hidden=isRouteTool();$('size-shortcuts').hidden=isRouteTool();$('size').disabled=isRouteTool();$('opacity').disabled=t==='river';$('strength-label').hidden=!['raise','lower','smooth','flatten'].includes(t);$('target-label').hidden=t!=='flatten';$('edge-protection-label').hidden=t!=='flatten';
+ const strengthKeys=$('strength-keys');
+ strengthKeys.textContent=t==='flatten'?'[/]':'D/E';
+ strengthKeys.title=t==='flatten'?'[ weaker · ] stronger · Shift ×4':'D weaker · E stronger · Shift ×4';
+ $('strength').setAttribute('aria-keyshortcuts',t==='flatten'?'[ ]':'D E');
+ $('strength-label').title=t==='flatten'?'Higher strength moves the ground closer to the target with each pass.':'';
  $('water-dropper').hidden=t!=='river';
  $('water-dropper').setAttribute('aria-pressed',String(droppingWater()));
  $('water-dropper').classList.toggle('active',droppingWater());
@@ -846,7 +888,7 @@ function selectTool(t){if(!['raise','lower','flatten'].includes(t))$('cursor-hei
  }
  syncCharacterDial();
  document.querySelectorAll('[data-tool]').forEach(b=>{b.classList.toggle('selected',b.dataset.tool===t);b.setAttribute('aria-pressed',b.dataset.tool===t);});
- $('toolhint').textContent=fillingBasin()?'Click to fill a basin · Shift-click to drain':droppingWater()?'Click or hold to pour · Shift-click to drain here':{raise:isParchment()?'Raise paper · ink follows the fold':'Raise terrain',lower:isParchment()?'Cut a valley · ink follows the fold':'Lower terrain',smooth:'Smooth terrain',flatten:'Flatten to target height',paint:(isParchment()?'Ink · ':'Paint ')+paintName,land:isParchment()?'Draw the coast · Shift cuts into the paper':'Shape coastline · Shift to remove land',path:'Lay a path · drag to paint the track',river:'Carve a river · drag and watch the water find its way'}[t];$('toolkeys').textContent=fillingBasin()?'Set fill depth in River settings':droppingWater()?'Set pour amount in River settings':isRouteTool()?'W/S route width · Shift + wheel resize · Scroll to zoom':t==='flatten'?'D/E target height · Shift ×10 · W/S brush size':t==='paint'&&!$('character-label').hidden?'[ ] '+MATERIAL_CHARACTER[material].name.toLowerCase()+' · D/E opacity · W/S brush size':t==='paint'&&!$('forest-settings').hidden?'[ ] density · D/E opacity · W/S brush size':'W/S brush size · Shift + wheel resize · Scroll to zoom';map.style.cursor='crosshair';
+ $('toolhint').textContent=fillingBasin()?'Click to fill a basin · Shift-click to drain':droppingWater()?'Click or hold to pour · Shift-click to drain here':{raise:isParchment()?'Raise paper · ink follows the fold':'Raise terrain',lower:isParchment()?'Cut a valley · ink follows the fold':'Lower terrain',smooth:'Smooth terrain',flatten:'Flatten to target height',paint:(isParchment()?'Ink · ':'Paint ')+paintName,land:isParchment()?'Draw the coast · Shift cuts into the paper':'Shape coastline · Shift to remove land',path:'Lay a path · drag to paint the track',river:'Carve a river · drag and watch the water find its way'}[t];$('toolkeys').textContent=fillingBasin()?'Set fill depth in River settings':droppingWater()?'Set pour amount in River settings':isRouteTool()?'W/S route width · Shift + wheel resize · Scroll to zoom':t==='flatten'?'D/E target · [ ] strength · W/S brush size':t==='paint'&&!$('character-label').hidden?'[ ] '+MATERIAL_CHARACTER[material].name.toLowerCase()+' · D/E opacity · W/S brush size':t==='paint'&&!$('forest-settings').hidden?'[ ] density · D/E opacity · W/S brush size':'W/S brush size · Shift + wheel resize · Scroll to zoom';map.style.cursor='crosshair';
 }
 $('tools').onclick=e=>{let b=e.target.closest('[data-tool]');if(b)selectTool(b.dataset.tool)};function selectMaterialFrom(e){
  const button=e.target.closest('[data-material]');
@@ -878,7 +920,14 @@ $('ink-palette').onclick=e=>{
  }
 };
 $('palette').onclick=e=>{if(!selectBiomeFrom(e))selectMaterialFrom(e);};
-for(let id of['size','strength','target'])$(id).oninput=()=>{$(id+'out').value=id==='strength'?strengthText(tool):$(id).value+(id==='size'?' blocks':'')};document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{
+for(let id of['size','strength','target'])$(id).oninput=()=>{
+ $(id+'out').value=id==='strength'?strengthText(tool):$(id).value+(id==='size'?' blocks':'');
+ if(sculptLine){sculptLine.pending=true;refresh();}
+ if(id==='target'&&brushPosition?.hit&&!$('cursor-height').hidden){
+  cursorHeight(brushPosition,Number($('cursor-height').querySelector('b').textContent));
+ }
+};
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{
  if(down)end();
  view=b.dataset.view;
  document.body.classList.toggle('parchment-workspace',isParchment());
@@ -899,7 +948,7 @@ function download(blob,name){let url=URL.createObjectURL(blob),a=document.create
 function canvasBlob(c){return new Promise(resolve=>c.toBlob(resolve,'image/png'))}
 function heightmapCanvas(project){const n=project.width??project.size,rows=project.height??project.size,c=document.createElement('canvas');c.width=n;c.height=rows;let cx=c.getContext('2d'),im=cx.createImageData(n,rows);for(let i=0;i<n*rows;i++){let v=Math.max(0,Math.min(255,Math.round(project.heights[i])));im.data.set([v,v,v,255],i*4)}cx.putImageData(im,0,0);return c}
 $('new').onclick=()=>{cancelRoute();$('newdialog').returnValue='';renderNewWorldPreview();$('newdialog').showModal();$('newdialog').scrollTop=0;};$('newdialog').addEventListener('close',()=>{if($('newdialog').returnValue!=='generate')return;if(!isWorldSize(+$('world-size').value))return;const previous=captureCurrent(),page=pageDims(+$('world-size').value);setWorldSize(page.w,page.h);paper=selectedPaper;heights=generate(G,+$('seed').value,{shape:selectedShape,relief:+$('relief').value/100});heightFloor=DEFAULT_FLOOR;heightCeiling=DEFAULT_CEILING;syncHeightRange();fitHeightRange(heights,heightFloor,heightCeiling);const startWater=startWaters(G,+$('seed').value,selectedShape,heights);paint.fill(0);paintColors.fill(0);paintAlpha.fill(0);forest.fill(0);surfaceMaterials.fill(0);surfaceCharacter.fill(NEUTRAL_CHARACTER);applyStartBiomes(selectedShape,+$('seed').value);marks=[];drawings=[];routes=startWater.routes;waterDrops=startWater.waterDrops;springs=[];springLog=[];pourLog=new Float32Array(N*H);releases=[];pouring=false;lastFlowFrame=null;riverWaterDirty=true;layers=defaultLayers();sea=62;water=true;shade=true;load({...state(),name:$('newname').value.trim()||'Untitled world'});$('worldname').value=$('newname').value.trim()||'Untitled world';$('infotitle').textContent=$('worldname').value;zoom=1;pan={x:0,y:0};camera={yaw:-.65,pitch:.65,zoom:1,panX:0,panY:0,size:G};refresh();adoptWorld(previous);notify('Your new world is ready.')});$('help').onclick=()=>$('helpdialog').showModal();$('worldname').onfocus=()=>{nameEditSnapshot=state({exactHeights:true});};$('worldname').onblur=()=>{nameEditSnapshot=null;};$('worldname').oninput=()=>{if(nameEditSnapshot){snapshot(nameEditSnapshot);nameEditSnapshot=null;}$('infotitle').textContent=$('worldname').value;persist()};
-function setWorldSize(n,rows=n){cancelRoute(false);riverWaterDirty=true;if(!(rows===n?isWorldSize(n)||isWorldDims(n,rows):isWorldDims(n,rows)))throw Error('Invalid project');if(N!==n||H!==rows){surfaceBounds=null;uploadedSurfaceLayout=undefined;}N=n;H=rows;G=N===H?N:{w:N,h:H};pourLog=new Float32Array(N*H);springLog=[];releases=[];pouring=false;lastFlowFrame=null;basinFill=createBasinFill(G);basinState.clear();talusCache=null;field=createWaterField(G,{sea});relief=createRelief(G);wet=new Float32Array(N*H);wetBox=null;oceanOpaque=new Uint8Array(N*H);oceanDirty=true;camera.size=G;off.width=tiny.width=N;off.height=tiny.height=H;pixels=oc.createImageData(N,H);grainNoise=Float32Array.from({length:N*H},(_,i)=>(Math.sin(i*78.233)*43758.5453)%1*4);paint=new Uint8Array(N*H);paintColors=new Uint8ClampedArray(N*H*3);paintAlpha=new Float32Array(N*H);forest=new Float32Array(N*H);surfaceMaterials=new Uint8Array(N*H*MATERIAL_IDS.length);surfaceCharacter=new Uint8Array(N*H).fill(NEUTRAL_CHARACTER);document.querySelectorAll('[data-dimensions]').forEach(el=>el.textContent=`${N} × ${H}`);document.querySelector('.map-scale').innerHTML=`<span></span>${Math.round(N/2)} blocks`;if(N===H&&isWorldSize(N))$('world-size').value=String(N);surfaceDirty=true;textureDirty=true;brushPosition=null;}
+function setWorldSize(n,rows=n){cancelRoute(false);riverWaterDirty=true;if(!(rows===n?isWorldSize(n)||isWorldDims(n,rows):isWorldDims(n,rows)))throw Error('Invalid project');if(N!==n||H!==rows){surfaceBounds=null;uploadedSurfaceLayout=undefined;}N=n;H=rows;G=N===H?N:{w:N,h:H};pourLog=new Float32Array(N*H);springLog=[];releases=[];pouring=false;lastFlowFrame=null;basinFill=createBasinFill(G);basinState.clear();talusCache=null;field=createWaterField(G,{sea});relief=createRelief(G);wet=new Float32Array(N*H);wetBox=null;oceanOpaque=new Uint8Array(N*H);oceanDirty=true;camera.size=G;off.width=tiny.width=N;off.height=tiny.height=H;pixels=oc.createImageData(N,H);grainNoise=Float32Array.from({length:N*H},(_,i)=>(Math.sin(i*78.233)*43758.5453)%1*4);paint=new Uint8Array(N*H);paintColors=new Uint8ClampedArray(N*H*3);paintAlpha=new Float32Array(N*H);forest=new Float32Array(N*H);surfaceMaterials=new Uint8Array(N*H*MATERIAL_IDS.length);surfaceCharacter=new Uint8Array(N*H).fill(NEUTRAL_CHARACTER);document.querySelectorAll('[data-dimensions]').forEach(el=>el.textContent=`${N} × ${H}`);if(N===H&&isWorldSize(N))$('world-size').value=String(N);surfaceDirty=true;textureDirty=true;brushPosition=null;}
 // keepWater (undo/redo): if the restored state has the same ground and water
 // sources, the water stays as it is. Otherwise it is re-derived as on reopening:
 // the sea at once, everything else refilling from the restored sources, so
@@ -941,7 +990,18 @@ $('file').onchange=async()=>{
   $('file').value='';
  }
 };
-document.onkeydown=e=>{if(e.target.closest('input,textarea,select,[contenteditable]:not([contenteditable=false])')||document.querySelector('dialog[open]'))return;if((e.code==='Space'||e.key===' ')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();if(down&&!last?.pan)end();spacePan=true;document.body.classList.add('space-pan');$('brush').style.display='none';draw();return;}if(e.ctrlKey||e.metaKey){if(e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?restoreHistory(redo,undo):restoreHistory(undo,redo)}if(e.key.toLowerCase()==='s'){e.preventDefault();saveNow().then(ok=>notify(ok?'Saved in this browser.':'Not saved. Open Worlds to download a backup file.'))}if(e.key.toLowerCase()==='o'){e.preventDefault();openLibraryView()}return}if(['BracketLeft','BracketRight'].includes(e.code)||['[',']','{','}'].includes(e.key)){const id=!$('character-label').hidden?'character':!$('forest-settings').hidden?'forest-density':null;if(!id||e.altKey)return;e.preventDefault();const slider=$(id),less=e.code==='BracketLeft'||e.key==='['||e.key==='{';slider.value=Math.max(0,Math.min(100,+slider.value+(less?-1:1)*(e.shiftKey?20:5)));slider.oninput();return;}
+document.onkeydown=e=>{if(e.target.closest('input,textarea,select,[contenteditable]:not([contenteditable=false])')||document.querySelector('dialog[open]'))return;if((e.code==='Space'||e.key===' ')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();if(down&&!last?.pan)end();spacePan=true;document.body.classList.add('space-pan');$('brush').style.display='none';draw();return;}if(e.ctrlKey||e.metaKey){if(e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?restoreHistory(redo,undo):restoreHistory(undo,redo)}if(e.key.toLowerCase()==='s'){e.preventDefault();saveNow().then(ok=>notify(ok?'Saved in this browser.':'Not saved. Open Worlds to download a backup file.'))}if(e.key.toLowerCase()==='o'){e.preventDefault();openLibraryView()}return}
+if(['BracketLeft','BracketRight'].includes(e.code)||['[',']','{','}'].includes(e.key)){
+ const id=tool==='flatten'?'strength':!$('character-label').hidden?'character':!$('forest-settings').hidden?'forest-density':null;
+ if(!id||e.altKey)return;
+ e.preventDefault();
+ const dir=e.code==='BracketLeft'||e.key==='['||e.key==='{'?-1:1;
+ if(id==='strength'){nudgeSlider(id,dir,e.shiftKey);return;}
+ const slider=$(id);
+ slider.value=Math.max(0,Math.min(100,+slider.value+dir*(e.shiftKey?20:5)));
+ slider.oninput();
+ return;
+}
 if(['d','e'].includes(e.key.toLowerCase())){if(e.altKey)return;if(tool==='flatten'){e.preventDefault();const step=e.shiftKey?10:1;$('target').value=Math.max(+$('target').min,Math.min(+$('target').max,+$('target').value+(e.key.toLowerCase()==='d'?-step:step)));$('target').oninput();draw();}else if(['raise','lower','smooth'].includes(tool)||(tool==='river'&&!waterTool())){e.preventDefault();nudgeSlider(tool==='river'?'wand-depth':'strength',e.key.toLowerCase()==='d'?-1:1,e.shiftKey);draw();}else if(usesOpacity()){e.preventDefault();$('opacity').value=Math.max(0,Math.min(100,+$('opacity').value+(e.key.toLowerCase()==='d'?-5:5)));$('opacityout').value=$('opacity').value+'%';draw();}return;}if(e.key==='Escape'){cancelStroke();return;}if(e.key==='Enter'&&routeDraft){e.preventDefault();finishRoute();return;}let delta=brushDelta(e);if(delta){e.preventDefault();adjustBrush(delta);return;}let t={r:'raise',l:'lower',q:'smooth',f:'flatten',p:'paint',b:'paint',m:'land',c:'land',j:'path',v:'river'}[e.key.toLowerCase()];if(t)selectTool(t)};
 
 function releasePanKey(){spacePan=false;document.body.classList.remove('space-pan');draw();}
@@ -949,7 +1009,7 @@ document.addEventListener('keyup',e=>{if(e.code==='Space'||e.key===' '){releaseP
 document.defaultView.addEventListener('blur',()=>{releasePanKey();orbitPointer=null;clearTouches();cancelStroke();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){releasePanKey();orbitPointer=null;clearTouches();cancelStroke();}});
 
-function adjustBrush(delta){if(isRouteTool()){$('route-width').value=Math.max(2,Math.min(32,+$('route-width').value+delta));$('route-widthout').value=$('route-width').value+' blocks';draw();return;}$('size').value=resizeBrush(+$('size').value,delta);$('sizeout').value=$('size').value+' blocks';if(brushPosition){let t=transform();$('brush').style.width=$('brush').style.height=(+$('size').value*t.scale)+'px';}if(workspaceMode==='3d')preview();}
+function adjustBrush(delta){if(isRouteTool()){$('route-width').value=Math.max(2,Math.min(32,+$('route-width').value+delta));$('route-widthout').value=$('route-width').value+' blocks';draw();return;}$('size').value=resizeBrush(+$('size').value,delta);$('sizeout').value=$('size').value+' blocks';if(workspaceMode==='3d')preview();else syncMapBrushSize();}
 function renderLayers(){riverWaterDirty=true;let hasRivers=routes.some(r=>r.type==='river');$('reflow-rivers').hidden=$('reflow-note').hidden=!hasRivers;$('reflow-rivers').disabled=!hasRivers||layers.elevation.locked||!layers.elevation.visible||layers.rivers.locked||!layers.rivers.visible;let names={...(forest.some(v=>v>0)?{forests:['Forests','Trees & clearings']}:{}),...(hasInlandSources()||waterDrops.length||hasRivers?{rivers:hasInlandSources()||waterDrops.length?['River and lake water','Inland water surfaces']:['River water','Local water above carved channels']}:{}),...(drawings.length?{shapes:['Drawings','From an earlier project']}:{}),...(marks.length?{landmarks:['Landmarks','From an earlier project']}:{}),surface:['Surface','Terrain & biome paint'],elevation:['Relief','Sculpting, shading & contours']};$('layer-count').textContent=Object.keys(names).length;
  const targets={surface:'Surface paint',...(forest.some(v=>v>0)||material===4?{forests:'Forests'}:{}),...(routes.some(r=>r.type==='river')?{rivers:'River water'}:{}),...(marks.length?{landmarks:'Legacy landmarks'}:{}),...(drawings.length?{shapes:'Legacy drawings'}:{})};if(!targets[eraseTarget])eraseTarget='surface';$('erase-target').innerHTML=Object.entries(targets).map(([id,label])=>`<option value="${id}">${label}</option>`).join('');$('erase-target').value=eraseTarget;
  $('layers').innerHTML=Object.entries(names).map(([key,[name,desc]])=>`<div class="layer-row ${layers[key].visible?'':'is-hidden'}"><button data-layer="${key}" data-action="visible" aria-label="${layers[key].visible?'Hide':'Show'} ${name}" aria-pressed="${layers[key].visible}" title="Toggle visibility"><svg class="layer-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z"/>${layers[key].visible?'<circle cx="12" cy="12" r="3"/>':'<path d="M4 4l16 16"/>'}</svg></button><div class="layer-name">${name}<small>${desc}</small></div><button data-layer="${key}" data-action="locked" aria-label="${layers[key].locked?'Unlock':'Lock'} ${name}" aria-pressed="${layers[key].locked}" title="${layers[key].locked?'Unlock':'Lock'} layer"><svg class="layer-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/>${layers[key].locked?'<path d="M8 11V8a4 4 0 0 1 8 0v3"/>':'<path d="M8 11V8a4 4 0 0 1 7.5-2"/>'}</svg></button></div>`).join('');selectTool(tool);}
@@ -1011,7 +1071,7 @@ function chooseBrush(preset){
  brushPreset=preset;
  selectTool(tool);
 }
-// D/E nudge: Strength moves 1% below 10% and 5% above; other sliders one step. Shift takes four steps.
+// Strength moves 1% below 10% and 5% above; other sliders one step. Shift takes four steps.
 function nudgeSlider(id,dir,big){const el=$(id),v=+el.value,step=id==='strength'?((dir<0?v<=10:v<10)?1:5):+el.step||1,next=+el.value+dir*step*(big?4:1);el.value=String(Math.max(+el.min,Math.min(+el.max,Math.round(next/(+el.step||1))*(+el.step||1))));el.dispatchEvent(new el.ownerDocument.defaultView.Event('input'));}
 $('drain-floodwater').onclick=()=>{
  if(layers.rivers.locked){notify('Unlock River and lake water first.');return;}
@@ -1036,19 +1096,64 @@ function setMode(mode){
  syncPreviewMode();$('toolhint').textContent=mode==='3d'?'3D editing · Right-drag orbit · Space + drag pan · Middle-drag pan':'2D map · Ready to create';sceneDirty=true;resize();
 }
 $('mode2d').onclick=()=>setMode('2d');$('mode3d').onclick=()=>setMode('3d');
+// Pin the picked point on the surface while changing zoom or orbiting up close.
+function cameraAnchor(e){
+ const point=pointer(e);
+ if(!point.hit)return null;
+ point.z=sampleTerrain(point.x,point.y,surfaceHeights,sea,false,G);
+ return point;
+}
+function keepCameraAnchor(point){
+ if(!point)return;
+ const projected=projectTerrain(point.x,point.y,point.z,mini.clientWidth,mini.clientHeight,camera);
+ camera.panX=(camera.panX||0)+point.sx-projected.x;
+ camera.panY=(camera.panY||0)+point.sy-projected.y;
+}
 mini.onpointerdown=e=>{
- if(e.button===2||e.altKey||orbitMode||e.button===1||spacePan&&e.button===0){if(down)end();$('cursor-height').hidden=true;mini.setPointerCapture(e.pointerId);orbitPointer={x:e.clientX,y:e.clientY,pan:spacePan&&e.button===0||e.button===1};brushPosition=null;preview();return;}
+ const pan=e.button===1||spacePan&&e.button===0;
+ if(e.button===2||e.altKey||orbitMode||pan){
+  if(down)end();
+  $('cursor-height').hidden=true;
+  mini.setPointerCapture(e.pointerId);
+  const anchor=!pan&&camera.zoom>1?cameraAnchor(e):null;
+  orbitPointer={x:e.clientX,y:e.clientY,pan,anchor};
+  brushPosition=null;
+  preview();
+  return;
+ }
  map.onpointerdown(e);
 };
 mini.onpointermove=e=>{
- if(orbitPointer){let dx=e.clientX-orbitPointer.x,dy=e.clientY-orbitPointer.y;if(orbitPointer.pan){camera.panX=(camera.panX||0)+dx;camera.panY=(camera.panY||0)+dy;}else{camera.yaw+=dx*.009;camera.pitch=Math.max(.18,Math.min(1.15,camera.pitch+dy*.006));}orbitPointer.x=e.clientX;orbitPointer.y=e.clientY;preview();return;}
- map.onpointermove(e);
+ if(!orbitPointer){map.onpointermove(e);return;}
+ const dx=e.clientX-orbitPointer.x,dy=e.clientY-orbitPointer.y;
+ if(orbitPointer.pan){
+  camera.panX=(camera.panX||0)+dx;
+  camera.panY=(camera.panY||0)+dy;
+ }else{
+  camera.yaw+=dx*.009;
+  camera.pitch=Math.max(.18,Math.min(1.15,camera.pitch+dy*.006));
+  keepCameraAnchor(orbitPointer.anchor);
+ }
+ orbitPointer.x=e.clientX;
+ orbitPointer.y=e.clientY;
+ preview();
 };
 mini.onpointerup=e=>{if(touchUp(e))return;if(orbitPointer){orbitPointer=null;preview();}else end(e);};
 mini.onpointercancel=e=>{if(touchUp(e))return;orbitPointer=null;cancelStroke();};
 mini.onpointerleave=()=>{$('cursor-height').hidden=true;if(!down&&!orbitPointer){brushPosition=null;preview();}};
 mini.oncontextmenu=e=>e.preventDefault();
-mini.addEventListener('wheel',e=>{e.preventDefault();$('cursor-height').hidden=true;if(down||orbitPointer)return;if(e.shiftKey)adjustBrush(brushDelta(e));else camera.zoom=Math.max(.5,Math.min(3,camera.zoom*(e.deltaY>0?.92:1.08)));preview();},{passive:false});
+mini.addEventListener('wheel',e=>{
+ e.preventDefault();
+ if(down||orbitPointer)return;
+ if(e.shiftKey){adjustBrush(brushDelta(e));return;}
+ if(!e.deltaY)return;
+ const next=Math.max(.5,Math.min(12,camera.zoom*(e.deltaY>0?.92:1.08)));
+ if(next===camera.zoom)return;
+ const anchor=cameraAnchor(e);
+ camera.zoom=next;
+ keepCameraAnchor(anchor);
+ preview();
+},{passive:false});
 $('orbit-reset').onclick=()=>{$('cursor-height').hidden=true;camera={yaw:-.65,pitch:.65,zoom:1,panX:0,panY:0,size:G};preview();};
 $('orbit-toggle').onclick=()=>{if(down)end();orbitMode=!orbitMode;$('cursor-height').hidden=true;$('orbit-toggle').setAttribute('aria-pressed',orbitMode);$('orbit-toggle').textContent=orbitMode?'Edit tools':'Orbit';brushPosition=null;preview();};
 glCanvas.addEventListener('webglcontextlost',e=>{e.preventDefault();gpu=null;gpuFailed=true;glCanvas.hidden=true;sceneDirty=true;preview();});

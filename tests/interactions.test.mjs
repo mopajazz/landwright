@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {TOURS} from '../tours.mjs';
 import fs from 'node:fs/promises';
 import {JSDOM} from 'jsdom';
-import{projectTerrain,sampleTerrain}from'../terrain3d.mjs';
+import{pickTerrain,projectTerrain,sampleTerrain}from'../terrain3d.mjs';
 // Real DOM events and application state; canvas methods are stubbed because these
 // tests verify editing/history behavior, not raster rendering or PNG encoding.
 const dom=new JSDOM(await fs.readFile(new URL('../editor.html',import.meta.url),'utf8'),{url:'https://example.test/'});
@@ -217,7 +217,7 @@ test('a touch-up that never arrives cannot turn the next one-finger stroke into 
 test('window blur clears touch pan state',async()=>{flatTestWorld();clickTool('raise');touch('pointerdown',21,500,380,true);touch('pointerdown',22,540,380);w.dispatchEvent(new w.Event('blur'));const before=await state();touch('pointerdown',23,512,380);touch('pointerup',23,512,380);assert.notDeepEqual((await state()).heights,before.heights);});
 test('two-finger pan keeps the redo history',async()=>{flatTestWorld();clickTool('raise');pointer('pointerdown');pointer('pointerup');$('undo').click();assert.equal($('redo').disabled,false);touch('pointerdown',31,500,380,true);touch('pointerdown',32,540,380);touch('pointerup',31,500,380);touch('pointerup',32,540,380);assert.equal($('redo').disabled,false);});
 test('two-finger pan rolls back a droplet pour started by the first finger',async()=>{flatTestWorld();clickTool('river');$('water-dropper').click();const before=await state(),undoLen=$('undo').disabled;touch('pointerdown',41,500,380,true);touch('pointerdown',42,540,380);touch('pointerup',41,500,380);touch('pointerup',42,540,380);assert.deepEqual(await state(),before);assert.equal($('undo').disabled,undoLen);$('water-dropper').click();});
-test('only the D/E dial shows a D/E badge, and badge hints match the keys',()=>{clickTool('flatten');const visibleBadges=[...$('brush-controls').querySelectorAll('kbd')].filter(k=>{for(let el=k;el;el=el.parentElement)if(el.hidden)return false;return true;}).map(k=>k.closest('label').id);assert.deepEqual(visibleBadges,['size-label','target-label']);assert.doesNotMatch($('opacity-label').querySelector('kbd').title,/Shift/);});
+test('only the D/E dial shows a D/E badge, and badge hints match the keys',()=>{clickTool('flatten');const visibleBadges=[...$('brush-controls').querySelectorAll('kbd')].filter(k=>{for(let el=k;el;el=el.parentElement)if(el.hidden)return false;return true;}).map(k=>k.closest('label').id);assert.deepEqual(visibleBadges,['size-label','strength-label','target-label']);assert.equal($('strength-keys').textContent,'[/]');assert.equal($('target-label').querySelector('kbd').textContent,'D/E');assert.doesNotMatch($('opacity-label').querySelector('kbd').title,/Shift/);});
 
 test('biome brushes paint surface and canopy in one undo and respect each layer lock',async()=>{
  flatTestWorld();
@@ -547,4 +547,91 @@ test('3D square and Line gestures share the round tools and undo across both vie
  $('redo').click();
  assert.ok(app.liveBed()[64*128+64]>80,'redo in 2D restores the 3D edit');
  $('undo').click();
+});
+
+
+test('Flatten brackets control strength independently from the target and respect focus',async()=>{
+ flatTestWorld();
+ clickTool('flatten');
+ $('target').value='120';
+ $('strength').value='35';
+ const before=await state();
+ key(']');
+ assert.equal($('strengthout').value,'40%');
+ key('{',{code:'BracketLeft',shiftKey:true});
+ assert.equal($('strength').value,'20');
+ key('e');
+ assert.equal($('target').value,'121');
+ assert.equal($('strength').value,'20');
+ $('worldname').dispatchEvent(new w.KeyboardEvent('keydown',{key:'[',bubbles:true}));
+ key(']',{altKey:true});
+ key('[',{metaKey:true});
+ $('help').click();key('[');$('helpdialog').close();
+ assert.equal($('strength').value,'20');
+ $('strength').value='10';key('[');
+ assert.equal($('strength').value,'9');
+ for(let i=0;i<16;i++)key('[');
+ assert.equal($('strength').value,'1');
+ for(let i=0;i<10;i++)key('}',{shiftKey:true});
+ assert.equal($('strength').value,'100');
+ assert.equal($('target').value,'121');
+ clickTool('raise');
+ assert.equal($('strength-keys').textContent,'D/E');
+ assert.deepEqual(await state(),before);
+});
+
+function scrollAt(canvas,x,y,deltaY,count){
+ for(let i=0;i<count;i++)$(canvas).dispatchEvent(new w.WheelEvent('wheel',{
+  clientX:x,clientY:y,deltaY,cancelable:true,bubbles:true
+ }));
+}
+
+test('2D wheel zoom keeps the hovered cell and brush aligned up to 1600% and Fit recenters',async()=>{
+ flatTestWorld();
+ clickTool('raise');
+ $('size').value='8';
+ const before=await state();
+ pointer('pointermove',620,312);
+ const cell=$('coords').textContent,diameter=parseFloat($('brush').style.width);
+ scrollAt('map',620,312,-100,33);
+ assert.equal($('zoomtext').textContent,'1600%');
+ assert.equal(parseFloat($('brush').style.width),diameter*16);
+ const scale=doc.querySelector('.map-scale');
+ assert.equal(scale.textContent,'1 block');
+ assert.equal(parseFloat(scale.querySelector('span').style.width),diameter*16/8);
+ pointer('pointermove',620,312);
+ assert.equal($('coords').textContent,cell);
+ $('minus').click();$('plus').click();
+ assert.equal($('zoomtext').textContent,'1600%');
+ scrollAt('map',620,312,100,42);
+ assert.equal($('zoomtext').textContent,'40%');
+ $('fit').click();
+ assert.equal($('zoomtext').textContent,'100%');
+ assert.ok(parseInt(scale.textContent)>1);
+ assert.equal(parseFloat(scale.querySelector('span').style.width),parseInt(scale.textContent)*diameter/8);
+ pointer('pointermove',620,312);
+ assert.equal($('coords').textContent,cell);
+ assert.deepEqual(await state(),before);
+});
+
+test('3D wheel zoom holds a terrain point, reaches 12x, and resets without editing',async()=>{
+ flatTestWorld();
+ clickTool('flatten');
+ $('mode3d').click();$('orbit-reset').click();
+ const before=await state(),p={x:116,y:94};
+ const read=point=>{event3('pointermove',point);return $('coords').textContent.match(/\d+/g).map(Number);};
+ const cell=read(p);
+ scrollAt('preview',p.x,p.y,-100,36);
+ assert.deepEqual(read(p),cell);
+ const camera={size:128,yaw:-.65,pitch:.65,zoom:12,panX:(116-112)*(1-12),panY:(94-165*.57)*(1-12)};
+ const hit=pickTerrain(140,94,224,165,camera,before.heights,62,false);
+ assert.deepEqual(read({x:140,y:94}),[Math.floor(hit.x),Math.floor(hit.y)]);
+ event3('pointerdown',p,{button:2});
+ event3('pointermove',{x:208,y:112});
+ event3('pointerup',{x:208,y:112},{button:2});
+ assert.deepEqual(read(p),cell,'close orbit keeps the original terrain pivot in place');
+ $('orbit-reset').click();
+ assert.deepEqual(read(p),cell);
+ assert.deepEqual(await state(),before);
+ $('mode2d').click();
 });

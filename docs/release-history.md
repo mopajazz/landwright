@@ -742,3 +742,21 @@ The cut at release varies a lot between runs (4K Off: 3.0, 8.7 and 6.2), because
 - Hard Square and Soft Square use the corresponding round brush weights along each map axis. Flatten now lets the footprint determine coverage at the corners.
 - Line previews a straight Soft Round stroke with Raise or Flatten. Re-aiming recomputes the stroke from the starting terrain. Release commits one edit. Escape cancels it.
 - Headless Chrome exercised all three controls with both tools in the 2D map and the rotated, zoomed 3D workspace.
+
+## v2.19.2 close zoom and Flatten strength, December 17, 2026
+
+- The wheel keeps the terrain under the pointer in place up to 16× in 2D (previously 4×) and 12× in 3D (previously 3×). The 2D scale bar now reflects the visible distance. When zoomed in, 3D orbit pivots around the point where the drag began.
+- Flatten uses **[ / ]** for Strength and **D / E** for target height. On a flat bed at 80 with target 120, a single full-weight dab reached 81.4 at 35% strength and 84 at 100%. After ten dabs those heights were 91.99 and 106.05.
+- In Chrome, a size-4 Hard Square dab at 40% strength moved 16 cells from 80 to 81.6 at maximum zoom in both views. The checks covered light and dark themes, zoom alignment, 3D orbit, undo, redo and view reset.
+
+### Terrain smoothness comparison
+
+Compared v2.19 (`23056f7`) and v2.19.1 (`c08099c`) on the same 256 × 256 Heartland map with seed 42. Each Smooth run started from a fresh copy with diameter 42 and strength 35%. Dabs followed row 110 from x = 40 through 214 in steps of 3. The roughness measure is the root mean square of height differences between horizontal and vertical neighbors, in blocks. Smaller values mean gentler changes between cells.
+
+| Map | Cells differing between versions | Roughness in v2.19 | Roughness in v2.19.1 |
+| --- | ---: | ---: | ---: |
+| Generated terrain | 0 of 65,536 | 2.01082 | 2.01082 |
+| After Hard Round Smooth | 0 of 65,536 | 2.00157 | 2.00157 |
+| After Soft Round Smooth | 0 of 65,536 | 2.00654 | 2.00654 |
+
+This comparison covers stored elevations for that map and those strokes. The December 14 timing measurement covers how quickly the surface animates. Valley shading changes how the relief looks.

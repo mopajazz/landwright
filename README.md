@@ -27,7 +27,8 @@ A minimalist, dependency-free browser map builder, inspired by WorldPainter's te
 | W / S | Increase / decrease brush size by 1 |
 | Shift + W / S | Change brush size by 10 |
 | Shift + mouse wheel | Resize brush |
-| Mouse wheel | Zoom |
+| Mouse wheel | Zoom around the terrain under the pointer, up to 16× in 2D and 12× in 3D |
+| [ / ] in Flatten | Decrease or increase Strength. Hold Shift for four steps. |
 | Space + left drag / Middle drag / two-finger touch drag | Pan |
 | Right drag or Alt + drag in 3D | Orbit and tilt |
 | R / L / Q / F | Raise / lower / smooth / flatten |

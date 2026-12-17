@@ -27,9 +27,9 @@ Other starts include Breath of the Mild, Sky Brim, Olden Ring, Medium Earth, Wes
 4. Select **Lower (L)**. Keep Strength low and make a shallow valley beside the ridge.
 5. Use **Smooth (Q)** lightly if transitions become too abrupt.
 
-Switch to **3D Terrain** to inspect your slopes. Right-drag or Alt-drag orbits; hold Space and left-drag to pan from any tool, or middle-drag; the wheel zooms. All terrain tools work in 3D as well as 2D. Watch the height beside the brush as the ground moves. Flatten also shows how far you are from the target. Toggle **Hill shading** to see how the shadows help define a valley.
+Switch to **3D Terrain** to inspect your slopes. Point at a slope and scroll to zoom in, up to 12× in 3D or 16× on the 2D map. When zoomed in, right-drag or Alt-drag on the terrain to orbit around that spot. Hold Space and left-drag or middle-drag to pan. All terrain tools work in 3D as well as 2D. Watch the height beside the brush as the ground moves. Flatten also shows how far you are from the target. Toggle **Hill shading** to see how the shadows help define a valley.
 
-If you need a level area, **Flatten (F)** approaches its target height. Press D/E to lower/raise that target by 1 block, or Shift+D/E by 10. These keys adjust the target, not Strength. Preserve map edges is on by default so flattening does not move the outer rim in 3D. Only turn it off when you want to reshape the border itself.
+If you need a level area, **Flatten (F)** approaches its target height. Press D/E to lower/raise that target by 1 block, or Shift+D/E by 10. Press **[** for a gentler pass or **]** for faster leveling. Hold Shift with either bracket to change Strength in larger steps. Preserve map edges is on by default so flattening does not move the outer rim in 3D. Only turn it off when you want to reshape the border itself.
 
 ## 3. Paint a shoreline or rocky ridge
 

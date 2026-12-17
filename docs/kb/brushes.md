@@ -37,7 +37,13 @@ Paint opacity accumulates across separate strokes. Repeated pointer samples insi
 
 **D / E** make the current tool's main setting smaller / bigger: Strength for Raise, Lower and Smooth (1% steps up to 10%, then 5%), Carve depth for River (0.25 blocks) and Opacity for Paint and Path (5%). Shift+D/E takes four steps at once.
 
-Flatten approaches Target height. For Flatten, D lowers / E raises the target by 1 block; Shift+D/E changes it by 10. The target stays between the world's Seabed floor and Highest peak. These shortcuts do not change Strength or paint Opacity, and choosing a target does not edit terrain until you brush. Typing and dialogs keep ordinary keyboard behavior. Preserve map edges holds the perimeter fixed and feathers nearby cells. Uncheck it only to intentionally reshape the rim. This protection is specific to Flatten, not every terrain tool.
+**Flatten** pulls the ground toward one chosen elevation. Smooth blends the heights of neighboring cells.
+
+- **D / E** lower or raise the target by 1 block, or 10 with Shift. The target stays between the world's Seabed floor and Highest peak.
+- **[ / ]** decrease or increase Strength. Hold Shift for four steps. Use lower strength to ease a slope into a path and higher strength to level a terrace. The ground changes only when you brush.
+- At full brush coverage away from the rim, one dab toward a target of 120 moves a cell at 80 to 81.4 at 35% Strength, or to 84 at 100%. Repeated dabs close the remaining gap.
+
+Preserve map edges holds the perimeter fixed and feathers nearby cells. Uncheck it only to intentionally reshape the rim. This protection is specific to Flatten, not every terrain tool.
 
 ## Why is my terrain too tall or too spiky?
 
