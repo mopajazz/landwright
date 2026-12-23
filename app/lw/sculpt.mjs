@@ -104,3 +104,14 @@ export function sampleBlend(a,b,r,stamp){
  const count=Math.ceil(d/spacing)
  for(let j=1;j<=count;j++)stamp({x:mix(a.x,b.x,j/count),y:mix(a.y,b.y,j/count)},d/(spacing*count))
 }
+
+// Raise and Lower keep building while the button or finger is down, as in
+// WorldPainter. Returns how much to add this frame (0 = nothing).
+// A Mac's three-finger drag holds the button for a moment after the fingers
+// lift, so stillness after a drag only counts once it is clearly a hold.
+const HOLD_RATE=6,PRESS_DELAY=80,MOVING=100,REST_DELAY=700
+export function holdAmount({start,moved,dragged},now,dt){
+ const moving=dragged&&now-moved<MOVING
+ const holding=dragged?now-moved>REST_DELAY:now-start>PRESS_DELAY
+ return moving||holding?HOLD_RATE*Math.min(dt,50)/1000:0
+}

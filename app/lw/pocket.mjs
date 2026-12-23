@@ -1,4 +1,4 @@
-import {brushDefaults,softTip,scaledStrength,sampleBlend,sweepRidge} from 'lw/sculpt.mjs'
+import {holdAmount,brushDefaults,softTip,scaledStrength,sampleBlend,sweepRidge} from 'lw/sculpt.mjs'
 import {brushWeight,noise as noiseAt,strengthStroke,stroke as studioStroke} from 'lw/sculpt.mjs'
 import {terrainScale,pickTerrain,projectTerrain,sampleTerrain} from 'lw/pocket-camera.mjs'
 const $=s=>document.querySelector(s), canvas=$('canvas'), msg=$('#msg')
@@ -1072,8 +1072,9 @@ function stamp(p,amount=1,from=p){
  const surface=stroke.preview||bed
  let applied=false
  const preset=config.tip==='line'?'soft':config.tip||'soft'
- const x0=Math.max(0,Math.floor(Math.min(p.x,from.x)-r)-1),y0=Math.max(0,Math.floor(Math.min(p.y,from.y)-r)-1)
- const x1=Math.min(255,Math.ceil(Math.max(p.x,from.x)+r)+1),y1=Math.min(255,Math.ceil(Math.max(p.y,from.y)+r)+1)
+ const a=from||p
+ const x0=Math.max(0,Math.floor(Math.min(p.x,a.x)-r)-1),y0=Math.max(0,Math.floor(Math.min(p.y,a.y)-r)-1)
+ const x1=Math.min(255,Math.ceil(Math.max(p.x,a.x)+r)+1),y1=Math.min(255,Math.ceil(Math.max(p.y,a.y)+r)+1)
  if(layer==='Sculpt'){
   const {floor,ceiling,target,edges}=config
   if(k==='Raise'||k==='Lower')strengthStroke(surface,N,p.x,p.y,r,{dir:k==='Raise'?1:-1,strength:scaledStrength(strength,r,amount),from,pre:before[0],floor,ceiling,preset})
@@ -1136,6 +1137,16 @@ function segment(a,b){
  const count=Math.ceil(d/dabSpacing())
  for(let j=1;j<=count;j++)stamp({x:mix(a.x,b.x,j/count),y:mix(a.y,b.y,j/count)},stroke.layer==='Water'?5:1)
 }
+// Spread this frame's growth along the path since the last one, so a quick
+// drag stays smooth. The straight-line tip is committed on release instead.
+function build(now,dt){
+ const amount=holdAmount(stroke,now,dt),to=stroke.q,from=stroke.built||to
+ stroke.built=to
+ if(!amount)return
+ const n=Math.max(1,Math.ceil(Math.hypot(to.x-from.x,to.y-from.y)/Math.max(1,stroke.r*.25)))
+ for(let j=1;j<=n;j++)stamp({x:mix(from.x,to.x,j/n),y:mix(from.y,to.y,j/n)},amount/n,null)
+ readPoint(to)
+}
 function aim(q){
  bed.set(stroke.before[0]);paint.set(stroke.before[1]);baseCoat.set(stroke.before[2]);coverage.set(stroke.before[3]);extraCoats=new Map(stroke.before[4]);stroke.mask?.fill(0);stroke.preview?.set(bed)
  stroke.changed=false;if(stroke.layer==='Paint')refreshMaterials=true;dirty=true;stamp(stroke.origin);segment(stroke.origin,q)
@@ -1197,9 +1208,10 @@ canvas.onpointermove=e=>{
  if(!stroke)return
  let q=pickTerrain(p.x,p.y,W,H,cam,stroke.before[0],sea,true,stroke.surface);hover=q;redraw=true
  if(!q){stroke.q=null;stroke.path=null;return}
- if(feathered()&&!stroke.dragged){
-  if(Math.hypot(p.x-stroke.p.x,p.y-stroke.p.y)<3)return
-  stroke.dragged=true
+ if(!stroke.dragged){
+  const small=Math.hypot(p.x-stroke.p.x,p.y-stroke.p.y)<3
+  if(small&&feathered())return
+  if(!small)stroke.dragged=true
  }
  if(stroke.line)aim(q)
  else if(!stroke.q){if(!feathered())stamp(q);stroke.last=q}
@@ -1300,7 +1312,8 @@ async function runBenchmark(){
 function frame(t){
  if(stroke?.q&&!stroke.line&&!['Paint','Land'].includes(stroke.layer)&&t-stroke.start>80){
   if(stroke.layer==='Water')stamp(stroke.q,clamp(t-previous,0,50)*.081)
-  else if(!reliefTool()&&t-(stroke.moved||stroke.start)>180){
+  else if(reliefTool())build(t,t-previous)
+  else if(t-(stroke.moved||stroke.start)>180){
    stroke.credit=(stroke.credit||0)+clamp(t-Math.max(previous,(stroke.moved||stroke.start)+180),0,50)*.06
    while(stroke.credit>=1){stamp(stroke.q);stroke.last=stroke.q;stroke.credit--}
    readPoint(stroke.q)
