@@ -243,12 +243,13 @@ vec3 region(ivec2 cell,float h){
 }
 void main(){
  vec2 p=pt.xy;
- float a=n(p*1.7),b=n(p*5.),c=n(p*16.),gr=(a-.5)*.18+(b-.5)*.14+(c-.5)*.1;
  float h=pt.z-seaLevel;
  float alpha=1.;
  float pixel=max(.001,fwidth(h));
  float footprint=length(fwidth(p));
- gr=(a-.5)*.18*(1.-smoothstep(.3,.9,footprint))+(b-.5)*.14*(1.-smoothstep(.1,.34,footprint))+(c-.5)*.1*(1.-smoothstep(.03,.11,footprint));
+ // Skip any detail too fine to see at this zoom.
+ float a=n(p*1.7),b=trees||styleID>2||footprint<.34?n(p*5.):.5,c=trees||styleID>2||footprint<.11?n(p*16.):.5;
+ float gr=(a-.5)*.18*(1.-smoothstep(.3,.9,footprint))+(b-.5)*.14*(1.-smoothstep(.1,.34,footprint))+(c-.5)*.1*(1.-smoothstep(.03,.11,footprint));
  vec3 col;
  if(trees){
  vec2 t=gl_PointCoord;
@@ -280,7 +281,7 @@ void main(){
  }
  }else{
  float shore=max(.42,pixel*.85);
- float wetted=h+(n(p*1.17)-.5)*.52+gr*.7;
+ float wetted=h+(abs(h)<shore+2.?(n(p*1.17)-.5)*.52:0.)+gr*.7;
  vec3 water=vec3(0.);
  if(wetted<shore){
  // Waves of several sizes, each drifting its own way, lit by their slope.
@@ -294,7 +295,7 @@ void main(){
  vec2 sun=vec2(-.74,-.67),chop=vec2(0.);
  float face=dot(tilt,sun);
  wave(w,mat2(.96,.28,-.28,.96)*1.03,vec2(-.31,.2),.5*mid,chop);
- wave(w,mat2(.55,-.83,.83,.55)*2.3,vec2(.4,.47),.42*small,chop);
+ if(small>0.)wave(w,mat2(.55,-.83,.83,.55)*2.3,vec2(.4,.47),.42*small,chop);
  float ripple=dot(chop,sun);
  float facing=.8*face+(.25+.55*weather)*ripple;
  // Sparkle only on small wavelets that sit on the sunny side of a larger wave.
@@ -317,8 +318,24 @@ void main(){
  else{
  float rock=smoothstep(.44,1.12,data.z+gr+h*.0016);
 
- vec3 grass=mix(vec3(.24,.39,.19),vec3(.74,.72,.37),n(p*.13)*.72+a*.28);
- col=mix(grass,vec3(.56,.51,.43)+gr+ .12*n(vec2(p.x*.6,pt.z*.32)),rock);
+ // Off rock, drop any grain finer than a few pixels: it only reads as static.
+ float softA=1.-smoothstep(.10,.26,footprint),softB=1.-smoothstep(.035,.09,footprint),softC=1.-smoothstep(.011,.03,footprint);
+ gr=mix((a-.5)*.09*softA+(b-.5)*.09*softB+(c-.5)*.08*softC,gr,rock);
+ // Meadow: quiet drifts of lusher and drier grass at several sizes, each
+ // turned a different way so no grid shows, over small clumps and dips that
+ // catch the light. Each layer fades out before it gets too fine to draw.
+ vec2 lie=p+(n(p*.11+13.)-.5)*vec2(5.,-3.5);
+ vec2 lean=vec2(0.);
+ float drift=.34*n(mat2(.86,.51,-.51,.86)*lie*.041)+.26*n(mat2(.42,-.91,.91,.42)*lie*.097+7.);
+ drift+=.20*wave(lie,mat2(.97,-.24,.24,.97)*.23,vec2(0.),.30,lean);
+ drift+=.12*wave(lie+40.,mat2(.6,.8,-.8,.6)*.56,vec2(0.),.42,lean);
+ drift+=.08*wave(p+90.,mat2(.28,-.96,.96,.28)*1.27,vec2(0.),.46*(1.-smoothstep(.16,.42,footprint)),lean);
+ if(footprint<.19)wave(p+17.,mat2(.81,.59,-.59,.81)*2.9,vec2(0.),.40*(1.-smoothstep(.07,.19,footprint)),lean);
+ if(footprint<.075)wave(p+63.,mat2(.45,-.89,.89,.45)*7.1,vec2(0.),.34*(1.-smoothstep(.028,.075,footprint)),lean);
+ float lush=smoothstep(.22,.80,drift);
+ vec3 grass=mix(vec3(.345,.455,.225),vec3(.525,.58,.30),lush);
+ grass*=1.+.20*clamp(dot(lean,vec2(-.74,-.67)),-1.,1.);
+ col=mix(grass,vec3(.56,.51,.43)+gr+(rock>0.?.12*n(vec2(p.x*.6,pt.z*.32)):0.),rock);
  col=mix(col,vec3(.92,.91,.82),smoothstep(85.,115.,h+gr*80.-data.z*11.));
  col=mix(vec3(.84,.76,.55),col,smoothstep(.2,5.,h+gr*8.));
  // Perturb sample positions in world space. Fine detail follows the rock
@@ -332,7 +349,7 @@ void main(){
   vec4 g1=texture(layers,vec3(uv,3.))/max(w,vec4(.00392));
   vec4 g2=texture(layers,vec3(uv,4.))/max(e,vec4(.00392));
   vec4 g3=texture(layers,vec3(uv,5.))/max(r,vec4(.00392));
-  float patchiness=n(p*.34)*.7+n(p*2.1)*.3;
+  float patchiness=clamp(.15+.7*lush+.22*dot(lean,vec2(-.74,-.67)),0.,1.);
   vec3 clipped=vec3(.42,.66,.28)+.09*patchiness;
   vec3 wild=mix(vec3(.18,.36,.12),vec3(.94,.73,.32),smoothstep(.22,.85,patchiness+gr));
   vec3 meadow=mix(vec3(.21,.5,.14),vec3(.66,.76,.25),patchiness);
