@@ -12,8 +12,7 @@ function rand(){seed=seed*16807%2147483647;return seed/2147483647}
 const field=Float32Array.from({length:65536},rand)
 function noise(x,y){let i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j;u*=u*(3-2*u);v*=v*(3-2*v);let a=(i+j*256)&65535;return mix(mix(field[a],field[a+1&65535],u),mix(field[a+256&65535],field[a+257&65535],u),v)}
 import {biomeCell,coveSetting} from 'lw/biome-paint.mjs'
-import {coastStroke} from 'lw/brushes.mjs'
-import {removeSpikes} from 'lw/terrain.mjs'
+import {coastStroke} from 'lw/pocket-coast.mjs'
 import {mapStore,startHeights} from 'lw/pocket-maps.mjs'
 let viewID=0
 let extraCoats=new Map()
@@ -281,7 +280,15 @@ void main(){
  float fine=1.-smoothstep(.16,.7,footprint);
  float crest=.5+.5*mix(ripple,.67*ripple+.33*crossWave,fine);
  float glint=smoothstep(.71,.98,crest)*smoothstep(.32,.77,swell)*(.45+.55*gust);
- water=mix(vec3(.05,.25,.32),vec3(.27,.69,.67),exp(min(h,0.)*.095));
+ // The seabed shows through: clear over shallows, then only as soft relief,
+ // so reefs, ridges and trenches can be read from above.
+ float deep=max(0.,-h);
+ float relief=data.x-.916;
+ water=mix(vec3(.022,.15,.225),vec3(.25,.67,.65),exp(-deep*.095));
+ water*=1.+1.15*relief*exp(-deep*.018);
+ vec3 bottom=mix(vec3(.83,.76,.54),vec3(.35,.42,.37),smoothstep(.3,.95,data.z+gr))*(.35+.7*data.x)+gr*.35;
+ water=mix(water,bottom*vec3(.66,.98,.92),.6*exp(-deep*.2));
+ glint*=.25+.75*smoothstep(3.,14.,deep);
  water+=.055*n(p*.4)+.10*(swell-.5)+(.034+.028*gust)*(crest-.5);
  water=mix(water,vec3(.83,.98,.96),.38*glint);
  float wash=.65+.55*sin(h*2.1+clock*1.85+swell*3.)+.4*crest;
@@ -1069,6 +1076,7 @@ function blendCell(i,code,alpha,before){
 function stamp(p,amount=1,from=p){
  const {k,r,strength,opacity,grass,layer,config,before}=stroke
  if(layer==='Paint'&&!opacity)return
+ if(layer==='Land'){stroke.coast.add(from,p,r);stroke.drawn=true;redraw=true;return}
  const surface=stroke.preview||bed
  let applied=false
  const preset=config.tip==='line'?'soft':config.tip||'soft'
@@ -1084,13 +1092,6 @@ function stamp(p,amount=1,from=p){
    bed[i]=surface[i]
    if(old!==bed[i])applied=true
   }
- }else if(layer==='Land'){
-  // The same coastline brush and spike clean-up as Studio's Land tool.
-  const old=[]
-  for(let y=Math.max(0,y0-3);y<=Math.min(255,y1+3);y++)for(let x=Math.max(0,x0-3);x<=Math.min(255,x1+3);x++)old.push(x+y*N,bed[x+y*N])
-  coastStroke(bed,N,p.x,p.y,r,sea,1,k==='Remove')
-  removeSpikes(bed,N,{x0:Math.floor(p.x-r-3),y0:Math.floor(p.y-r-3),x1:Math.ceil(p.x+r+3),y1:Math.ceil(p.y+r+3),passes:2})
-  for(let i=0;i<old.length&&!applied;i+=2)applied=bed[old[i]]!==old[i+1]
  }else for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
   const i=x+y*N,w=brushWeight(x,y,p.x,p.y,r,preset)
   if(!w)continue
@@ -1129,7 +1130,16 @@ function feathered(){
  return reliefTool()&&softTip(stroke.config.tip||'soft')
 }
 function sweep(a,b){sweepRidge(stroke,a,b,stamp)}
+// Land is worked out once per frame from the whole stroke, not dab by dab.
+function drawCoast(){
+ if(!stroke?.drawn)return
+ stroke.drawn=false
+ if(!stroke.coast.apply(bed))return
+ dirty=stroke.changed=true
+ if(hinting){hinting=false;msg.style.opacity=0}
+}
 function segment(a,b){
+ if(stroke.layer==='Land'){stamp(b,1,a);return}
  if(feathered()){sweep(a,b);return}
  if(reliefTool()){stamp(b,1,a);return}
  const d=Math.hypot(a.x-b.x,a.y-b.y)
@@ -1188,6 +1198,7 @@ canvas.onpointerdown=e=>{
  hover=q;stroke={before:snap(),mesh:meshStep(),surface:meshStep()===1?{...surface,z:surface.z.slice()}:null,mask:mode==='Paint'?new Uint8Array(L):null,config:cfg,layer:mode,r:radius,grass:cfg.grass,
  strength:cfg.strength,opacity:mode==='Paint'?cfg.opacity/100:undefined,
  preview:sculpt?bed.slice():null,k:choices[mode],q,start:performance.now(),p,origin:q,line:cfg.tip==='line',last:q}
+ if(mode==='Land')stroke.coast=coastStroke(stroke.before[0],N,sea,choices.Land==='Remove')
  lockedScale=terrainScale(W,H,cam);lockedStep=stroke.mesh
  if(!feathered())stamp(q,mode==='Water'?6:1)
  readPoint(q)
@@ -1234,6 +1245,7 @@ canvas.onpointermove=e=>{
 function end(e){
  if(!points.has(e.pointerId))return
  readPoint(null)
+ drawCoast()
  points.delete(e.pointerId)
  if(gesture){if(!points.size)gesture=null;return}
  if(stroke){
@@ -1310,6 +1322,7 @@ async function runBenchmark(){
 }
 
 function frame(t){
+ drawCoast()
  if(stroke?.q&&!stroke.line&&!['Paint','Land'].includes(stroke.layer)&&t-stroke.start>80){
   if(stroke.layer==='Water')stamp(stroke.q,clamp(t-previous,0,50)*.081)
   else if(reliefTool())build(t,t-previous)

@@ -21,5 +21,10 @@
 **Not in this step:** brush labels, the Paint panel, Studio's New world, HD/4K wording, themed starts in Studio, sync between devices.
 
 **Calls made by the builder**
-- New land sits at the height Land draws (sea + 22) and new water at the depth it cuts (sea − 18), so added land joins without a step.
+- New land sits 9 above sea level and open sea 18 below, which is what Land draws and cuts to.
 - Maps stay in the browser's local storage, which holds only a handful. When it is full the app says so and keeps what is saved.
+
+**Added after the first trial (December 23, 2026)**
+- The brush lands under the finger, not above it. Raise and Lower keep building while held.
+- Land draws beaches and shallows by default (the owner's choice), in place of Studio's steep coastline brush. Cliffs are made with Sculpt.
+- The seabed is terrain: every Sculpt tool works under water, and the water shows its shape. No boats, fish or other decoration.

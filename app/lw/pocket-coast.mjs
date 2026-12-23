@@ -1,0 +1,97 @@
+// The Land tool: draws or cuts a coastline with a beach and a sloping seabed.
+//
+// Heights come from the distance to the shoreline, not from adding up dabs, so
+// one stroke gives the same coast however fast or often it crosses itself.
+export const LAND_RISE=9,SEA_DROP=18 // level ground above, and open sea below, sea level
+const DEEPEST=42,REACH=52,INLAND=8
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v))
+const ramp=(points,v)=>{
+ for(let i=1;i<points.length;i++)if(v<=points[i][0]){
+  const [x0,y0]=points[i-1],[x1,y1]=points[i]
+  return y0+(y1-y0)*(v-x0)/(x1-x0)
+ }
+ return points.at(-1)[1]
+}
+// [cells from the shore, height above or depth below sea level]
+const rise=s=>ramp([[0,.4],[3,1.7],[7,LAND_RISE]],Math.max(0,s))
+const drop=s=>ramp([[0,.4],[2,1.4],[7,4],[12,8],[19,SEA_DROP],[35,DEEPEST]],Math.max(0,s))
+
+function hash(x,y){const v=Math.sin(x*127.1+y*311.7)*43758.5453;return v-Math.floor(v)}
+function noise(x,y){
+ const i=Math.floor(x),j=Math.floor(y);let u=x-i,v=y-j
+ u*=u*(3-2*u);v*=v*(3-2*v)
+ const a=hash(i,j),b=hash(i+1,j),c=hash(i,j+1),d=hash(i+1,j+1)
+ return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v
+}
+// Fixed to the map, so strokes meet cleanly: how the shore wanders, and how
+// far out the shallows run.
+const fields=new Map()
+function shoreFields(n){
+ if(!fields.has(n)){
+  const wander=new Float32Array(n*n),width=new Float32Array(n*n)
+  for(let i=0;i<n*n;i++){
+   const x=i%n,y=i/n|0
+   wander[i]=(noise(x/9,y/9)-.5)*4+(noise(x/3.7+40,y/3.7)-.5)*1.6
+   width[i]=.75+.75*noise(x/24+9,y/24+5)
+  }
+  fields.set(n,{wander,width})
+ }
+ return fields.get(n)
+}
+// Distance in cells from every cell in the box to the nearest marked cell.
+function distances(n,{x0,y0,x1,y1},marked){
+ const w=x1-x0+1,h=y1-y0+1,d=new Float32Array(w*h),D=Math.SQRT2
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++)d[y*w+x]=marked((y+y0)*n+x+x0)?0:1e4
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const i=y*w+x;let v=d[i]
+  if(x)v=Math.min(v,d[i-1]+1)
+  if(y){v=Math.min(v,d[i-w]+1);if(x)v=Math.min(v,d[i-w-1]+D);if(x<w-1)v=Math.min(v,d[i-w+1]+D)}
+  d[i]=v
+ }
+ for(let y=h-1;y>=0;y--)for(let x=w-1;x>=0;x--){
+  const i=y*w+x;let v=d[i]
+  if(x<w-1)v=Math.min(v,d[i+1]+1)
+  if(y<h-1){v=Math.min(v,d[i+w]+1);if(x)v=Math.min(v,d[i+w-1]+D);if(x<w-1)v=Math.min(v,d[i+w+1]+D)}
+  d[i]=v
+ }
+ return d
+}
+
+export function coastStroke(before,n,sea,remove=false){
+ const {wander,width}=shoreFields(n)
+ const inside=new Float32Array(n*n).fill(-1e4) // cells inside the drawn shape; negative outside
+ const box={x0:n,y0:n,x1:-1,y1:-1}
+ return {
+  // Extend the shape by a brush dragged from a to b.
+  add(a,b,r){
+   const x0=Math.max(0,Math.floor(Math.min(a.x,b.x)-r-REACH)),x1=Math.min(n-1,Math.ceil(Math.max(a.x,b.x)+r+REACH))
+   const y0=Math.max(0,Math.floor(Math.min(a.y,b.y)-r-REACH)),y1=Math.min(n-1,Math.ceil(Math.max(a.y,b.y)+r+REACH))
+   box.x0=Math.min(box.x0,x0);box.x1=Math.max(box.x1,x1);box.y0=Math.min(box.y0,y0);box.y1=Math.max(box.y1,y1)
+   const dx=b.x-a.x,dy=b.y-a.y,len=dx*dx+dy*dy,sway=Math.min(1,r/12)
+   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+    const t=len?clamp(((x-a.x)*dx+(y-a.y)*dy)/len):0,i=y*n+x
+    const s=r-Math.hypot(x-a.x-t*dx,y-a.y-t*dy)+wander[i]*sway
+    if(s>inside[i])inside[i]=s
+   }
+  },
+  // Write the coast into `out`, always starting from the ground before the
+  // stroke. Returns whether anything differs from that ground.
+  apply(out){
+   let changed=false
+   if(box.x1<box.x0)return changed
+   const w=box.x1-box.x0+1,land=i=>remove?before[i]>sea&&inside[i]<=0:before[i]>sea||inside[i]>0
+   // Drawn ground is measured from the water, cut ground from the land that is left.
+   const far=distances(n,box,remove?land:i=>!land(i))
+   for(let y=box.y0;y<=box.y1;y++)for(let x=box.x0;x<=box.x1;x++){
+    const i=y*n+x,s=inside[i],h=before[i],d=far[(y-box.y0)*w+x-box.x0]-.5
+    if(remove){
+     if(s>0)out[i]=Math.min(h,sea-Math.min(SEA_DROP,drop(Math.max(s,d)/width[i])))
+     else out[i]=h>sea&&s>-INLAND?Math.min(h,s<=-7?h:sea+rise(-s)):h
+    }else if(s>0||h>sea&&s>-INLAND)out[i]=Math.max(h,sea+rise(Math.max(s,d)))
+    else out[i]=h>sea?h:Math.max(h,sea-drop(-s/width[i]))
+    if(out[i]!==h)changed=true
+   }
+   return changed
+  }
+ }
+}

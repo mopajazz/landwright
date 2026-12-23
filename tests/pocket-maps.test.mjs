@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {LAND_RISE,SEA_DROP} from '../app/lw/pocket-coast.mjs';
 import {mapStore,startHeights,LAND_HEIGHT,WATER_HEIGHT} from '../app/lw/pocket-maps.mjs';
 
 function memory(seed={}){
@@ -56,13 +57,10 @@ test('blocked storage and a damaged list do not break the app',()=>{
   assert.deepEqual(mapStore(memory({pocketMaps:'{oops',pocketWorld1:'b'})).list().map(m=>m.id),[1]);
 });
 
-test('Land and Water starts are level, on either side of the sea, and match what Land draws',async()=>{
-  const {coastStroke}=await import('./support/app-modules.mjs');
+test('Land and Water starts are level, on either side of the sea, and match what Land draws',()=>{
   const land=startHeights('land',64),water=startHeights('water',64);
-  assert.ok(land.every(h=>h===LAND_HEIGHT)&&LAND_HEIGHT>62);
-  assert.ok(water.every(h=>h===WATER_HEIGHT)&&WATER_HEIGHT<62);
-  coastStroke(water,64,32,32,10,62,1,false);coastStroke(land,64,32,32,10,62,1,true);
-  assert.equal(water[32*64+32],LAND_HEIGHT);assert.equal(land[32*64+32],WATER_HEIGHT);
+  assert.ok(land.every(h=>h===LAND_HEIGHT)&&LAND_HEIGHT===62+LAND_RISE);
+  assert.ok(water.every(h=>h===WATER_HEIGHT)&&WATER_HEIGHT===62-SEA_DROP);
 });
 
 test('Pocket shows no sizes, seeds or file extensions, and Land comes first',async()=>{

@@ -1,5 +1,6 @@
 // The list of maps saved on this device, and what a new map looks like.
 // Storage is passed in, so a blocked or full browser store is handled here.
+import {LAND_RISE,SEA_DROP} from './pocket-coast.mjs'
 const LIST='pocketMaps',ACTIVE='pocketActive'
 // Pocket used to have five fixed slots. Their keys are still read, never reused.
 const OLD=['Twin Waters','Flat Land','All Water','Island','River Valley']
@@ -7,7 +8,7 @@ const FIRST_ID=6
 const keyFor=id=>id?'pocketWorld'+id:'twinWatersMobile'
 
 const SEA=62
-export const LAND_HEIGHT=SEA+22,WATER_HEIGHT=SEA-18 // what the Land tool adds and removes to
+export const LAND_HEIGHT=SEA+LAND_RISE,WATER_HEIGHT=SEA-SEA_DROP // what the Land tool draws and cuts to
 export const startHeights=(kind,size)=>new Float32Array(size*size).fill(kind==='land'?LAND_HEIGHT:WATER_HEIGHT)
 
 export function mapStore(storage){
