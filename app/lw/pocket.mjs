@@ -1161,8 +1161,8 @@ canvas.onpointerdown=e=>{
  lastTap={...p,time:performance.now()}
  }
  if(e.button!==0||e.shiftKey){orbit={p,target:anchor(p),base:{...cam},pan:e.button===1};return}
- let offset=e.pointerType==='touch'&&!sampling?Math.min(48,p.y*.55):0
- let q=pick({x:p.x,y:p.y-offset});if(!q)return
+ // The brush lands exactly where the finger does, never above it.
+ let q=pick(p);if(!q)return
  if(sampling){
   const el=$('#target');el.value=Math.round(meshStep()===1?sampleTerrain(q.x*2,q.y*2,fine,sea,false,side):sampleTerrain(q.x,q.y,bed,sea,false,N));el.oninput();remember();cancelPick();panel(true);say('Target height · '+el.value,900);return
  }
@@ -1176,7 +1176,7 @@ canvas.onpointerdown=e=>{
  if(source){cfg.floor=source.src.floor;cfg.ceiling=source.src.ceiling}
  hover=q;stroke={before:snap(),mesh:meshStep(),surface:meshStep()===1?{...surface,z:surface.z.slice()}:null,mask:mode==='Paint'?new Uint8Array(L):null,config:cfg,layer:mode,r:radius,grass:cfg.grass,
  strength:cfg.strength,opacity:mode==='Paint'?cfg.opacity/100:undefined,
- preview:sculpt?bed.slice():null,k:choices[mode],q,offset,start:performance.now(),p,origin:q,line:cfg.tip==='line',last:q}
+ preview:sculpt?bed.slice():null,k:choices[mode],q,start:performance.now(),p,origin:q,line:cfg.tip==='line',last:q}
  lockedScale=terrainScale(W,H,cam);lockedStep=stroke.mesh
  if(!feathered())stamp(q,mode==='Water'?6:1)
  readPoint(q)
@@ -1195,7 +1195,7 @@ canvas.onpointermove=e=>{
  if(pan){cam.panX+=p.x-a.x;cam.panY+=p.y-a.y;redraw=true}
  else{cam.yaw+=(p.x-a.x)*.009;cam.pitch=viewID?Math.PI/2:clamp(base.pitch+(p.y-a.y)*.007,.26,1.53);align(target,a)}return}
  if(!stroke)return
- let q=pickTerrain(p.x,p.y-stroke.offset,W,H,cam,stroke.before[0],sea,true,stroke.surface);hover=q;redraw=true
+ let q=pickTerrain(p.x,p.y,W,H,cam,stroke.before[0],sea,true,stroke.surface);hover=q;redraw=true
  if(!q){stroke.q=null;stroke.path=null;return}
  if(feathered()&&!stroke.dragged){
   if(Math.hypot(p.x-stroke.p.x,p.y-stroke.p.y)<3)return
