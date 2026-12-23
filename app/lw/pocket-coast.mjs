@@ -5,16 +5,22 @@
 export const LAND_RISE=9,SEA_DROP=18 // level ground above, and open sea below, sea level
 const DEEPEST=42,REACH=52,INLAND=8
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v))
-const ramp=(points,v)=>{
- for(let i=1;i<points.length;i++)if(v<=points[i][0]){
-  const [x0,y0]=points[i-1],[x1,y1]=points[i]
-  return y0+(y1-y0)*(v-x0)/(x1-x0)
+// Straight lines between [cells from the shore, height above or depth below
+// sea level], looked up in quarter-cell steps because every cell asks each frame.
+function profile(points){
+ const last=points.at(-1),table=new Float32Array(last[0]*4+2).fill(last[1])
+ for(let k=1;k<points.length;k++){
+  const [x0,y0]=points[k-1],[x1,y1]=points[k]
+  for(let q=x0*4;q<=x1*4;q++)table[q]=y0+(y1-y0)*(q/4-x0)/(x1-x0)
  }
- return points.at(-1)[1]
+ return s=>{
+  if(s>=last[0])return last[1]
+  const q=Math.max(0,s)*4,k=q|0
+  return table[k]+(table[k+1]-table[k])*(q-k)
+ }
 }
-// [cells from the shore, height above or depth below sea level]
-const rise=s=>ramp([[0,.4],[3,1.7],[7,LAND_RISE]],Math.max(0,s))
-const drop=s=>ramp([[0,.4],[2,1.4],[7,4],[12,8],[19,SEA_DROP],[35,DEEPEST]],Math.max(0,s))
+const rise=profile([[0,.4],[3,1.7],[7,LAND_RISE]])
+const drop=profile([[0,.4],[2,1.4],[7,4],[12,8],[19,SEA_DROP],[35,DEEPEST]])
 
 function hash(x,y){const v=Math.sin(x*127.1+y*311.7)*43758.5453;return v-Math.floor(v)}
 function noise(x,y){
