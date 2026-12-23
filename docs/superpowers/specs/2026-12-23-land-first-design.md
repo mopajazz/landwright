@@ -28,3 +28,5 @@
 - The brush lands under the finger, not above it. Raise and Lower keep building while held.
 - Land draws beaches and shallows by default (the owner's choice), in place of Studio's steep coastline brush. Cliffs are made with Sculpt.
 - The seabed is terrain: every Sculpt tool works under water, and the water shows its shape. No boats, fish or other decoration.
+- New maps start without trees (the owner's choice); Forest plants them. Maps saved earlier keep their woodland.
+- Open water is lit from the slope of several wave layers drifting in different directions, never from repeating lines, which looked machined.

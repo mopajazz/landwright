@@ -36,6 +36,8 @@ try{storage=localStorage}catch{}
 const store=mapStore(storage)
 // The open map: its id once saved, or null for a new map nobody has drawn on.
 let project=null,mapName='',started=false
+// New maps begin without trees. Older ones keep the woodland they grew.
+let bare=true
 function loadWorld(raw){
  const s=JSON.parse(raw)
  if(s?.v!==3)return s
@@ -56,7 +58,7 @@ function loadWorld(raw){
    base[i]=extra.charCodeAt(j+3)|extra.charCodeAt(j+4)<<8|extra.charCodeAt(j+5)<<16|extra.charCodeAt(j+6)<<24
   }
  }
- return {v:2,h,p,base,alpha,extra:new Map(s.extra||[])}
+ return {v:2,h,p,base,alpha,extra:new Map(s.extra||[]),bare:s.bare}
 }
 function encodeWorld(){
  const bytes=new Uint8Array(L*5)
@@ -71,17 +73,19 @@ function encodeWorld(){
   const c=baseCoat[i]
   extra+=String.fromCharCode(i&255,i>>8,coverage[i],c&255,c>>>8&255,c>>>16&255,c>>>24)
  }
- return JSON.stringify({v:3,cells:btoa(data),coats:btoa(extra),extra:Array.from(extraCoats)})
+ return JSON.stringify({v:3,bare,cells:btoa(data),coats:btoa(extra),extra:Array.from(extraCoats)})
 }
 function readMap(id){
  try{
   const s=loadWorld(store.data(id))
   if(s?.h?.length!==L||s.p?.length!==L)return null
   if(s.v!==2)s.p=s.p.map(v=>[0,4*256+240,3*256+128,384,256,320,447,511][v]||0)
+  s.bare??=id===1||id===2 // the old Flat Land and All Water
   return s
  }catch{return null}
 }
 function showMap(s){
+ bare=s.bare
  bed.set(s.h);paint.set(s.p);baseCoat.fill(0);coverage.fill(255);extraCoats=new Map()
  if(s.base){baseCoat.set(s.base);coverage.set(s.alpha);extraCoats=s.extra}
 }
@@ -211,6 +215,14 @@ uniform bool msaa;
 out vec4 color;
 float hash(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
+// One layer of waves: returns its height and adds its slope to tilt.
+float wave(vec2 p,mat2 m,vec2 drift,float amount,inout vec2 tilt){
+ vec2 q=m*p+drift*clock,i=floor(q),f=fract(q),u=f*f*(3.-2.*f);
+ float a=hash(i),b=hash(i+vec2(1,0)),c=hash(i+vec2(0,1)),d=hash(i+1.);
+ vec2 slope=6.*f*(1.-f)*vec2(b-a+(a-b-c+d)*u.y,c-a+(a-b-c+d)*u.x);
+ tilt+=amount*(slope*m)/length(m[0]);
+ return a+(b-a)*u.x+(c-a)*u.y+(a-b-c+d)*u.x*u.y;
+}
 vec3 region(ivec2 cell,float h){
   vec4 ink=texelFetch(cover,cell,0);
   int mat=int(round(ink.r*255.)),zone=int(round(ink.b*255.));
@@ -271,15 +283,22 @@ void main(){
  float wetted=h+(n(p*1.17)-.5)*.52+gr*.7;
  vec3 water=vec3(0.);
  if(wetted<shore){
- // Wind streaks, crossing wavelets and a soft wash in the shallows.
- vec2 w=mat2(.91,-.414,.414,.91)*p;
- float gust=.5+.5*sin(w.x*.175-clock*1.24+.55*sin(p.y*.21-clock*.49));
- float swell=n(w*vec2(.65,.32)-vec2(clock*.69,0.));
- float ripple=sin(w.x*4.3-clock*3.2+swell*5.+n(w*.83)*2.);
- float crossWave=sin(w.x*7.+w.y*2.9-clock*4.2+3.*swell);
- float fine=1.-smoothstep(.16,.7,footprint);
- float crest=.5+.5*mix(ripple,.67*ripple+.33*crossWave,fine);
- float glint=smoothstep(.71,.98,crest)*smoothstep(.32,.77,swell)*(.45+.55*gust);
+ // Waves of several sizes, each drifting its own way, lit by their slope.
+ // Nothing repeats and nothing shares one direction. Some water stays calm.
+ vec2 w=p+(vec2(n(p*.045+3.),n(p*.045+vec2(41.,17.)))-.5)*9.;
+ float weather=smoothstep(.3,.72,.62*n(p*.027+vec2(clock*.011,7.))+.38*n(mat2(.6,.8,-.8,.6)*p*.066-clock*.017));
+ vec2 tilt=vec2(0.);
+ float swell=wave(w,mat2(.8,-.6,.6,.8)*.17,vec2(-.13,-.05),1.,tilt);
+ float crest=.5*swell+.5*wave(w,mat2(.34,.94,-.94,.34)*.41,vec2(.17,-.14),.62,tilt);
+ float mid=1.-smoothstep(.35,1.1,footprint),small=1.-smoothstep(.14,.5,footprint);
+ vec2 sun=vec2(-.74,-.67),chop=vec2(0.);
+ float face=dot(tilt,sun);
+ wave(w,mat2(.96,.28,-.28,.96)*1.03,vec2(-.31,.2),.5*mid,chop);
+ wave(w,mat2(.55,-.83,.83,.55)*2.3,vec2(.4,.47),.42*small,chop);
+ float ripple=dot(chop,sun);
+ float facing=.8*face+(.25+.55*weather)*ripple;
+ // Sparkle only on small wavelets that sit on the sunny side of a larger wave.
+ float glint=smoothstep(.34,.85,ripple)*smoothstep(.0,.75,face)*(.15+.85*weather);
  // The seabed shows through: clear over shallows, then only as soft relief,
  // so reefs, ridges and trenches can be read from above.
  float deep=max(0.,-h);
@@ -289,8 +308,8 @@ void main(){
  vec3 bottom=mix(vec3(.83,.76,.54),vec3(.35,.42,.37),smoothstep(.3,.95,data.z+gr))*(.35+.7*data.x)+gr*.35;
  water=mix(water,bottom*vec3(.66,.98,.92),.6*exp(-deep*.2));
  glint*=.25+.75*smoothstep(3.,14.,deep);
- water+=.055*n(p*.4)+.10*(swell-.5)+(.034+.028*gust)*(crest-.5);
- water=mix(water,vec3(.83,.98,.96),.38*glint);
+ water*=1.+.27*clamp(facing,-1.,1.)+.22*(swell-.5);
+ water=mix(water,vec3(.70,.90,.90),.42*glint);
  float wash=.65+.55*sin(h*2.1+clock*1.85+swell*3.)+.4*crest;
  water=mix(water,vec3(.87,.96,.85),.68*smoothstep(-1.9,.24,h+wash));
  }
@@ -627,7 +646,7 @@ function upload(){
  const habitat=clamp(.4+.55*hollow+.34*grove-.32*slope)
  cover[i*4+3]=Math.round(255*habitat)
  const natural=clamp((grove-.29)*2.05+.39*(hollow-.5))*clamp((154-h)/27)*clamp((h-63)/5)
- const naturalTrees=source?source.src.forest[i]:project===1||project===2?0:natural
+ const naturalTrees=source?source.src.forest[i]:bare?0:natural
  const canopy=zone?(code>>>20)/15:m===4?v:0
  const lowTrees=lower>>16?(lower>>>20)/15:(lower>>8)===4?(lower&255)/255:0
  let rest=255-top-bottom,trees=canopy*top+lowTrees*bottom
@@ -950,7 +969,7 @@ function newMap(kind){
  const first=!store.list().length
  bed.set(startHeights(kind,N));paint.fill(0);baseCoat.fill(0);coverage.fill(255);extraCoats=new Map()
  // Nothing is saved until the first stroke, so a change of mind leaves no empty map.
- project=null;arrive('')
+ project=null;bare=true;arrive('')
  mode='Land';choices.Land=kind==='land'?'Remove':'Add';ui()
  if(first){say(kind==='land'?'Drag to carve out the sea':'Drag to draw land',12000);hinting=true}
 }
@@ -1373,7 +1392,7 @@ window.addEventListener('beforeunload',e=>{if(source&&unsaved){e.preventDefault(
 
 function enterCopy(next){
  bed.set(next.h);paint.set(next.p);baseCoat.set(next.base);coverage.set(next.alpha);extraCoats=new Map(next.extra)
- project=null;arrive(next.src.name)
+ project=null;bare=false;arrive(next.src.name)
  source=next;sea=next.src.sea;dirty=true;ui()
  say('Save a copy to keep your changes',4200)
 }
