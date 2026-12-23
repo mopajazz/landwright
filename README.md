@@ -46,6 +46,10 @@ A minimalist, dependency-free browser map builder, inspired by WorldPainter's te
 
 Brush sizing follows [Inkarnate's documented controls](https://help.inkarnate.com/articles/4018103-brush-tool). Smooth moved from S to Q to avoid a conflict.
 
+## Pocket and the shared app (`app/`)
+
+`app/` holds the Vercel version: `pocket.html` (phone) and `studio.html` (desktop), both using the modules in `app/lw/`. It is separate from the editor at the root. In Pocket a new map starts with **Land** or **Water**, and the **Land** tool (C to add, Shift+C to remove) comes first. Tests are in `tests/pocket-maps.test.mjs`; the design is in [docs/superpowers/specs/2026-12-23-land-first-design.md](docs/superpowers/specs/2026-12-23-land-first-design.md).
+
 ## Desktop app
 
 Landwright also runs as a desktop app for Windows and macOS, wrapping the same files in Electron with its own window, native menus and offline storage. See [desktop/README.md](desktop/README.md) to run it, build installers, or publish a release (the **Desktop app** workflow builds both platforms).

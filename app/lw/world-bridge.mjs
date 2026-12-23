@@ -9,7 +9,7 @@ function coats(i,p,base,alpha,extra){
 }
 export function fromStudio(raw){
  if((raw?.width??raw?.size)!==256||(raw?.height??raw?.size)!==256)
-  throw Error('Choose a 256 × 256 world. Other sizes stay in Studio.')
+  throw Error('This map is a size only Studio can open.')
  const src=normalizeProject(raw)
  const weights=loadProjectMaterials(src.surfaceMaterials,256,src.version)
  const character=decodeCharacter(src.surfaceCharacter,256)
@@ -59,14 +59,4 @@ export function toStudio({name,bed,paint,base,alpha,extra,forest,source,sea=62,f
  out.surfaceCharacter=encodeCharacter(character)
  normalizeProject(out)
  return out
-}
-import {newTerrain,applyStartBiomes,shapes} from 'lw/generation.mjs'
-export function newWorld(shape,seed,relief){
- const {heights,routes,waterDrops}=newTerrain(256,seed,shape,relief)
- const paint=new Uint8Array(L),paintColors=new Uint8ClampedArray(L*3),paintAlpha=new Float32Array(L),surfaceMaterials=new Uint8Array(L*K),forest=new Float32Array(L)
- applyStartBiomes(shape,seed,{G:256,heights,paint,paintColors,paintAlpha,surfaceMaterials,forest})
- return fromStudio({name:shapes.find(row=>row[0]===shape)[1]+' '+seed,version:11,size:256,sea:62,
- heights:Array.from(heights,v=>Math.round(v*1000)/1000),routes,waterDrops,paint:Array.from(paint),
- paintColors:Array.from(paintColors),paintAlpha:Array.from(paintAlpha,v=>Math.round(v*10000)/10000),
- forest:Array.from(forest,v=>Math.round(v*10000)/10000),surfaceMaterials:encodeProjectMaterials(surfaceMaterials,paint).surfaceMaterials})
 }

@@ -12,23 +12,31 @@ function rand(){seed=seed*16807%2147483647;return seed/2147483647}
 const field=Float32Array.from({length:65536},rand)
 function noise(x,y){let i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j;u*=u*(3-2*u);v*=v*(3-2*v);let a=(i+j*256)&65535;return mix(mix(field[a],field[a+1&65535],u),mix(field[a+256&65535],field[a+257&65535],u),v)}
 import {biomeCell,coveSetting} from 'lw/biome-paint.mjs'
-import {shapes} from 'lw/generation.mjs'
-import {newWorld} from 'lw/world-bridge.mjs'
+import {coastStroke} from 'lw/brushes.mjs'
+import {removeSpikes} from 'lw/terrain.mjs'
+import {mapStore,startHeights} from 'lw/pocket-maps.mjs'
 let viewID=0
 let extraCoats=new Map()
 let bed=new Float32Array(L),paint=new Float32Array(L),baseCoat=new Uint32Array(L),coverage=new Uint8Array(L).fill(255)
-for(let i=0;i<L;i++){
+// Varied ground for the on-device speed check only.
+function testTerrain(){
+ const land=new Float32Array(L)
+ for(let i=0;i<L;i++){
  let x=i%N,y=i>>8,u=x+17*(noise(x/22,y/24)-.5)+5*(noise(x/7,y/7)-.5),v=y+20*(noise(y/25,x/28)-.5)
  let lake=(a,b,r,s)=>Math.hypot((u-a)/r,(v-b+.28*(u-a))/s)
  let d=Math.min(lake(93,134,31,19),lake(165,123,32,23),lake(74,148,19,20),lake(181,107,23,15))
  let f=0;for(let r=39;r>1;r*=.49)f+=Math.pow(r/39,.81)*(1-Math.abs(2*noise((u+v*.32)/r,v/r)-1))
- bed[i]=clamp(59+20*clamp(d-1,-1,.7)+clamp((d-1.06)*.82)*((f-.55)*66+30*Math.cos((u+v*.72)*.095)+8)-5*noise(x/4,y/4),12,236)
+ land[i]=clamp(59+20*clamp(d-1,-1,.7)+clamp((d-1.06)*.82)*((f-.55)*66+30*Math.cos((u+v*.72)*.095)+8)-5*noise(x/4,y/4),12,236)
+ }
+ return land
 }
 
 const benchmark=new URLSearchParams(location.search).has('benchmark')
-const twin=bed.slice()
-let project=0
-try{project=[1,2,3,4].includes(+localStorage.pocketActive)?+localStorage.pocketActive:0}catch{}
+let storage=null
+try{storage=localStorage}catch{}
+const store=mapStore(storage)
+// The open map: its id once saved, or null for a new map nobody has drawn on.
+let project=null,mapName='',started=false
 function loadWorld(raw){
  const s=JSON.parse(raw)
  if(s?.v!==3)return s
@@ -66,8 +74,34 @@ function encodeWorld(){
  }
  return JSON.stringify({v:3,cells:btoa(data),coats:btoa(extra),extra:Array.from(extraCoats)})
 }
-if(!benchmark)try{let s=loadWorld(localStorage[project?"pocketWorld"+project:"twinWatersMobile"]);if(s?.h.length===L&&s.p.length===L){bed.set(s.h);paint.set(s.v===2?s.p:s.p.map(v=>[0,4*256+240,3*256+128,384,256,320,447,511][v]||0));if(s.base){baseCoat.set(s.base);coverage.set(s.alpha);extraCoats=s.extra}}}catch{}
-function save(){if(source){unsaved=true;return true}if(benchmark)return false;try{localStorage[projectKey(project)]=encodeWorld();return true}catch{say('Storage unavailable · edits last this session')}}
+function readMap(id){
+ try{
+  const s=loadWorld(store.data(id))
+  if(s?.h?.length!==L||s.p?.length!==L)return null
+  if(s.v!==2)s.p=s.p.map(v=>[0,4*256+240,3*256+128,384,256,320,447,511][v]||0)
+  return s
+ }catch{return null}
+}
+function showMap(s){
+ bed.set(s.h);paint.set(s.p);baseCoat.fill(0);coverage.fill(255);extraCoats=new Map()
+ if(s.base){baseCoat.set(s.base);coverage.set(s.alpha);extraCoats=s.extra}
+}
+bed.set(startHeights('water',N))
+if(benchmark)started=true
+else{
+ const id=store.active(),saved=id===null?null:readMap(id)
+ if(saved){showMap(saved);project=id;mapName=store.list().find(m=>m.id===id).name;started=true}
+}
+function save(){
+ if(source){unsaved=true;return true}
+ if(benchmark)return false
+ if(project===null){
+  const map=store.add(encodeWorld(),mapName||undefined)
+  if(map){project=map.id;mapName=map.name;titleWorld();return true}
+ }else if(store.save(project,encodeWorld()))return true
+ say(store.list().length?'No room left · Delete a map to keep this one':'This browser can’t save · Edits last until you close it',4200)
+ return false
+}
 const g=canvas.getContext('webgl2',{alpha:false,antialias:true})
 if(!g){say('Enable WebGL 2 to sculpt this landscape',1e8);throw Error('WebGL2 required')}
 const vs=`#version 300 es
@@ -682,17 +716,19 @@ const paths={
  Stone:'M2 18l3-9 7-5 6 3 4 11-8 2ZM5 9l8 2 5-4m-5 4 1 9',
  Grass:'M12 21Q12 10 5 5M12 21Q13 8 20 3M12 21Q8 13 2 13M12 21q4-8 10-8',
  Clear:'M10 21 2 14 13 3l9 8-10 10H10Zm-4-11 9 8m-3 3h10',
- Channel:'M5 3q12 5 4 9t-3 9M13 3q12 5 4 9t-3 9',
+ River:'M5 3q12 5 4 9t-3 9M13 3q12 5 4 9t-3 9',
  Lake:'M12 2Q-4 21 12 22 28 21 12 2ZM8 15q0 3 4 3',
- Bank:'M2 16l7-9 6 8h7M2 20h20',
+ Land:'M3 14q9-14 18 0ZM2 19q3 3 7 0t7 0 6 0',
+ Add:'M12 5v14M5 12h14',
+ Remove:'M5 12h14',
  undo:'M8 4 2 10l6 6M2 10h12q7 0 7 9',redo:'M16 4l6 6-6 6m6-6H10q-7 0-7 9',
  home:'M12 2 5 21l7-4 7 4ZM12 2v15',
  hide:'M3 8V3h5m8 0h5v5m0 8v5h-5m-8 0H3v-5',
  arrow:'M6 15l6-6 6 6'
 }
 const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(paths[k]||paths.Paint)+'"/></svg>'
-const groups={Sculpt:['Raise','Lower','Smooth','Flatten'],Paint:[],Water:['Channel','Lake','Bank']}
-let mode='Sculpt',choices={Sculpt:'Raise',Paint:'Grass',Water:'Channel'},radius=12
+const groups={Land:['Add','Remove'],Sculpt:['Raise','Lower','Smooth','Flatten'],Paint:[],Water:['River','Lake']}
+let mode='Land',choices={Land:'Add',Sculpt:'Raise',Paint:'Grass',Water:'River'},radius=12
 const menu=$('aside'),bar=$('#bar'),nav=$('nav')
 const names=['Short','Trimmed','Meadow','Tall','Wild']
 const specs={variant:['Variant',0,100,50],size:['Size',4,120,24],strength:['Strength',1,100,45],opacity:['Opacity',0,100,100],target:['Target',0,255,80],floor:['Floor',0,120,20],ceiling:['Ceiling',100,255,190],density:['Density',0,100,65]}
@@ -700,10 +736,12 @@ const controls=[...Object.keys(specs),'grass']
 const presets={}
 try{Object.assign(presets,JSON.parse(localStorage.pocketBrushes||'{}'))}catch{}
 if(presets.Level&&!presets.Flatten)presets.Flatten=presets.Level
+if(presets.Channel&&!presets.River)presets.River=presets.Channel
 const tipOptions=['soft','hard','soft-square','hard-square','grain','coast','line']
 const tipLabels=['Soft','Hard','Soft square','Hard square','Grain','Coast','Line']
 const tips=['<circle cx="12" cy="12" r="9" opacity=".4"/><circle cx="12" cy="12" r="5" fill="currentColor"/>','<circle cx="12" cy="12" r="9" fill="currentColor"/>','<rect x="3" y="3" width="18" height="18" opacity=".4"/><rect x="7" y="7" width="10" height="10" fill="currentColor"/>','<rect x="3" y="3" width="18" height="18" fill="currentColor"/>','<path d="M6 7h.1M12 4h.1M15 10h.1M9 12h.1M19 15h.1M12 19h.1M5 17h.1" stroke-width="3.4"/>','<path d="M3 11 6 8 6 4 13 5 17 3 20 9 18 13 21 16 15 21 10 19 5 20Z"/>','<path d="M6 18 18 6"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/>']
-const current=()=>presets[choices[mode]]??={grass:2}
+// Add and Remove are one tool, so they share a size.
+const current=()=>presets[mode==='Land'?'Land':choices[mode]]??={grass:2}
 function remember(){try{localStorage.pocketBrushes=JSON.stringify(presets)}catch{}}
 let pinned=false,sampling=false
 const tip=()=>current().tip||'soft'
@@ -724,7 +762,11 @@ function setting(key){
  input.style.setProperty('--fill',100*(value-input.min)/(input.max-input.min)+'%')
  if(key==='grass')$('output[for=grass]').textContent=label
  else input.parentNode.querySelector('input[type=number]').value=value
- if(key==='size')radius=value/2
+ if(key==='size'){
+  radius=value/2
+  const quick=$('#quickSize');quick.value=value;quick.setAttribute('aria-valuetext',label)
+  quick.style.setProperty('--fill',input.style.getPropertyValue('--fill'))
+ }
  if(key==='grass')Array.from($('#tufts').children).forEach((b,i)=>{b.classList.toggle('current',i===value);b.setAttribute('aria-pressed',i===value)})
  redraw=true
 }
@@ -757,6 +799,9 @@ names.forEach((name,index)=>{
  b.onclick=()=>{let el=$('#grass');el.value=index;el.oninput();el.onchange()}
  $('#tufts').append(b)
 })
+for(const type of ['input','change'])$('#quickSize')['on'+type]=e=>{
+ const size=$('#size');size.value=e.target.value;size['on'+type]()
+}
 function panel(open){
  const visible=open
  bar.classList.toggle('open',visible);bar.inert=!visible
@@ -847,73 +892,133 @@ function ui(open=false){
  menu.classList.toggle('palette',mode==='Paint')
  if(mode==='Paint')palette()
  else buttons(menu,groups[mode],choices[mode],k=>{choices[mode]=k;ui(true)})
+ const land=mode==='Land'
+ $('#quick').hidden=!land;$('#adjust').hidden=land
+ if(land)buttons($('#quickModes'),groups.Land,choices.Land,k=>{choices.Land=k;ui()})
  $('#adjust').innerHTML=icon(choices[mode])+choices[mode]
  configure()
- panel(open);hover=null;redraw=true
+ panel(open&&!land);hover=null;redraw=true
 }
 for(let key of ['home','undo','redo','hide'])$('#'+key).innerHTML=icon(key)
 $('#home').onclick=home
 const views=['3D','2D','Heightmap','Parchment','Biome']
 const maps=$('#maps')
-const starts=['Twin Waters','Flat Land','All Water','Island','River Valley']
-const projectKey=i=>i?'pocketWorld'+i:'twinWatersMobile'
-function startWorld(i,reset=false){
- if(points.size)return
- if(!reset&&project===i){maps.close();return}
- if(source){
-  if(unsaved&&!confirm('Leave this imported copy without exporting your edits?'))return
-  source=null;unsaved=false;sea=62;starts.length=5
- }else if(!reset&&!save())return
- let saved=null
- try{if(!reset)saved=loadWorld(localStorage.getItem(projectKey(i)))}catch{}
- if(reset){past.push(snap());if(past.length>28)past.shift()}else past.length=0
- future.length=0;project=i;paint.fill(0);baseCoat.fill(0);coverage.fill(255);extraCoats=new Map();bed.set(twin)
- if(saved?.h?.length===L&&saved.p?.length===L){bed.set(saved.h);paint.set(saved.p);if(saved.base){baseCoat.set(saved.base);coverage.set(saved.alpha);extraCoats=saved.extra}}
- else if(i===1||i===2)bed.fill(i===1?76:57)
- else if(i>2)for(let j=0;j<L;j++){
-  const x=j%256,y=j>>8,f=noise(x/21,y/21)-.5
-  const r=Math.hypot(x-128,y-128)
-  bed[j]=i===3?clamp(117-r*.73+f*19+noise(x/6,y/6)*3,30,150):54+Math.min(75,Math.abs(x-126-28*Math.sin(y*.048)-f*14)*.91)*(1+f*.5)
- }
- const stored=save();if(stored)try{localStorage.pocketActive=i}catch{}
- history();home();refreshMaterials=true;dirty=true;maps.close();titleWorld();if(stored)say(starts[i]+(reset?' · Undo to restore':''),1400)
+let hinting=false
+function titleWorld(){
+ const name=mapName||'New map'
+ document.title=name+' · Landwright Pocket';canvas.setAttribute('aria-label',name+' terrain')
 }
-function titleWorld(){document.title='Landwright Pocket · '+starts[project];canvas.setAttribute('aria-label',starts[project]+' terrain')}
+function heading(title,close=true){
+ maps.innerHTML='<div class="heading"><strong></strong>'+(close?'<button aria-label="Close menu">×</button>':'')+'</div><div class="choices"></div>'
+ maps.querySelector('strong').textContent=title
+ if(close)maps.querySelector('button').onclick=()=>maps.close()
+}
+function choice(label,click,active){
+ const b=document.createElement('button');b.textContent=label;b.onclick=click
+ if(active!==undefined)b.setAttribute('aria-pressed',active)
+ maps.querySelector('.choices').append(b)
+ return b
+}
+const note=text=>{const el=document.createElement('small');el.textContent=text;maps.append(el)}
+function show(){
+ maps.scrollTop=0;if(!maps.open)maps.showModal()
+ // Start on the title, so no choice looks already picked.
+ const title=maps.querySelector('strong');title.tabIndex=-1;title.focus()
+}
+function ask(question,yes,go,back=()=>maps.close()){
+ heading(question);choice('Cancel',back);choice(yes,go);show()
+}
+// Ask first only when something would really be lost.
+function leave(go){
+ if(source&&unsaved)return ask('Leave without saving a copy?','Leave',go)
+ if(!source&&past.length&&!save())return ask('This map isn’t saved. Leave it?','Leave',go)
+ go()
+}
+function arrive(name){
+ source=null;unsaved=false;sea=62;started=true;document.body.classList.remove('fresh');mapName=name
+ past.length=future.length=0;history();home();refreshMaterials=dirty=true
+ maps.close();titleWorld()
+}
+function newMap(kind){
+ const first=!store.list().length
+ bed.set(startHeights(kind,N));paint.fill(0);baseCoat.fill(0);coverage.fill(255);extraCoats=new Map()
+ // Nothing is saved until the first stroke, so a change of mind leaves no empty map.
+ project=null;arrive('')
+ mode='Land';choices.Land=kind==='land'?'Remove':'Add';ui()
+ if(first){say(kind==='land'?'Drag to carve out the sea':'Drag to draw land',12000);hinting=true}
+}
+function openMap({id,name}){
+ const saved=readMap(id)
+ if(!saved){maps.close();say('That map couldn’t be opened',3500);return}
+ showMap(saved);project=id;arrive(name);store.open(id);ui()
+}
+function startScreen(){
+ document.body.classList.toggle('fresh',!started)
+ heading('Start with',started)
+ choice('Land',()=>newMap('land')).className='preview p1'
+ choice('Water',()=>newMap('water')).className='preview p2'
+ show()
+}
+function thumbnail(id){
+ const c=document.createElement('canvas'),size=64,saved=readMap(id);c.width=c.height=size
+ if(!saved)return c
+ const ctx=c.getContext('2d'),im=ctx.createImageData(size,size)
+ for(let i=0;i<size*size;i++){
+  const j=(i%size)*4+(i/size|0)*4*N,h=saved.h[j],light=clamp(1+(h-(saved.h[j+3]??h))*.03,.6,1.35)
+  const color=h<sea?[43,116,138]:h<sea+3?[206,190,142]:h>150?[190,190,176]:[116,146,82]
+  for(let k=0;k<3;k++)im.data[4*i+k]=color[k]*(h<sea?1:light)
+  im.data[4*i+3]=255
+ }
+ ctx.putImageData(im,0,0)
+ return c
+}
 function openMaps(tab){
  if(points.size)return
  cancelPick();panel(false)
- const world=tab==='projects'
- maps.innerHTML='<div class="heading"><strong>'+(world?'Projects':'Map view')+'</strong><button aria-label="Close menu">×</button></div><div class="choices"></div>'
- maps.querySelector('button').onclick=()=>maps.close()
- const add=(label,click,active=false)=>{
-  const b=document.createElement('button');b.textContent=label;b.onclick=click
-  b.setAttribute('aria-pressed',active);maps.querySelector('.choices').append(b)
-  return b
- }
- ;(world?starts:views).forEach((name,i)=>{
-  const button=add(name,()=>{
-   if(world)return startWorld(i)
+ if(tab==='views'){
+  heading('Map view')
+  views.forEach((name,i)=>{choice(name,()=>{
    const pivot=anchor({x:W/2,y:H/2})
    if(!viewID)lastPitch=cam.pitch
    viewID=i;cam.pitch=i?Math.PI/2:lastPitch
    align(pivot,{x:W/2,y:H/2})
    document.body.classList.toggle('gray',i===2)
    maps.close();ui()
-  },i===(world?project:viewID))
-  button.className='preview p'+(world?i:i+5)
- })
- if(world){
-  add('New world',generator)
-  add('Open .world.json',openFile)
-  add('Export .world.json',exportFile)
-  if(!source)add('Reset current',()=>{maps.querySelector('.choices').replaceChildren();add('Cancel',()=>openMaps(tab));add('Reset '+starts[project],()=>startWorld(project,true))})
- }else add('Projects ›',()=>openMaps('projects'))
- maps.insertAdjacentHTML('beforeend','<small>'+(world?(source?'Working copy · Export before leaving. Studio water, paths and drawings are kept in the file but hidden here.':'Starters save in this browser. Open a 256 × 256 Studio world or export a copy.'):'Edit in any view. Pinch to zoom, twist to rotate and drag with two fingers to pan.')+'</small>')
- if(!maps.open)maps.showModal()
+  },i===viewID).className='preview p'+(i+5)})
+  note('Pinch to zoom, twist to turn, drag with two fingers to move.')
+  show();return
+ }
+ heading('Maps')
+ choice('New map',()=>leave(startScreen)).classList.add('wide')
+ for(const map of store.list()){
+  const b=choice(map.name,()=>{if(map.id===project)maps.close();else leave(()=>openMap(map))},map.id===project)
+  b.prepend(thumbnail(map.id))
+ }
+ if(project!==null){
+  const label=document.createElement('label');label.className='name';label.textContent='Name'
+  const input=document.createElement('input');input.id='mapName';input.maxLength=60;input.value=mapName
+  input.onchange=()=>{mapName=input.value=store.rename(project,input.value)||mapName;titleWorld();const b=maps.querySelector('.choices [aria-pressed=true]');if(b)b.lastChild.textContent=mapName}
+  input.onkeydown=e=>{if(e.key==='Enter')input.blur()}
+  label.append(input);maps.append(label)
+ }
+ const more=document.createElement('div');more.className='choices more'
+ maps.append(more)
+ const extra=(text,click)=>{const b=document.createElement('button');b.textContent=text;b.onclick=click;more.append(b)}
+ extra('Save a copy',exportFile);extra('Open a file',openFile)
+ if(project!==null)extra('Delete this map',()=>ask('Delete “'+mapName+'”?','Delete',()=>{
+  store.remove(project);project=null;past.length=0
+  const next=store.list()[0]
+  if(next)openMap(next)
+  else{started=false;startScreen()}
+ },()=>openMaps('maps')))
+ note(source?'This map came from a file. Save a copy to keep your changes.':'Maps are kept on this device.')
+ show()
 }
 let lastPitch=cam.pitch
-maps.onclick=e=>{const r=maps.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)maps.close()}
-$('#logo').onclick=()=>openMaps('projects')
+maps.oncancel=e=>{if(!started)e.preventDefault()}
+// Only the backdrop closes the menu. A button tap can resize the panel first.
+maps.onclick=e=>{if(!started||e.target!==maps)return;const r=maps.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)maps.close()}
+$('#logo').onclick=()=>openMaps('maps')
 titleWorld()
 function hide(){maps.close();lastTap=null;ui();let off=document.body.classList.toggle('clean');if(off)say('Double-tap to restore tools',1350)}
 $('#hide').onclick=hide
@@ -922,8 +1027,8 @@ function history(){ $('#undo').disabled=!past.length;$('#redo').disabled=!future
 function restore(s){[bed,paint,baseCoat,coverage,extraCoats]=s;refreshMaterials=true;dirty=true;history()}
 function travel(a,b){if(a.length&&!points.size){b.push(snap());restore(a.pop());save()}}
 $('#undo').onclick=()=>travel(past,future);$('#redo').onclick=()=>travel(future,past)
-onkeydown=e=>{if(e.target.tagName==='INPUT')return;if(e.key==='Tab'&&!e.repeat){e.preventDefault();hide()}if(e.key==='Escape')ui();if(e.key==='z'&&(e.ctrlKey||e.metaKey)){e.preventDefault();e.shiftKey?$('#redo').click():$('#undo').click()}}
-ui(W>980&&W>H);history()
+onkeydown=e=>{if(e.target.tagName==='INPUT')return;if(e.key==='Tab'&&!e.repeat){e.preventDefault();hide()}if(e.key==='Escape')ui();if(e.key.toLowerCase()==='c'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!maps.open){mode='Land';choices.Land=e.shiftKey?'Remove':'Add';ui()}if(e.key==='z'&&(e.ctrlKey||e.metaKey)){e.preventDefault();e.shiftKey?$('#redo').click():$('#undo').click()}}
+ui();history()
 let pendingTap=null,points=new Map(),stroke,gesture,orbit,lastTap,previous=0,lastFrame=0
 const pick=p=>{
  if((dirty||reliefPending)&&meshStep()===1)refine()
@@ -978,6 +1083,13 @@ function stamp(p,amount=1,from=p){
    bed[i]=surface[i]
    if(old!==bed[i])applied=true
   }
+ }else if(layer==='Land'){
+  // The same coastline brush and spike clean-up as Studio's Land tool.
+  const old=[]
+  for(let y=Math.max(0,y0-3);y<=Math.min(255,y1+3);y++)for(let x=Math.max(0,x0-3);x<=Math.min(255,x1+3);x++)old.push(x+y*N,bed[x+y*N])
+  coastStroke(bed,N,p.x,p.y,r,sea,1,k==='Remove')
+  removeSpikes(bed,N,{x0:Math.floor(p.x-r-3),y0:Math.floor(p.y-r-3),x1:Math.ceil(p.x+r+3),y1:Math.ceil(p.y+r+3),passes:2})
+  for(let i=0;i<old.length&&!applied;i+=2)applied=bed[old[i]]!==old[i+1]
  }else for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
   const i=x+y*N,w=brushWeight(x,y,p.x,p.y,r,preset)
   if(!w)continue
@@ -1000,12 +1112,11 @@ function stamp(p,amount=1,from=p){
    if(blendCell(i,code,alpha,stroke.before))applied=true
   }else{
    const h=bed[i]
-   if(k==='Bank')bed[i]=Math.max(h,mix(h,sea+9,clamp(w*amount*.44)))
-   else bed[i]=Math.min(h,mix(h,Math.max(0,sea-(k==='Lake'?30:14)),clamp(w*amount*(k==='Lake'?.52:.72))))
+   bed[i]=Math.min(h,mix(h,Math.max(0,sea-(k==='Lake'?30:14)),clamp(w*amount*(k==='Lake'?.52:.72))))
    if(h!==bed[i])applied=true
   }
  }
- if(applied){if(layer==='Paint')refreshMaterials=true;dirty=true;stroke.changed=true}
+ if(applied){if(layer==='Paint')refreshMaterials=true;dirty=true;stroke.changed=true;if(hinting){hinting=false;msg.style.opacity=0}}
 }
 function dabSpacing(){return Math.min(3,stroke.r*.6)}
 function reliefTool(){
@@ -1031,7 +1142,7 @@ function aim(q){
 }
 function readPoint(q){
  const el=$('#readout')
- el.hidden=!q
+ el.hidden=!q||mode==='Land'
  if(q)el.textContent='X '+Math.round(q.x)+'   Z '+Math.round(q.y)+'   Height '+Math.round(sampleTerrain(q.x,q.y,bed,sea,false,N))
 }
 function anchor(p){let q=pick(p);return q&&{...q,z:meshStep()===1?sampleTerrain(q.x*2,q.y*2,surface.z,sea,true,side):sampleTerrain(q.x,q.y,bed,sea,true,N)}}
@@ -1100,7 +1211,7 @@ canvas.onpointermove=e=>{
    stroke.last=q
   }else{
    // Deposit the entire travelled distance while the pointer is down.
-   if(stroke.layer==='Paint'||reliefTool())segment(a,q)
+   if(['Paint','Land'].includes(stroke.layer)||reliefTool())segment(a,q)
    else sampleBlend(a,q,stroke.r,stamp)
    stroke.last=q
   }
@@ -1143,10 +1254,10 @@ async function runBenchmark(){
  const title='Landwright Pocket · Device check\n'+W+' × '+H+' viewport · '+g.getParameter(g.SAMPLES)+'× samples\n'
  const middle=values=>values.slice().sort((a,b)=>a-b)[Math.floor(values.length/2)]
  let stage=0
- project=0
+ const ground=testTerrain()
  for(const name of ['Overview','Raise ridge','Close orbit']){
   log.textContent=title+rows.join('\n')+'\nTesting '+name.toLowerCase()+'…'
-  home();bed.set(twin);dirty=true
+  home();bed.set(ground);dirty=true
   if(stage===2)cam.zoom*=3
   const times=[],gpu=[],queries=[],counts=[],cpu=[]
   let prev=0,begin=performance.now()
@@ -1156,7 +1267,7 @@ async function runBenchmark(){
    if(i>=12)times.push(t-prev)
    prev=t
    if(stage===1){
-    strengthStroke(bed,N,90+i,101,12,{dir:1,strength:45,pre:twin,floor:20,ceiling:190,preset:'soft'})
+    strengthStroke(bed,N,90+i,101,12,{dir:1,strength:45,pre:ground,floor:20,ceiling:190,preset:'soft'})
     dirty=true
    }else cam.yaw=.21*Math.sin(i*.06)
    adapt(t)
@@ -1187,7 +1298,7 @@ async function runBenchmark(){
 }
 
 function frame(t){
- if(stroke?.q&&!stroke.line&&stroke.layer!=='Paint'&&t-stroke.start>80){
+ if(stroke?.q&&!stroke.line&&!['Paint','Land'].includes(stroke.layer)&&t-stroke.start>80){
   if(stroke.layer==='Water')stamp(stroke.q,clamp(t-previous,0,50)*.081)
   else if(!reliefTool()&&t-(stroke.moved||stroke.start)>180){
    stroke.credit=(stroke.credit||0)+clamp(t-Math.max(previous,(stroke.moved||stroke.start)+180),0,50)*.06
@@ -1204,6 +1315,7 @@ function frame(t){
 if(benchmark)runBenchmark().catch(err=>{document.body.textContent='Test stopped · '+err.message})
 else {
  requestAnimationFrame(frame)
+ if(!started)startScreen()
  if(new URLSearchParams(location.search).has('feather'))say('Soft sculpt · Drag to shape',2500)
 }
 
@@ -1215,67 +1327,27 @@ function openFile(){
   try{
    if(file.size>32000000)throw Error('Choose a file smaller than 32 MB.')
    const next=fromStudio(JSON.parse(await file.text()))
-   enterCopy(next,false)
-  }catch(e){alert(e instanceof SyntaxError?'Choose a Landwright world file.':e.message)}
+   leave(()=>enterCopy(next))
+  }catch(e){maps.close();say(e instanceof SyntaxError?'That isn’t a Landwright map.':e.message,4200);if(!started)startScreen()}
  }
  input.click()
 }
 function exportFile(){
  try{
   if(dirty)render(performance.now())
-  const world=toStudio({name:starts[project],bed,paint,base:baseCoat,alpha:coverage,extra:extraCoats,forest:forestField,source,sea,floor:source?.src.floor,ceiling:source?.src.ceiling})
+  const world=toStudio({name:mapName||'New map',bed,paint,base:baseCoat,alpha:coverage,extra:extraCoats,forest:forestField,source,sea,floor:source?.src.floor,ceiling:source?.src.ceiling})
   const a=document.createElement('a')
   a.href=URL.createObjectURL(new Blob([JSON.stringify(world)],{type:'application/json'}))
   a.download=(world.name.replace(/[^a-z0-9 -]/gi,'').trim()||'Landwright')+'.world.json'
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
-  unsaved=false;maps.close();say('World file prepared · Open in Studio or Pocket')
- }catch(e){alert('Export failed. '+e.message)}
+  unsaved=false;maps.close();say('Copy saved · It opens in Studio or Pocket')
+ }catch(e){maps.close();say('The copy couldn’t be saved. '+e.message,4200)}
 }
 window.addEventListener('beforeunload',e=>{if(source&&unsaved){e.preventDefault();e.returnValue=''}})
 
-function enterCopy(next,generated){
-   if(source&&unsaved&&!confirm('Replace the imported copy without exporting edits?'))return
-   if(!source&&!save())throw Error('Export your current world first.')
-   source=next;unsaved=generated;project=5;starts[5]=next.src.name
-   bed.set(next.h);paint.set(next.p);baseCoat.set(next.base);coverage.set(next.alpha);extraCoats=new Map(next.extra)
-   sea=next.src.sea;past.length=future.length=0;history()
-   maps.close();home();refreshMaterials=dirty=true;titleWorld();ui(false)
-   say('Export a world file to keep your edits',4200)
+function enterCopy(next){
+ bed.set(next.h);paint.set(next.p);baseCoat.set(next.base);coverage.set(next.alpha);extraCoats=new Map(next.extra)
+ project=null;arrive(next.src.name)
+ source=next;sea=next.src.sea;dirty=true;ui()
+ say('Save a copy to keep your changes',4200)
 }
-function generator(){
- maps.innerHTML=`<div class="heading"><strong>New world</strong><button aria-label="Close">×</button></div>
- <form id="generate"><canvas width="128" height="128" aria-label="Terrain preview"></canvas>
- <label>Landscape<select name="shape"></select></label>
- <label>Seed<input type="number" name="seed" required min="-999999999" max="999999999" value="24"></label>
- <label>Relief <output>100%</output><input type="range" name="relief" min="40" max="140" value="100"></label>
- <small>256 × 256 · Export to keep this world. Studio shows the full river network.</small>
- <div class="choices"><button type="button">Shuffle seed</button><button type="submit">Create world</button></div></form>`
- maps.scrollTop=0
- maps.querySelector('button').onclick=()=>openMaps('projects')
- const form=maps.querySelector('form'),{shape,seed,relief}=form.elements,c=form.querySelector('canvas'),ctx=c.getContext('2d')
- for(const [id,title] of shapes)shape.add(new Option(title,id))
- let queued=0
- const refresh=()=>{
-  form.querySelector('output').value=relief.value+'%'
-  clearTimeout(queued)
-  queued=setTimeout(()=>{
-   if(!form.isConnected)return
-   const h=previewTerrain(128,+seed.value,{shape:shape.value,relief:+relief.value/100})
-   const im=ctx.createImageData(128,128)
-   for(let i=0;i<h.length;i++){
-    const z=h[i],light=clamp(1+((h[i+1]??z)-(h[i-1]??z)+(h[i+128]??z)-(h[i-128]??z))*.045,.54,1.42)
-    const color=z<62?[36,93,103]:z<66?[193,175,132]:z>175?[226,225,211]:z>130?[141,143,118]:[98,135,78]
-    for(let j=0;j<3;j++)im.data[4*i+j]=color[j]*(z<62?1:light)
-    im.data[4*i+3]=255
-   }
-   ctx.putImageData(im,0,0)
-  },60)
- }
- form.oninput=refresh;refresh()
- form.querySelector('button').onclick=()=>{seed.value=Math.floor(Math.random()*999999999);refresh()}
- form.onsubmit=e=>{
-  e.preventDefault()
-  try{enterCopy(newWorld(shape.value,+seed.value,+relief.value/100),true)}catch(err){alert(err.message)}
- }
-}
-import {generate as previewTerrain} from 'lw/terrain.mjs'
