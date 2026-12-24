@@ -52,6 +52,8 @@ export function seaConnected(bed, size, sea, {margin = SPILL_MARGIN, diagonal = 
 // How deep water has to be to soak up waves, how much of one it takes away per
 // step where it is deepest, and how small a wave has to be to count as gone.
 const DEEP = 4, SOAK = .2, STILL = .002;
+// How far above its level the sea can stand, in blocks.
+const SWELL = 1;
 // Steps after which to look again for closed-off sea, when water keeps moving.
 const RECHECK = 300;
 
@@ -115,7 +117,14 @@ export function createWaterField(size, {sea = 62, calmSea = false} = {}) {
     // 1. Update each cell's outflow from the head across each pipe, keeping
     //    most of last step's flow (momentum). Never send more than the cell holds.
     for (let y = by0; y <= by1; y++) for (let x = bx0, i = y * w + bx0; x <= bx1; x++, i++) {
-      const base = i * 8, d = depth[i];
+      const base = i * 8;
+      let d = depth[i];
+      // Ground that rises pushes the sea aside instead of lifting it.
+      if (ocean && ocean[i] && seaOn) {
+        const drop = level - bed[i], most = drop > 0 ? drop + SWELL : 0;
+        if (drop <= 0) { ocean[i] = 0; stale = true; }
+        if (d > most) d = depth[i] = most;
+      }
       if (d <= 1e-5) {
         for (let k = 0; k < 8; k++) flux[base + k] = 0;
         conc[i] = 0;
@@ -228,7 +237,7 @@ export function createWaterField(size, {sea = 62, calmSea = false} = {}) {
     for (let y = Math.max(1, y0); y <= Math.min(h - 2, y1); y++) for (let x = Math.max(1, x0), i = y * w + x; x <= Math.min(w - 2, x1); x++, i++) {
       if (!ocean[i]) continue;
       if (level > bed[i]) { still(i); for (let k = 0; k < 8; k++) reach(i + offset[k]); }
-      else { ocean[i] = 0; stale = true; }
+      else { ocean[i] = 0; stale = true; depth[i] = 0; stop(i); }
     }
     for (let i; (i = fresh.pop()) !== undefined;) { still(i); for (let k = 0; k < 8; k++) reach(i + offset[k]); }
   }

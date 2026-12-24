@@ -94,3 +94,42 @@ test('for people who prefer less motion the sea settles at once, near the change
   for (let i = 0; i < N * N; i++) if (bed[i] < SEA && Math.abs(field.depth[i] - full.depth[i]) > 1e-3) assert.fail(`${i % N},${i / N | 0}: ${field.depth[i]} for ${full.depth[i]}`);
   assert.equal(field.depth[at(175, 160)], 7); assert.ok(field.isSea(at(175, 160)) && !field.isSea(at(140, 310)));
 });
+
+// A brush from afar lifts a wide piece of the sea floor out of the water.
+function lift(field, bed, w, to, box) {
+  for (let y = box.y0; y < box.y1; y++) for (let x = box.x0; x < box.x1; x++) bed[y * w + x] = to;
+  field.wake(box.x0, box.y0, box.x1 - 1, box.y1 - 1);
+}
+const PLATEAU = {x0: 30, y0: 30, x1: 90, y1: 90};
+const over = (field, w, {x0, y0, x1, y1}, test) => { let n = 0; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (test(field.depth[y * w + x])) n++; return n; };
+
+test('wide land that rises out of the sea pushes the water aside', () => {
+  const w = 120, bed = new Float32Array(w * w).fill(44), field = createWaterField(w, {sea: 62, calmSea: true});
+  field.fillSea(bed); lift(field, bed, w, 66, PLATEAU);
+  for (let k = 0; k < 3; k++) field.step(bed);
+  const inner = {x0: 34, y0: 34, x1: 86, y1: 86};
+  assert.equal(over(field, w, inner, d => d > .02), 0, 'no lake is left on top');
+  assert.ok(!field.isSea(60 * w + 60));
+});
+
+test('ground that rises to just below the surface has the sea at its level, not above', () => {
+  const w = 120, bed = new Float32Array(w * w).fill(44), field = createWaterField(w, {sea: 62, calmSea: true});
+  field.fillSea(bed); lift(field, bed, w, 60, PLATEAU);
+  for (let k = 0; k < 3; k++) field.step(bed);
+  assert.equal(over(field, w, PLATEAU, d => d > 3.01), 0, 'at most a low swell');
+  assert.equal(over(field, w, PLATEAU, d => d < .5), 0, 'and it stays under water');
+});
+
+test('water of rivers and lakes still rises with its ground', () => {
+  const w = 60, bed = new Float32Array(w * w).fill(70), field = createWaterField(w, {sea: 62, calmSea: true});
+  for (let y = 28; y < 33; y++) for (let x = 28; x < 33; x++) bed[y * w + x] = 66;
+  field.fillSea(bed); for (let y = 28; y < 33; y++) for (let x = 28; x < 33; x++) field.add(y * w + x, 3);
+  lift(field, bed, w, 68, {x0: 28, y0: 28, x1: 33, y1: 33}); field.step(bed);
+  assert.ok(field.volume() > 60, 'none of it is lost');
+});
+
+test('without waves, new land is dry at once', () => {
+  const w = 120, bed = new Float32Array(w * w).fill(44), field = createWaterField(w, {sea: 62, calmSea: true});
+  field.fillSea(bed); lift(field, bed, w, 66, PLATEAU); field.settleSea(bed);
+  assert.equal(over(field, w, PLATEAU, d => d > 0), 0);
+});
