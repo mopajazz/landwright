@@ -1,22 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import './support/app-modules.mjs';
-const {createSurround,ringMesh,ringPoint,REACH}=await import('../app/lw/pocket-surround.mjs');
-const {projectTerrain,pickAround}=await import('../app/lw/pocket-camera.mjs');
+const {coastAround,placeMap,REACH}=await import('../app/lw/pocket-surround.mjs');
+const {N:WIDE,HOME,landBox}=await import('../app/lw/pocket-world.mjs');
 const N=256,L=N*N,SEA=62,OPEN=SEA-18;
-function map(height,growth=()=>0){
-  const ground=new Float32Array(L*4);
-  for(let i=0;i<L;i++)ground.set([height(i%N,i>>8),.916,growth(i%N,i>>8),0],i*4);
-  return ground;
-}
-const around=(ground)=>{const s=createSurround(N);s.update(ground,SEA);return s};
+const map=height=>Float32Array.from({length:L},(_,i)=>height(i%N,i>>8));
+const around=ground=>({height:coastAround(ground,{w:N,h:N},SEA)});
 // Walk straight out from a point on the left edge.
 const out=(s,y)=>Array.from({length:REACH},(_,d)=>s.height(-d,y));
 
 test('beyond an all-water map there is only more open sea',()=>{
   const s=around(map(()=>OPEN));
   for(let y=-REACH;y<N+REACH-1;y+=5)for(let x=-REACH;x<N+REACH-1;x+=5)if(x<0||y<0||x>255||y>255)assert.ok(Math.abs(s.height(x,y)-OPEN)<.01,`${x},${y}: ${s.height(x,y)}`);
-  assert.equal(s.wooded,false);
 });
 test('land that meets the edge carries on to a beach, shallows and open sea',()=>{
   const s=around(map(()=>71));
@@ -42,9 +37,9 @@ test('a mountain cut by the edge falls away to the sea, never above its own heig
 });
 test('it meets the map exactly, all the way round',()=>{
   const height=(x,y)=>62+14*Math.sin(x/17)+11*Math.cos(y/13),s=around(map(height));
-  for(let t=0;t<255;t+=3)for(const [x,y] of [[t,0],[255,t],[t,255],[0,t]])if(!(x%2)&&!(y%2)||x===255||y===255){
-    const px=x===255?x:x-x%2,py=y===255?y:y-y%2;
-    assert.ok(Math.abs(s.height(px,py)-Math.fround(height(px,py)))<.001,`${px},${py}`);
+  for(let t=0;t<255;t+=3)for(const [x,y,u,v] of [[t,0,t,-1],[255,t,256,t],[t,255,t,256],[0,t,-1,t]]){
+    assert.equal(s.height(x,y),Math.fround(height(x,y)));
+    assert.ok(Math.abs(s.height(u,v)-height(x,y))<3,`${u},${v}: ${s.height(u,v)} next to ${height(x,y)}`);
   }
 });
 test('the outermost ring is always open sea, whatever is on the map',()=>{
@@ -67,58 +62,28 @@ test('land runs on past the edge about as far as there is land behind it, at mos
   [4,8,16].forEach((wide,i)=>assert.ok(reach[i]<=wide+6,`${wide} inside, ${reach[i]} outside`));
   assert.ok(reach[3]>=18);for(let i=1;i<4;i++)assert.ok(reach[i]>reach[i-1],String(reach));
 });
-test('cutting the land away behind the edge changes the coast outside, though the edge itself is untouched',()=>{
-  const ground=map(()=>71),s=createSurround(N);s.update(ground,SEA);
-  for(let y=100;y<150;y++)for(let x=2;x<40;x++)ground[4*(y*N+x)]=48;
-  assert.equal(s.update(ground,SEA),true);assert.ok(s.height(-7,125)<SEA);assert.ok(s.height(-3,50)>SEA);
-});
-test('woods at the edge thin out before the shore',()=>{
-  const s=around(map(()=>71,(x,y)=>x<30&&y>100&&y<160?.6:0));
-  assert.equal(s.wooded,true);
-  assert.ok(s.growth(-2,130)>.25);
-  for(let y=90;y<170;y+=3)for(let d=1;d<REACH;d++)if(s.height(-d,y)<SEA+1)assert.ok(s.growth(-d,y)<.05);
-  assert.ok(s.growth(-2,40)<.02);
-});
 test('the map itself is only read',()=>{
   const ground=map((x,y)=>60+x/20),copy=ground.slice();around(ground);assert.deepEqual(ground,copy);
 });
-test('it reports a change only when something along the edge moved',()=>{
-  const ground=map(()=>71),s=createSurround(N);
-  assert.equal(s.update(ground,SEA),true);assert.equal(s.update(ground,SEA),false);
-  ground[4*(128*N+128)]=90;assert.equal(s.update(ground,SEA),false,'the middle does not matter');
-  ground[4*(128*N)]=80;assert.equal(s.update(ground,SEA),true);
-  assert.equal(s.update(ground,SEA-3),true,'nor does it miss a new sea level');
+const old=(height,paint=()=>0)=>({h:map(height),p:map(paint),base:new Uint32Array(L),alpha:new Uint8Array(L).fill(255),extra:new Map()});
+const at=(x,y)=>(y+HOME)*WIDE+x+HOME;
+test('a map from before lies unchanged in the middle, and its coast is now real land around it',()=>{
+  const height=(x,y)=>71+Math.max(0,60-Math.hypot(x-40,y-200)),before=old(height,(x,y)=>x>250?1*256+200:0);
+  before.base[300]=77;before.alpha[300]=140;before.extra.set(300,[5,6]);
+  const world=placeMap(before,{w:N,h:N},SEA),s=around(before.h);
+  for(let i=0;i<L;i+=37)assert.equal(world.bed[at(i%N,i>>8)],before.h[i]);
+  assert.equal(world.base[at(44,1)],77);assert.equal(world.cover[at(44,1)],140);assert.deepEqual(world.extra.get(at(44,1)),[5,6]);
+  for(const [x,y] of [[-1,30],[-20,200],[262,90],[128,-12],[290,270]])assert.ok(Math.abs(world.bed[at(x,y)]-s.height(x,y))<.01,`${x},${y}`);
+  const box=landBox(world.bed,SEA);assert.ok(box.x0<HOME&&box.x1>HOME+255&&box.x0>HOME-REACH&&box.x1<HOME+255+REACH);
+  assert.equal(world.bed[0],OPEN);
 });
-test('the joining triangles cover the ring once and leave no gap along the map',()=>{
-  const {indices,blocks}=ringMesh(N),whole=(N-1+2*REACH)**2-(N-1)**2;
-  for(const step of [1,2]){
-    let area=0;const edge=new Map();
-    for(const block of blocks)for(let k=block[step];k<block[step]+block.count[step];k+=3){
-      const [a,b,c]=[0,1,2].map(j=>ringPoint(indices[k+j],N));
-      const size=Math.abs((b.x-a.x)*(c.y-a.y)-(c.x-a.x)*(b.y-a.y))/2;
-      assert.ok(size>0);area+=size;
-      for(const [p,q] of [[a,b],[b,c],[c,a]]){const id=[p,q].map(v=>v.x+','+v.y).sort().join(' ');edge.set(id,(edge.get(id)||0)+1)}
-    }
-    assert.equal(area,whole);
-    // Every line is shared by two triangles, except the outer rim and the map's own edge.
-    let inner=0;
-    for(const [id,uses] of edge)if(uses===1){
-      const [[ax,ay],[bx,by]]=id.split(' ').map(v=>v.split(',').map(Number)),along=v=>ax===v&&bx===v||ay===v&&by===v;
-      if(along(-REACH)||along(N-1+REACH))continue;
-      assert.ok(along(0)||along(N-1),id);
-      assert.equal(Math.hypot(ax-bx,ay-by),step/2,'meets every point of the map there');inner++;
-    }else assert.equal(uses,2);
-    assert.equal(inner,4*(N-1)*2/step);
-  }
+test('paint that reached the edge carries on over the new coast and gives way to the beach',()=>{
+  const world=placeMap(old(()=>71,(x,y)=>y>100&&y<160?4*256+200:0),{w:N,h:N},SEA);
+  assert.equal(world.paint[at(-2,130)],4*256+200);assert.ok(world.cover[at(-2,130)]>200);
+  assert.equal(world.paint[at(-2,40)],0);
+  for(let y=100;y<160;y+=3)for(let d=1;d<REACH;d++)if(world.bed[at(-d,y)]<SEA+1)assert.equal(world.paint[at(-d,y)],0);
 });
-test('a touch on the coast or the sea around the map lands under the finger',()=>{
-  const s=around(map(()=>71)),W=900,H=640;
-  for(const camera of [{yaw:0,pitch:.88,zoom:1.1,panX:0,panY:0,size:N},{yaw:2.1,pitch:.5,zoom:2,panX:80,panY:-30,size:N},{yaw:.4,pitch:Math.PI/2,zoom:1,panX:0,panY:0,size:N}])
-    for(const [x,y] of [[-5,40],[-30,128],[262,200],[100,-20],[90,290],[-140,60]]){
-      const z=Math.max(SEA,s.height(x,y)),p=projectTerrain(x,y,z,W,H,camera),q=pickAround(p.x,p.y,W,H,camera,(u,v)=>Math.max(SEA,s.height(u,v)),s.top,SEA);
-      // Ground in front may hide the point; what is found must still lie on this line of sight.
-      const back=projectTerrain(q.x,q.y,Math.max(SEA,s.height(q.x,q.y)),W,H,camera);
-      assert.ok(Math.hypot(back.x-p.x,back.y-p.y)<.6,`${x},${y} -> ${q.x},${q.y}`);
-      if(camera.pitch>.8)assert.ok(Math.hypot(q.x-x,q.y-y)<.6,`${x},${y} -> ${q.x},${q.y}`);
-    }
+test('maps of other shapes are placed in the middle too',()=>{
+  const w=200,h=120,world=placeMap({h:new Float32Array(w*h).fill(80),p:new Float32Array(w*h),base:new Uint32Array(w*h),alpha:new Uint8Array(w*h).fill(255),extra:new Map()},{w,h},SEA),{x0,y0,x1,y1}=landBox(world.bed,SEA);
+  assert.ok(Math.abs((x0+x1)/2-384)<16&&Math.abs((y0+y1)/2-384)<16);assert.ok(x1-x0>w&&x1-x0<w+90&&y1-y0>h&&y1-y0<h+90);
 });

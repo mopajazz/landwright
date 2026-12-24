@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {coastStroke,LAND_RISE,SEA_DROP} from '../app/lw/pocket-coast.mjs';
+import './support/app-modules.mjs';
+const {coastStroke,LAND_RISE,SEA_DROP}=await import('../app/lw/pocket-coast.mjs');
 const N=128,SEA=62,at=(x,y)=>y*N+x;
 const flat=h=>new Float32Array(N*N).fill(h);
 function draw(before,path,{r=12,remove=false}={}){
@@ -75,4 +76,34 @@ test('the shoreline follows the stroke smoothly instead of stepping from cell to
     const part=line.map(v=>v-Math.floor(v));
     assert.ok(part.filter(v=>v<.25||v>.75).length>line.length*.3,'the waterline can lie anywhere between two cells');
   }
+});
+// A long stroke is brought up to date a piece at a time, so it stays quick on a
+// large map. That must not show.
+test('a coast drawn piece by piece is the same as one worked out all at once',()=>{
+  const path=[{x:20,y:30},{x:50,y:44},{x:96,y:40},{x:100,y:90},{x:30,y:96},{x:44,y:50},{x:70,y:70}];
+  for(const remove of [false,true]){
+    const before=remove?flat(SEA+LAND_RISE):sea,whole=draw(before,path,{r:9,remove}),s=coastStroke(before,N,SEA,remove),a=before.slice();
+    path.forEach((p,i)=>{s.add(path[Math.max(0,i-1)],p,9);s.apply(a)});
+    let worst=0;for(let i=0;i<a.length;i++)worst=Math.max(worst,Math.abs(a[i]-whole[i]));
+    assert.ok(worst<1e-3,`${remove?'cut':'drawn'}: off by ${worst}`);
+  }
+});
+test('each step only touches the ground near the brush, and says which',()=>{
+  const n=512,before=new Float32Array(n*n).fill(SEA-SEA_DROP),s=coastStroke(before,n,SEA),a=before.slice();
+  s.add({x:60,y:60},{x:60,y:60},12);s.apply(a);
+  s.add({x:60,y:60},{x:440,y:440},12);s.apply(a);
+  s.add({x:440,y:440},{x:442,y:440},12);assert.equal(s.apply(a),true);
+  const {x0,y0,x1,y1}=s.written;
+  assert.ok(x0>360&&y0>360&&x1<n&&y1<n,JSON.stringify(s.written));
+});
+test('a big brush makes bays to match, and a small one keeps to its outline',()=>{
+  const n=512,before=new Float32Array(n*n).fill(SEA-SEA_DROP);
+  const bays=r=>{
+    const s=coastStroke(before,n,SEA),a=before.slice();s.add({x:256,y:256},{x:256,y:256},r);s.apply(a);
+    const reach=[];
+    for(let k=0;k<90;k++){let d=r*1.6;const c=Math.cos(k/90*2*Math.PI),t=Math.sin(k/90*2*Math.PI);while(d>0&&a[Math.round(256+t*d)*n+Math.round(256+c*d)]<=SEA)d-=.5;reach.push(d)}
+    return (Math.max(...reach)-Math.min(...reach))/r;
+  };
+  assert.ok(bays(12)<.45,`small: ${bays(12)}`);
+  assert.ok(bays(120)>.15&&bays(120)<.5,`big: ${bays(120)}`);
 });

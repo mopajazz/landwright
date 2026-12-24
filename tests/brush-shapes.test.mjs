@@ -369,3 +369,22 @@ test('the patches are where Scattered acts, smooth, and only on the map',()=>{
     if(r>3&&x===64)assert.ok(slanted>patches.length*.3,`${name}: blocky`);
   }
 });
+// Pocket's brush keeps its size on screen. Zoomed out it covers more ground, and
+// `grain` says how many times more.
+test('zoomed out, the patches of Scattered grow with the brush instead of turning to dust',()=>{
+  const patches=(r,grain)=>{
+    const shape=brushShape({kind:'scattered',grain},r),step=r/60;let edges=0,cells=0;
+    for(let v=-.6;v<.6;v+=.05)for(let u=-.6,was=null;u<.6;u+=1/60){const on=shape(u*r+300,v*r+300,u*r,v*r)>.5;if(was!==null&&on!==was)edges++;was=on;cells++}
+    return edges/cells;
+  };
+  const near=patches(12,1),far=patches(120,10);
+  assert.ok(far<near*1.6&&far>near*.4,`${near} edges close up, ${far} from afar`);
+  assert.ok(patches(120,1)>near*2.5,'without it they would be fine dust');
+});
+test('zoomed out, Smooth reaches as far as the brush does',()=>{
+  const n=400,bumps=()=>Float32Array.from({length:n*n},(_,i)=>90+20*Math.sin(i%n/16)),left=grain=>{
+    const a=bumps();for(let k=0;k<12;k++)smoothGround(a,n,{x:200,y:200},120,{push:45,grain});
+    let most=0;for(let x=170;x<230;x++)most=Math.max(most,Math.abs(a[200*n+x]-90));return most;
+  };
+  assert.ok(left(10)<left(1)*.5,`${left(10)} with, ${left(1)} without`);
+});

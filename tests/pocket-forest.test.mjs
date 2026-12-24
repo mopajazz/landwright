@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createForest,mapBeds,outerBeds,PLANT,TREE,FIR,SHRUB,TUFT} from '../app/lw/pocket-forest.mjs';
-import {createSurround} from '../app/lw/pocket-surround.mjs';
+import {createForest,mapBeds,PLANT,TREE,FIR,SHRUB,TUFT} from '../app/lw/pocket-forest.mjs';
 const N=256,L=N*N,SEA=62;
 // The renderer's two ground arrays: height, light, growth, slope / material, variant, zone, habitat.
 function land(growth=()=>0,height=()=>90,zone=()=>0){
@@ -12,7 +11,7 @@ function land(growth=()=>0,height=()=>90,zone=()=>0){
 const all={x0:0,y0:0,x1:N-1,y1:N-1};
 const wood=(cx,cy,r,d=.6)=>(x,y)=>Math.hypot(x-cx,y-cy)<r?d:0;
 function grow(field,forest=createForest(mapBeds(N))){const changed=forest.grow(field.ground,field.cover,SEA,all);return {forest,changed}}
-const plants=f=>Array.from({length:f.count},(_,i)=>({x:f.data[i*PLANT],y:f.data[i*PLANT+1],size:f.data[i*PLANT+2],kind:f.bytes[i*PLANT*4+17]}));
+const plants=f=>f.beds.flatMap((_,b)=>Array.from({length:f.end[b]-f.start[b]},(_,k)=>{const i=f.start[b]+k;return {x:f.data[i*PLANT],y:f.data[i*PLANT+1],size:f.data[i*PLANT+2],kind:f.bytes[i*PLANT*4+17]}}));
 const trees=f=>plants(f).filter(p=>p.kind===TREE||p.kind===FIR);
 const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
 
@@ -72,20 +71,30 @@ test('touching up part of a wood gives the same ground as growing it all at once
   const changed=forest.grow(after.ground,after.cover,SEA,{x0:88,y0:83,x1:112,y1:107});
   const fresh=grow(after).forest;
   assert.deepEqual(plants(forest),plants(fresh));assert.deepEqual(forest.shade,fresh.shade);
-  assert.ok(changed.x1-changed.x0<90,'only the part that changed is redrawn');
+  assert.ok(changed.every(area=>area.x1-area.x0<90&&area.x0>40&&area.y1<140),'only the part that changed is redrawn');
+  assert.equal(forest.count,plants(forest).length);
 });
 test('deep inside a wood the canopy closes, so there is less undergrowth than at the edge',()=>{
   const {forest}=grow(land(wood(128,128,50)));
   const share=(a,b)=>{const p=plants(forest).filter(q=>{const d=Math.hypot(q.x-128,q.y-128);return d>=a&&d<b});return p.filter(q=>q.kind===SHRUB).length/p.length};
   assert.ok(share(46,51)>1.8*share(0,38),`edge ${share(46,51)}, inside ${share(0,38)}`);
 });
-test('getting ready a little at a time grows the same wood as doing it at once',()=>{
-  const slow=createForest(mapBeds(N)),field=land(wood(90,90,30));let steps=0;
-  while(!slow.sow(32))steps++;
+test('a large change grows a few patches at a time and ends up the same as all at once',()=>{
+  const slow=createForest(mapBeds(N)),field=land(wood(90,90,60));let steps=1;
+  slow.grow(field.ground,field.cover,SEA,all,2);
+  while(slow.waiting){slow.grow(field.ground,field.cover,SEA,null,2);steps++}
   assert.ok(steps>=8,`${steps} steps`);
-  const half=createForest(mapBeds(N));half.sow(100);
   const at=grow(field).forest;
-  for(const f of [slow,half]){grow(field,f);assert.deepEqual(plants(f),plants(at));assert.deepEqual(f.shade,at.shade)}
+  assert.deepEqual(plants(slow),plants(at));assert.deepEqual(slow.shade,at.shade);
+});
+test('a wood of an earlier map stands tree by tree where it was, on the larger map',()=>{
+  const n=512,origin=128,before=land(wood(90,90,30)),ground=new Float32Array(n*n*4),cover=new Uint8Array(n*n*4);
+  for(let y=0;y<N;y++){ground.set(before.ground.subarray(y*N*4,(y+1)*N*4),((y+origin)*n+origin)*4);cover.set(before.cover.subarray(y*N*4,(y+1)*N*4),((y+origin)*n+origin)*4)}
+  const large=createForest(mapBeds(n),n,origin);large.grow(ground,cover,SEA,{x0:0,y0:0,x1:n-1,y1:n-1});
+  const was=plants(grow(before).forest),is=plants(large);
+  assert.equal(is.length,was.length);
+  for(const p of was)assert.ok(is.some(q=>Math.abs(q.x-origin-p.x)<.001&&Math.abs(q.y-origin-p.y)<.001&&Math.abs(q.size-p.size)<.001&&q.kind===p.kind),JSON.stringify(p));
+  assert.deepEqual(large.shadeAt(origin+90,origin+90),grow(before).forest.shadeAt(90,90));
 });
 test('the floor of a wood is dark inside and fades into open ground',()=>{
   const {forest}=grow(land(wood(128,128,40)));
@@ -116,16 +125,4 @@ test('a thin row of trees and a painted biome keep their edges',()=>{
 test('repeating the same ground reports no change',()=>{
   const forest=createForest(mapBeds(N)),field=land(wood(90,90,30));
   assert.ok(grow(field,forest).changed);assert.equal(grow(field,forest).changed,null);
-});
-test('a wood at the edge of the map carries on to the coast beyond it',()=>{
-  const both=()=>createForest([...mapBeds(N),...outerBeds(N)]),around=createSurround(N);
-  const before=land(wood(10,128,30),()=>71),after=land((x,y)=>wood(10,128,30)(x,y)&&!wood(0,128,9)(x,y)?.6:0,()=>71);
-  const forest=both();around.update(before.ground,SEA);forest.grow(before.ground,before.cover,SEA,all,around);
-  const out=trees(forest).filter(p=>p.x<0);
-  assert.ok(out.length>30,`${out.length} trees past the edge`);
-  for(const p of out)assert.ok(around.height(p.x,p.y)>SEA+.5);
-  // Changing the edge later gives the same wood as starting over.
-  around.update(after.ground,SEA);forest.grow(after.ground,after.cover,SEA,{x0:0,y0:118,x1:10,y1:138},around);
-  const fresh=both();fresh.grow(after.ground,after.cover,SEA,all,around);
-  assert.deepEqual(plants(forest),plants(fresh));assert.deepEqual(forest.shade,fresh.shade);
 });

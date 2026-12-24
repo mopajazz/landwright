@@ -1,15 +1,12 @@
-// The list of maps saved on this device, and what a new map looks like.
+// The list of maps saved on this device: their names, and which one is open. The
+// ground itself is kept in the vault. Maps from before that hold all of it as one
+// text; they stay where they are until they are changed, and as a spare after.
 // Storage is passed in, so a blocked or full browser store is handled here.
-import {LAND_RISE,SEA_DROP} from './pocket-coast.mjs'
 const LIST='pocketMaps',ACTIVE='pocketActive'
 // Pocket used to have five fixed slots. Their keys are still read, never reused.
 const OLD=['Twin Waters','Flat Land','All Water','Island','River Valley']
 const FIRST_ID=6
 const keyFor=id=>id?'pocketWorld'+id:'twinWatersMobile'
-
-const SEA=62
-export const LAND_HEIGHT=SEA+LAND_RISE,WATER_HEIGHT=SEA-SEA_DROP // what the Land tool draws and cuts to
-export const startHeights=(kind,size)=>new Float32Array(size*size).fill(kind==='land'?LAND_HEIGHT:WATER_HEIGHT)
 
 export function mapStore(storage){
  const get=key=>{try{return storage.getItem(key)}catch{return null}}
@@ -30,21 +27,27 @@ export function mapStore(storage){
  const list=()=>read().maps.map(m=>({...m,key:keyFor(m.id)}))
  return {
   list,
+  // The whole of a map from before, as it was saved then, or null.
   data:id=>get(keyFor(id)),
-  save:(id,data)=>set(keyFor(id),data),
   freshName(){
    const names=new Set(read().maps.map(m=>m.name))
    let n=names.size+1
    while(names.has('Map '+n))n++
    return 'Map '+n
   },
-  add(data,name=this.freshName()){
+  add(name=this.freshName()){
    const state=read(),id=state.next
-   if(!set(keyFor(id),data))return null
-   state.next++;state.maps.push({id,name})
-   if(!set(LIST,JSON.stringify(state))){drop(keyFor(id));return null}
+   state.next++;state.maps.push({id,name,vault:true})
+   if(!set(LIST,JSON.stringify(state)))return null
    set(ACTIVE,id)
-   return {id,name,key:keyFor(id)}
+   return {id,name,key:keyFor(id),vault:true}
+  },
+  // From now on this map's ground is in the vault.
+  moved(id){
+   const state=read(),map=state.maps.find(m=>m.id===id)
+   if(!map)return false
+   map.vault=true
+   return set(LIST,JSON.stringify(state))
   },
   remove(id){
    const state=read()

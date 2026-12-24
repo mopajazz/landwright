@@ -2,6 +2,7 @@
 // in Pocket and Studio. A stroke knows its
 //   tool ('raise', 'lower', 'smooth' or 'flatten'), brush, r (reach) and strength,
 //   pre (the ground before it), floor and ceiling, for Flatten target and edges,
+//   steepest, on a map whose hills do not depend on its size (see raiseGround),
 //   line (it is a straight one), start, moved and dragged (see holdAmount),
 //   q (where the pointer is on the map, null when it is off it).
 // The app turns each dab(p, amount, from) into a call of sculpt.
@@ -16,9 +17,9 @@ export const feathered=stroke=>raises(stroke)&&stroke.brush.kind==='soft'&&!stro
 
 // Works heights a, on map n, at p or all the way there from another point.
 export function sculpt(a,n,stroke,p,amount=1,from=p){
- const {tool,brush,r,strength,pre,floor,ceiling,target,edges}=stroke,push=strength*amount
- if(raises(stroke))raiseGround(a,n,p,r,{brush,dir:tool==='raise'?1:-1,push,pre,floor,ceiling,from,taper:feathered(stroke)})
- else if(tool==='smooth')smoothGround(a,n,p,r,{push,from})
+ const {tool,brush,r,strength,pre,floor,ceiling,target,edges,steepest}=stroke,push=strength*amount
+ if(raises(stroke))raiseGround(a,n,p,r,{brush,dir:tool==='raise'?1:-1,push,pre,floor,ceiling,from,taper:feathered(stroke),steepest})
+ else if(tool==='smooth')smoothGround(a,n,p,r,{push,from,grain:brush.grain})
  else flattenGround(a,n,p,r,{brush,push,from,target:Math.max(floor,Math.min(ceiling,target)),edges})
 }
 

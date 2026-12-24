@@ -1,8 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {LAND_RISE,SEA_DROP} from '../app/lw/pocket-coast.mjs';
-import {mapStore,startHeights,LAND_HEIGHT,WATER_HEIGHT} from '../app/lw/pocket-maps.mjs';
+import {mapStore} from '../app/lw/pocket-maps.mjs';
 
 function memory(seed={}){
   const data=new Map(Object.entries(seed));
@@ -28,11 +27,10 @@ test('old maps with an unsaved active slot open a map that exists',()=>{
 
 test('new maps never reuse an old map key, even after deleting',()=>{
   const store=memory({pocketWorld4:'old'}),maps=mapStore(store);
-  const a=maps.add('x');assert.ok(a.id>=6);assert.equal(maps.active(),a.id);
+  const a=maps.add();assert.ok(a.id>=6);assert.equal(maps.active(),a.id);
   maps.remove(a.id);
-  const b=maps.add('y');assert.notEqual(b.key,a.key);
+  const b=maps.add();assert.notEqual(b.key,a.key);
   assert.equal(store.data.get('pocketWorld4'),'old');
-  assert.equal(store.data.has(a.key),false);
 });
 
 test('deleting an old map does not bring it back, and rename is kept',()=>{
@@ -43,24 +41,24 @@ test('deleting an old map does not bring it back, and rename is kept',()=>{
   assert.equal(mapStore(store).list()[0].name,'Home');
 });
 
-test('full storage reports failure and leaves saved maps alone',()=>{
-  const store=memory({twinWatersMobile:'a'});mapStore(store).list();
-  const set=store.setItem;store.setItem=(k,v)=>{if(k.startsWith('pocketWorld'))throw Error('QuotaExceededError');set(k,v);};
+test('a map from before keeps its text until it is deleted, also once it has moved',()=>{
+  const store=memory({pocketMaps:JSON.stringify({next:8,maps:[{id:7,name:'Home'}]}),pocketWorld7:'whole map'}),maps=mapStore(store);
+  assert.equal(maps.list()[0].vault,undefined);assert.equal(maps.data(7),'whole map');
+  assert.equal(maps.moved(7),true);assert.equal(maps.list()[0].vault,true);assert.equal(maps.data(7),'whole map');
+  assert.equal(maps.add().vault,true,'new maps start there');
+  maps.remove(7);assert.equal(maps.data(7),null);
+});
+test('a full store reports failure and leaves the list alone',()=>{
+  const store=memory({twinWatersMobile:'a'});mapStore(store).rename(0,'Lakes');
+  const set=store.setItem;store.setItem=(k,v)=>{if(k==='pocketMaps')throw Error('QuotaExceededError');set(k,v);};
   const maps=mapStore(store);
-  assert.equal(maps.add('big'),null);
+  assert.equal(maps.add(),null);
   assert.deepEqual(maps.list().map(m=>m.id),[0]);
 });
-
 test('blocked storage and a damaged list do not break the app',()=>{
   const blocked={getItem(){throw Error('no');},setItem(){throw Error('no');},removeItem(){throw Error('no');}};
-  assert.deepEqual(mapStore(blocked).list(),[]);assert.equal(mapStore(blocked).add('x'),null);
+  assert.deepEqual(mapStore(blocked).list(),[]);assert.equal(mapStore(blocked).add(),null);
   assert.deepEqual(mapStore(memory({pocketMaps:'{oops',pocketWorld1:'b'})).list().map(m=>m.id),[1]);
-});
-
-test('Land and Water starts are level, on either side of the sea, and match what Land draws',()=>{
-  const land=startHeights('land',64),water=startHeights('water',64);
-  assert.ok(land.every(h=>h===LAND_HEIGHT)&&LAND_HEIGHT===62+LAND_RISE);
-  assert.ok(water.every(h=>h===WATER_HEIGHT)&&WATER_HEIGHT===62-SEA_DROP);
 });
 
 test('Pocket shows no sizes, seeds or file extensions, and Land comes first',async()=>{

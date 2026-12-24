@@ -103,3 +103,9 @@ test('Flatten keeps within the height limits and can leave the edge of the map a
   assert.ok(Math.abs(top(high)-150)<1,`${top(high)}`);
   assert.equal(edge.a[cell(0,64)],84);assert.ok(open.a[cell(0,64)]>95);
 });
+test('a stroke may say how steep its ground can get, for a map whose hills do not depend on its size',()=>{
+  const n=600,steepest=7.7,pre=new Float32Array(n*n).fill(60);
+  const rise=extra=>{const a=pre.slice();for(let k=0;k<14;k++)sculpt(a,n,{tool:'raise',brush:{kind:'sharp'},r:14,strength:100,pre,floor:20,ceiling:190,...extra},{x:300,y:300},1,null);let most=0;for(let x=280;x<320;x++)most=Math.max(most,Math.abs(a[300*n+x]-a[300*n+x-1]));return most};
+  assert.ok(rise({})<4,`by its size ${rise({})}`);
+  assert.ok(rise({steepest})>6&&rise({steepest})<8,`as told ${rise({steepest})}`);
+});
