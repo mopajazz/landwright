@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import './support/app-modules.mjs';
-const {BRUSHES,brushShape,carryOver,drift,raiseGround,smoothGround,flattenGround,sweep}=await import('../app/lw/pocket-brushes.mjs');
+const {brushWeight}=await import('../app/lw/sculpt.mjs');
+const {BRUSHES,brushShape,carryOver,drift,raiseGround,smoothGround,flattenGround,sweep,SOFT}=await import('../app/lw/pocket-brushes.mjs');
 const KINDS=BRUSHES.map(([id])=>id),ROUND_AND_SQUARE=[false,true];
 // Every cell a brush can reach, as {x, y, d, w}: where, how far out (1 is the edge), how strongly.
 function marks(kind,{r=12,square=false,relief=false,cx=128,cy=128}={}){
@@ -247,4 +248,11 @@ test('a push of any size is safe',()=>{
   for(const v of a)assert.ok(v>=74&&v<=94);
   for(const v of b)assert.ok(v>=60-1e-3&&v<=94);
   assert.ok(Math.abs(b[cell(121,121)]-60)<.01);
+});
+test('rivers and lakes keep the brush they had',()=>{
+  for(const r of [2,5,12,30,60]){
+    const now=new Map;
+    sweep(N,A,A,r,SOFT,(i,w)=>now.set(i,w));
+    for(let i=0;i<N*N;i++)assert.ok(Math.abs((now.get(i)||0)-brushWeight(i%N,i>>8,A.x,A.y,r,'soft'))<1e-6,`size ${2*r}, cell ${i}`);
+  }
 });

@@ -1,5 +1,6 @@
-import {holdAmount,brushDefaults,softTip,scaledStrength,sampleBlend,sweepRidge} from 'lw/sculpt.mjs'
-import {brushWeight,noise as noiseAt,strengthStroke,stroke as studioStroke} from 'lw/sculpt.mjs'
+import {holdAmount,brushDefaults,sampleBlend,sweepRidge} from 'lw/sculpt.mjs'
+import {BRUSHES,SOFT,box,carryOver,flattenGround,raiseGround,smoothGround,sweep} from 'lw/pocket-brushes.mjs'
+import {brushPicture} from 'lw/pocket-brush-pictures.mjs'
 import {terrainScale,pickTerrain,pickAround,projectTerrain,sampleTerrain} from 'lw/pocket-camera.mjs'
 const $=s=>document.querySelector(s), canvas=$('canvas'), msg=$('#msg')
 let timer
@@ -854,7 +855,7 @@ function aimAt(place,t){
  g.uniform4f(place('screen'),W*D,H*D,panX*D,(panY+H*.07)*D)
  g.uniform1f(place('scale'),terrainScale(W,H,cam)*D);g.uniform1f(place('clock'),still.matches?0:t/1000)
  g.uniform1i(place('stride'),step);g.uniform1i(place('styleID'),viewID)
- g.uniform1i(place('tipKind'),tipOptions.indexOf(tip()))
+ g.uniform1i(place('tipKind'),plain()||mode==='Land'?0:{soft:0,sharp:1,rough:5,scattered:4}[current().kind]+(current().square&&current().kind!=='rough'?2:0))
  g.uniform1f(place('rim'),clamp((rimUntil-t)/500))
  g.uniform3f(place('brush'),hover?.x||0,hover?.y||0,hover?radius:0)
 }
@@ -926,14 +927,13 @@ const presets={}
 try{Object.assign(presets,JSON.parse(localStorage.pocketBrushes||'{}'))}catch{}
 if(presets.Level&&!presets.Flatten)presets.Flatten=presets.Level
 if(presets.Channel&&!presets.River)presets.River=presets.Channel
-const tipOptions=['soft','hard','soft-square','hard-square','grain','coast','line']
-const tipLabels=['Soft','Hard','Soft square','Hard square','Grain','Coast','Line']
-const tips=['<circle cx="12" cy="12" r="9" opacity=".4"/><circle cx="12" cy="12" r="5" fill="currentColor"/>','<circle cx="12" cy="12" r="9" fill="currentColor"/>','<rect x="3" y="3" width="18" height="18" opacity=".4"/><rect x="7" y="7" width="10" height="10" fill="currentColor"/>','<rect x="3" y="3" width="18" height="18" fill="currentColor"/>','<path d="M6 7h.1M12 4h.1M15 10h.1M9 12h.1M19 15h.1M12 19h.1M5 17h.1" stroke-width="3.4"/>','<path d="M3 11 6 8 6 4 13 5 17 3 20 9 18 13 21 16 15 21 10 19 5 20Z"/>','<path d="M6 18 18 6"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/>']
+for(const k in presets)presets[k]=carryOver(presets[k])
 // Add and Remove are one tool, so they share a size.
-const current=()=>presets[mode==='Land'?'Land':choices[mode]]??={grass:2}
+const current=()=>presets[mode==='Land'?'Land':choices[mode]]??=carryOver({grass:2})
+// Water and Smooth always work with the plain round brush.
+const plain=()=>mode==='Water'||choices[mode]==='Smooth'
 function remember(){try{localStorage.pocketBrushes=JSON.stringify(presets)}catch{}}
 let pinned=false,sampling=false
-const tip=()=>current().tip||'soft'
 for(const [key,[label,min,max]] of Object.entries(specs)){
  const unit=['strength','opacity','density','variant'].includes(key)?'%':''
  const row=document.createElement('div');row.className='control'
@@ -993,7 +993,7 @@ for(const type of ['input','change'])$('#quickSize')['on'+type]=e=>{
 }
 function panel(open){
  const visible=open
- bar.classList.toggle('open',visible);bar.inert=!visible
+ bar.classList.toggle('open',visible);bar.inert=!visible;drawPictures()
  $('#adjust').setAttribute('aria-expanded',visible)
 }
 function cancelPick(){sampling=false;$('#sample').setAttribute('aria-pressed',false);msg.style.opacity=0}
@@ -1038,7 +1038,7 @@ function configure(){
  $('#edges').checked=cfg.edges!==false
  $('#limits').hidden=!sculpt||name==='Smooth'
  $('#growth').hidden=name!=='Grass'
- $('#tips').hidden=mode==='Water'
+ $('#tips').hidden=$('#square').hidden=plain();$('#ways').hidden=mode==='Water'
  const range=variants[ids[name]]
  const row=$('#variant').parentNode
  row.hidden=$('#range').hidden=!range
@@ -1049,13 +1049,41 @@ function configure(){
  }
  $('#meters').append(row,$('#range'))
  $('#brush').textContent=longName[name]||name
- $('#tipName').textContent=sculpt&&['Raise','Lower'].includes(name)&&tip()==='soft'?'Soft · Drag':mode==='Water'?'':tipLabels[tipOptions.indexOf(tip())]
- $('#tips').replaceChildren(...tipOptions.map((k,i)=>{
- const b=document.createElement('button');b.title=tipLabels[i];b.setAttribute('aria-label',b.title);b.classList.toggle('sel',tip()===k);b.setAttribute('aria-pressed',tip()===k)
- b.innerHTML='<svg viewBox="0 0 24 24">'+tips[i]+'</svg>'
- b.onclick=()=>{cfg.tip=k;remember();configure();if(k==='line')say('Drag to aim · Lift to commit')}
- return b
- }))
+ for(const b of $('#tips').children){const on=b.value===cfg.kind;b.classList.toggle('sel',on);b.setAttribute('aria-pressed',on)}
+ for(const way of ['square','straight'])$('#'+way).setAttribute('aria-pressed',!!cfg[way])
+ drawPictures()
+}
+for(const [kind,label] of BRUSHES){
+ const b=document.createElement('button')
+ b.value=kind;b.innerHTML='<canvas aria-hidden="true"></canvas>'+label
+ b.onclick=()=>{current().kind=kind;remember();configure()}
+ $('#tips').append(b)
+}
+for(const way of ['square','straight'])$('#'+way).onclick=()=>{
+ const cfg=current(),on=cfg[way]=!cfg[way]
+ remember();configure()
+ if(on&&way==='straight')say(mode==='Paint'?'Drag to aim, lift to finish':'Drag to aim, hold still for more')
+}
+// A picture on each button shows what the brush does with the tool in hand. They
+// are drawn once the panel is open, one per frame so that it opens at once, and
+// then kept.
+const pictures=new Map
+let drawing=0
+function drawPictures(i=0){
+ cancelAnimationFrame(drawing)
+ if(i===BRUSHES.length||$('#tips').hidden||!bar.classList.contains('open'))return
+ const tool=choices[mode],kind=BRUSHES[i][0],square=!!current().square,key=[tool,kind,square].join()
+ const c=$('#tips').children[i].firstChild,fine=clamp(Math.ceil(devicePixelRatio),2,3)
+ let picture=pictures.get(key)
+ const next=()=>drawPictures(i+1),known=!!picture
+ if(!known){
+  const hex=mode==='Paint'&&colors[ids[tool]],color=hex&&hex[0]==='#'?[1,3,5].map(k=>parseInt(hex.slice(k,k+2),16)):null
+  picture=new ImageData(brushPicture(62*fine,38*fine,{kind,square,tool,color}),62*fine)
+  if(pictures.size>=64)pictures.delete(pictures.keys().next().value)
+  pictures.set(key,picture)
+ }
+ c.width=picture.width;c.height=picture.height;c.getContext('2d').putImageData(picture,0,0)
+ if(known)next();else drawing=requestAnimationFrame(next)
 }
 $('#edges').onchange=e=>{current().edges=e.target.checked;remember()}
 $('#sample').onclick=()=>{
@@ -1264,31 +1292,25 @@ function blendCell(i,code,alpha,before){
  return changed
 }
 function stamp(p,amount=1,from=p){
- const {k,r,strength,opacity,grass,layer,config,before}=stroke
+ const {k,r,strength,opacity,grass,layer,config,before,brush}=stroke
  if(layer==='Paint'&&!opacity)return
  if(layer==='Land'){stroke.coast.add(from,p,r);stroke.drawn=true;redraw=true;return}
- const surface=stroke.preview||bed
  let applied=false
- const preset=config.tip==='line'?'soft':config.tip||'soft'
- const a=from||p
- const x0=Math.max(0,Math.floor(Math.min(p.x,a.x)-r)-1),y0=Math.max(0,Math.floor(Math.min(p.y,a.y)-r)-1)
- const x1=Math.min(255,Math.ceil(Math.max(p.x,a.x)+r)+1),y1=Math.min(255,Math.ceil(Math.max(p.y,a.y)+r)+1)
  if(layer==='Sculpt'){
-  const {floor,ceiling,target,edges}=config
-  if(k==='Raise'||k==='Lower')strengthStroke(surface,N,p.x,p.y,r,{dir:k==='Raise'?1:-1,strength:scaledStrength(strength,r,amount),from,pre:before[0],floor,ceiling,preset})
-  else studioStroke(surface,N,p.x,p.y,r,3*strength*amount/100,k.toLowerCase(),clamp(target,floor,ceiling),{preserveBoundary:edges!==false,preset})
+  const surface=stroke.preview,push=strength*amount,{floor,ceiling,target,edges}=config,{x0,y0,x1,y1}=box(N,from||p,p,r)
+  if(reliefTool())raiseGround(surface,N,p,r,{brush,dir:k==='Raise'?1:-1,push,pre:before[0],floor,ceiling,from,taper:feathered()})
+  else if(k==='Smooth')smoothGround(surface,N,p,r,{push,from})
+  else flattenGround(surface,N,p,r,{brush,push,from,target:clamp(target,floor,ceiling),edges:edges!==false})
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
    let i=x+y*N,old=bed[i]
    bed[i]=surface[i]
    if(old!==bed[i])applied=true
   }
- }else for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
-  const i=x+y*N,w=brushWeight(x,y,p.x,p.y,r,preset)
-  if(!w)continue
+ }else sweep(N,from,p,r,brush,(i,w,x,y)=>{
   if(layer==='Paint'){
    // Resolve overlapping dabs once per stroke, independent of event rate.
    const alpha=Math.round(255*w*opacity)
-   if(alpha<=stroke.mask[i])continue
+   if(alpha<=stroke.mask[i])return
    stroke.mask[i]=alpha
    let m=ids[k],zone=Math.max(0,m-12),trees=0
    let variant=Math.round(255*(k==='Grass'?grass/4:k==='Forest'?config.density/100:config.variant/100))
@@ -1307,19 +1329,17 @@ function stamp(p,amount=1,from=p){
    bed[i]=Math.min(h,mix(h,Math.max(0,sea-(k==='Lake'?30:14)),clamp(w*amount*(k==='Lake'?.52:.72))))
    if(h!==bed[i])applied=true
   }
- }
+ })
  if(applied){if(layer==='Paint')refreshMaterials=true;dirty=true;stroke.changed=true;if(hinting){hinting=false;msg.style.opacity=0}}
 }
-function dabSpacing(){return Math.min(3,stroke.r*.6)}
 function reliefTool(){
  return stroke.layer==='Sculpt'&&(stroke.k==='Raise'||stroke.k==='Lower')
 }
 // A soft ridge grows behind the moving tip. Each pass sweeps only
 // newly travelled ground. The tail stays tapered when motion stops.
 function feathered(){
- return reliefTool()&&softTip(stroke.config.tip||'soft')
+ return reliefTool()&&stroke.brush.kind==='soft'&&!stroke.line
 }
-function sweep(a,b){sweepRidge(stroke,a,b,stamp)}
 // Land is worked out once per frame from the whole stroke, not dab by dab.
 function drawCoast(){
  if(!stroke?.drawn)return
@@ -1329,16 +1349,12 @@ function drawCoast(){
  if(hinting){hinting=false;msg.style.opacity=0}
 }
 function segment(a,b){
- if(stroke.layer==='Land'){stamp(b,1,a);return}
- if(feathered()){sweep(a,b);return}
- if(reliefTool()){stamp(b,1,a);return}
- const d=Math.hypot(a.x-b.x,a.y-b.y)
- if(d<.0001)return
- const count=Math.ceil(d/dabSpacing())
- for(let j=1;j<=count;j++)stamp({x:mix(a.x,b.x,j/count),y:mix(a.y,b.y,j/count)},stroke.layer==='Water'?5:1)
+ if(feathered())sweepRidge(stroke,a,b,stamp)
+ else if(['Land','Paint'].includes(stroke.layer)||reliefTool())stamp(b,1,a)
+ else sampleBlend(a,b,stroke.r,stamp)
 }
 // Spread this frame's growth along the path since the last one, so a quick
-// drag stays smooth. The straight-line tip is committed on release instead.
+// drag stays smooth.
 function build(now,dt){
  const amount=holdAmount(stroke,now,dt),to=stroke.q,from=stroke.built||to
  stroke.built=to
@@ -1347,9 +1363,18 @@ function build(now,dt){
  for(let j=1;j<=n;j++)stamp({x:mix(from.x,to.x,j/n),y:mix(from.y,to.y,j/n)},amount/n,null)
  readPoint(to)
 }
-function aim(q){
- bed.set(stroke.before[0]);paint.set(stroke.before[1]);baseCoat.set(stroke.before[2]);coverage.set(stroke.before[3]);extraCoats=new Map(stroke.before[4]);stroke.mask?.fill(0);stroke.preview?.set(bed)
- stroke.changed=false;if(stroke.layer==='Paint')refreshMaterials=true;dirty=true;stamp(stroke.origin);segment(stroke.origin,q)
+// A straight line is laid afresh from the untouched ground whenever it is aimed
+// or grows. Smooth and Flatten do as much to each spot as a pass by hand would.
+function drawLine(){
+ const q=stroke?.aimed
+ if(!q)return
+ const {before,origin,r,layer}=stroke,pass=layer==='Paint'||reliefTool()?1:2*r/Math.min(3,r*.6)
+ stroke.aimed=null;stroke.changed=false;dirty=true
+ if(layer==='Paint'){
+  paint.set(before[1]);baseCoat.set(before[2]);coverage.set(before[3]);extraCoats=new Map(before[4]);stroke.mask.fill(0);refreshMaterials=true
+ }else{bed.set(before[0]);stroke.preview.set(bed)}
+ stamp(q,(1+stroke.grown)*pass,origin)
+ readPoint(q)
 }
 function readPoint(q){
  const el=$('#readout')
@@ -1400,10 +1425,12 @@ canvas.onpointerdown=e=>{
  if(source){cfg.floor=source.src.floor;cfg.ceiling=source.src.ceiling}
  hover=q;stroke={before:snap(),mesh:meshStep(),surface:meshStep()===1?{...surface,z:surface.z.slice()}:null,mask:mode==='Paint'?new Uint8Array(L):null,config:cfg,layer:mode,r:radius,grass:cfg.grass,
  strength:cfg.strength,opacity:mode==='Paint'?cfg.opacity/100:undefined,
- preview:sculpt?bed.slice():null,around:outskirts.hold(),k:choices[mode],q,start:performance.now(),p,origin:q,line:cfg.tip==='line',last:q}
+ preview:sculpt?bed.slice():null,around:outskirts.hold(),k:choices[mode],q,start:performance.now(),p,origin:q,last:q,
+ brush:plain()||mode==='Land'?SOFT:cfg,line:!!cfg.straight&&(sculpt||mode==='Paint'),grown:0,still:p}
  if(mode==='Land')stroke.coast=coastStroke(stroke.before[0],N,sea,choices.Land==='Remove')
  lockedScale=terrainScale(W,H,cam);lockedStep=stroke.mesh
- if(!feathered())stamp(q,mode==='Water'?6:1)
+ if(stroke.line){stroke.aimed=q;drawLine()}
+ else if(!feathered())stamp(q,mode==='Water'?6:1)
  readPoint(q)
  redraw=true
 }
@@ -1427,7 +1454,7 @@ canvas.onpointermove=e=>{
   if(small&&feathered())return
   if(!small)stroke.dragged=true
  }
- if(stroke.line)aim(q)
+ if(stroke.line)stroke.aimed=q
  else if(!stroke.q){if(!feathered())stamp(q);stroke.last=q}
  else{
   const a=stroke.last,d=Math.hypot(a.x-q.x,a.y-q.y)
@@ -1437,18 +1464,20 @@ canvas.onpointermove=e=>{
    stroke.last=q
   }else{
    // Deposit the entire travelled distance while the pointer is down.
-   if(['Paint','Land'].includes(stroke.layer)||reliefTool())segment(a,q)
-   else sampleBlend(a,q,stroke.r,stamp)
+   segment(a,q)
    stroke.last=q
   }
  }
  readPoint(q)
- stroke.q=q;stroke.moved=performance.now()
+ stroke.q=q
+ // A line only builds at rest, and even a finger at rest trembles.
+ if(stroke.line&&Math.hypot(p.x-stroke.still.x,p.y-stroke.still.y)<5)return
+ stroke.still=p;stroke.moved=performance.now()
 }
 function end(e){
  if(!points.has(e.pointerId))return
+ drawCoast();drawLine()
  readPoint(null)
- drawCoast()
  points.delete(e.pointerId)
  if(gesture){if(!points.size)gesture=null;return}
  if(stroke){
@@ -1494,7 +1523,7 @@ async function runBenchmark(){
    if(i>=12)times.push(t-prev)
    prev=t
    if(stage===1){
-    strengthStroke(bed,N,90+i,101,12,{dir:1,strength:45,pre:ground,floor:20,ceiling:190,preset:'soft'})
+    raiseGround(bed,N,{x:90+i,y:101},12,{brush:SOFT,push:45,pre:ground,floor:20,ceiling:190})
     dirty=true
    }else cam.yaw=.21*Math.sin(i*.06)
    adapt(t)
@@ -1525,7 +1554,11 @@ async function runBenchmark(){
 }
 
 function frame(t){
- drawCoast()
+ if(stroke?.line&&stroke.q&&stroke.layer==='Sculpt'){
+  const more=holdAmount(stroke,t,t-previous)
+  if(more){stroke.grown+=more;stroke.aimed=stroke.q}
+ }
+ drawCoast();drawLine()
  if(stroke?.q&&!stroke.line&&!['Paint','Land'].includes(stroke.layer)&&t-stroke.start>80){
   if(stroke.layer==='Water')stamp(stroke.q,clamp(t-previous,0,50)*.081)
   else if(reliefTool())build(t,t-previous)

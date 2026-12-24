@@ -98,7 +98,8 @@ export function sweep(n,from,to,r,brush,act,relief=false){
   if(w)act(y*n+x,w,x,y)
  }
 }
-const box=(n,a,b,r)=>({x0:Math.max(0,Math.floor(Math.min(a.x,b.x)-r)),x1:Math.min(n-1,Math.ceil(Math.max(a.x,b.x)+r)),
+// The part of the map that lies within reach of the brush on its way.
+export const box=(n,a,b,r)=>({x0:Math.max(0,Math.floor(Math.min(a.x,b.x)-r)),x1:Math.min(n-1,Math.ceil(Math.max(a.x,b.x)+r)),
  y0:Math.max(0,Math.floor(Math.min(a.y,b.y)-r)),y1:Math.min(n-1,Math.ceil(Math.max(a.y,b.y)+r))})
 
 // What the brushes do to the ground: heights a, on a square map n cells wide, at
