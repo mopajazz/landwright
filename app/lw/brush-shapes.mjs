@@ -106,6 +106,52 @@ export function box(n,a,b,r){
   y0:Math.max(0,Math.floor(Math.min(a.y,b.y)-r)),y1:Math.min(h-1,Math.ceil(Math.max(a.y,b.y)+r))}
 }
 
+// How to show a brush whose middle is at (x, y) on the map, before it does
+// anything. The outline is a closed line of points {x, y}, seen from the middle.
+// Rough is drawn by its own ragged edge.
+const RAYS=96,FAINTEST=.08
+export function brushOutline(brush,r,relief,x,y){
+ const shape=brushShape(brush,r,relief)
+ return Array.from({length:RAYS},(_,k)=>{
+  const angle=k/RAYS*Math.PI*2,c=Math.cos(angle),s=Math.sin(angle)
+  const reach=brush.square?r/Math.max(Math.abs(c),Math.abs(s)):r
+  let t=1
+  if(brush.kind==='rough')while(t>.25&&shape(x+c*reach*t,y+s*reach*t,c*reach*t,s*reach*t)<FAINTEST)t-=1/64
+  return {x:c*reach*t,y:s*reach*t}
+ })
+}
+// The patches that Scattered would fill: closed shapes of points on map n. Between
+// the cells they follow the brush as if it were drawn on paper.
+export function brushPatches(n,brush,r,relief,x,y){
+ const shape=brushShape(brush,r,relief),{x0,y0,x1,y1}=box(n,{x,y},{x,y},r),patches=[]
+ // Wide brushes are drawn a little coarser, in steps that stay in place.
+ const side=Math.ceil(r/32),grid=(a,b)=>{const at=[a];for(let v=a-a%side+side;v<b;v+=side)at.push(v);at.push(b);return at}
+ const xs=grid(x0,x1),ys=grid(y0,y1),row=y1=>xs.map(x1=>shape(x1,y1,x1-x,y1-y)-FAINTEST)
+ for(let j=1,above=row(ys[0]);j<ys.length;j++){
+  const below=row(ys[j]),t=ys[j-1],b=ys[j]
+  let strip=null
+  for(let i=1;i<xs.length;i++){
+   const l=xs[i-1],r=xs[i],corners=[[l,t,above[i-1]],[r,t,above[i]],[r,b,below[i]],[l,b,below[i-1]]]
+   // Cells that are filled all over join up to one strip.
+   if(corners.every(c=>c[2]>=0)){
+    if(strip)strip[1].x=strip[2].x=r
+    else patches.push(strip=corners.map(c=>({x:c[0],y:c[1]})))
+    continue
+   }
+   strip=null
+   const patch=[]
+   corners.forEach((c,k)=>{
+    const d=corners[(k+1)%4]
+    if(c[2]>=0)patch.push({x:c[0],y:c[1]})
+    if(c[2]>=0!==d[2]>=0){const u=c[2]/(c[2]-d[2]);patch.push({x:c[0]+(d[0]-c[0])*u,y:c[1]+(d[1]-c[1])*u})}
+   })
+   if(patch.length>2)patches.push(patch)
+  }
+  above=below
+ }
+ return patches
+}
+
 // What the brushes do to the ground: heights a, on map n, at p or all the way
 // there from another point. Push is the strength in percent, times how many dabs'
 // worth to give at once.

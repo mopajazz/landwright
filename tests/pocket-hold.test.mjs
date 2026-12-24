@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import './support/app-modules.mjs';
-const {holdAmount,scaledStrength,strengthStroke}=await import('../app/lw/sculpt.mjs');
+const {holdAmount}=await import('../app/lw/sculpt.mjs');
+const {scaledStrength,strengthStroke}=await import('./support/earlier-brushes.mjs');
 
 test('a press that has not moved starts building almost at once',()=>{
   assert.equal(holdAmount({start:0},40,16),0);

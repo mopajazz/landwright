@@ -6,7 +6,6 @@ export function generate(n,seed=42,{shape="island",relief=1}={}){const{w:gw,h:gh
 let z=62+mask*155+(f-.48)*155;
 if(shape==='blank')z=30;else if(z>62)z=62+(z-62)*relief;
 data[y*gw+x]=Math.max(10,Math.min(250,z));}return data;}
-export {stroke,strengthStroke} from 'lw/sculpt.mjs'
 
 // ---------------------------------------------------------------------------
 // Height baseline. Every world has a soft working range inside the hard 0..255

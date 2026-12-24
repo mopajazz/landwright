@@ -1,15 +1,6 @@
 import {dims} from 'lw/grid.mjs';
 import{rasterFrame,rasterHeight}from'lw/raster-cache.mjs';
 import{pathField,riverField}from'lw/routes.mjs';
-import{brushWeight}from'lw/brushes.mjs';
-// Authoritative density is independent of surface paint. A gesture blends once
-// against its starting field, so event frequency cannot amplify opacity.
-export function forestStroke(field,n,cx,cy,r,{preset='soft',opacity=1,density=.65,erase=false,initial,coverage}={}){
- const{w:gw,h:gh}=dims(n);for(let y=Math.max(0,Math.floor(cy-r));y<Math.min(gh,cy+r);y++)for(let x=Math.max(0,Math.floor(cx-r));x<Math.min(gw,cx+r);x++){
-  let i=y*gw+x,w=brushWeight(x,y,cx,cy,r,preset)*opacity;if(!w||coverage&&w<=coverage[i])continue;
-  if(coverage)coverage[i]=w;let start=initial?initial[i]:field[i];field[i]=Math.max(0,Math.min(1,start+((erase?0:density)-start)*w));
- }
-}
 // Committed route arrays are replaced, never mutated in place. Brush edits and
 // layer toggles reuse the masks; route replacement/load/size changes rebuild.
 export function createForestHabitatCache(){let previous=null,size=0,cached;return{get(routes,n){const k=JSON.stringify(dims(n));if(previous!==routes||size!==k){cached={paths:pathField(routes,n),riverWater:riverField(routes,n)};previous=routes;size=k;}return cached;}};}

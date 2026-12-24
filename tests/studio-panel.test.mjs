@@ -40,6 +40,20 @@ test('every brush shows a picture of what it does with the tool in hand',()=>{
   for(const [name,data] of latest())assert.notEqual(data,loam.get(name),`${name}: the path looks the same in stone`);
   tool('raise');$('square').click();const square=latest();assert.notEqual(square.get('Soft'),raise.get('Soft'));$('square').click();
 });
+test('the keys do what the help and the tour say',async()=>{
+  const size=()=>+$('size').value,step=(k,shiftKey)=>{const before=size();studio.key(k,'keydown',{shiftKey});return size()-before};
+  tool('raise');studio.set('size',40);
+  assert.equal(step('w'),1);assert.equal(step('W',true),10);assert.equal(step('s'),-1);assert.equal(step('S',true),-10);
+  assert.match($('size-shortcuts').title,/W bigger · S smaller/);
+  const help=[...$('helpdialog').querySelectorAll('li')].find(li=>li.textContent.includes('W')&&/bigger/i.test(li.textContent));
+  assert.match(help.textContent,/^Bigger \/ smallerW\/S$/);
+  const {TOURS}=await import('../app/lw/tours.mjs'),steps=TOURS.flatMap(t=>t.steps),text=JSON.stringify(TOURS);
+  assert.match(text,/W makes the brush bigger and S makes it smaller/);
+  assert.doesNotMatch(text,/Soft Round|Hard Round|Coastline for|Grain/);
+  const brushes=steps.find(s=>/brush shape/i.test(s.title));
+  for(const b of buttons())assert.ok(brushes.body.includes(b.textContent.trim()),b.textContent);
+  assert.ok(doc.querySelector(brushes.target));
+});
 test('the line under the map says what holding, Shift and Escape do',()=>{
   brush('soft');
   for(const t of ['raise','lower']){tool(t);assert.match($('toolkeys').textContent,/hold/i);assert.match($('toolkeys').textContent,/Shift/)}

@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import './support/app-modules.mjs';
-const {brushWeight,scaledStrength,strengthStroke,sweepRidge}=await import('../app/lw/sculpt.mjs');
-const {BRUSHES,brushShape,carryOver,drift,raiseGround,smoothGround,flattenGround,sweep,SOFT}=await import('../app/lw/brush-shapes.mjs');
+const {sweepRidge}=await import('../app/lw/sculpt.mjs');
+const {brushWeight,scaledStrength,strengthStroke}=await import('./support/earlier-brushes.mjs');
+const {BRUSHES,brushOutline,brushPatches,brushShape,carryOver,drift,flattenGround,raiseGround,smoothGround,SOFT,sweep}=await import('../app/lw/brush-shapes.mjs');
 const KINDS=BRUSHES.map(([id])=>id),ROUND_AND_SQUARE=[false,true];
 // Every cell a brush can reach, as {x, y, d, w}: where, how far out (1 is the edge), how strongly.
 function marks(kind,{r=12,square=false,relief=false,cx=128,cy=128}={}){
@@ -323,5 +324,48 @@ test('a cliff is as steep as the size of the map allows, and no steeper',()=>{
     const limit=2.5/(.65*Math.max(w,h)/512);
     assert.ok(most<=limit+.1,`${w} by ${h}: ${most}, the limit is ${limit}`);
     assert.ok(most>limit*.6,`${w} by ${h}: only ${most} of ${limit}`);
+  }
+});
+test('the outline is where the brush begins to act',()=>{
+  for(const [kind] of BRUSHES)for(const square of [false,true])for(const relief of [false,true])for(const r of [2,5,17,60]){
+    const brush={kind,square},at={x:63.4,y:41.8},shape=brushShape(brush,r,relief),line=brushOutline(brush,r,relief,at.x,at.y),name=`${kind} ${square} ${relief} ${r}`;
+    assert.ok(line.length>=48,name);
+    for(const {x,y} of line){
+      const acts=k=>shape(at.x+x*k,at.y+y*k,x*k,y*k);
+      if(kind!=='rough'){assert.ok(Math.abs((square?Math.max(Math.abs(x),Math.abs(y)):Math.hypot(x,y))-r)<1e-6,name);continue}
+      const reach=square?Math.max(Math.abs(x),Math.abs(y)):Math.hypot(x,y);
+      assert.ok(reach<=r&&reach>r*.2,`${name}: ${reach}`);
+      for(let k=1.03;k*reach<r;k+=.02)assert.ok(acts(k)<.1,`${name}: acts ${acts(k)} outside its line`);
+    }
+  }
+});
+test('the outline of Rough stays with the ground as the brush moves on',()=>{
+  // Coming closer from the left, the ragged edge on the far side keeps its bays.
+  const far=x=>brushOutline({kind:'rough'},17,false,x,64).map(p=>Math.hypot(p.x,p.y)),a=far(64),b=far(64.05);
+  assert.ok(a.every((d,i)=>Math.abs(d-b[i])<1.5));
+  assert.ok(Math.max(...a)-Math.min(...a)>2,'it is as good as round');
+});
+test('the patches are where Scattered acts, smooth, and only on the map',()=>{
+  const inside=(shape,x,y)=>{let odd=false;for(let i=0,j=shape.length-1;i<shape.length;j=i++){const a=shape[i],b=shape[j];if(a.y>y!==b.y>y&&x<(b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x)odd=!odd}return odd};
+  for(const n of [128,{w:128,h:80}])for(const relief of [false,true])for(const r of [3,17,60])for(const [x,y] of [[64,40],[2.5,77.2]]){
+    const brush={kind:'scattered',square:r===17},act=brushShape(brush,r,relief),{w,h}=typeof n==='number'?{w:n,h:n}:n,name=`${JSON.stringify(n)} ${relief} ${r} at ${x}`;
+    // Just off the cells themselves, so that a point is never right on a line.
+    const seen=new Set,patches=brushPatches(n,brush,r,relief,x,y),e=.013,f=.027;let slanted=0;
+    for(const patch of patches){
+      assert.ok(patch.length>=3&&patch.every(p=>p.x>=0&&p.y>=0&&p.x<=w-1&&p.y<=h-1),name);
+      patch.forEach((p,i)=>{const q=patch[(i+1)%patch.length];if(p.x!==q.x&&p.y!==q.y)slanted++});
+      const xs=patch.map(p=>p.x),ys=patch.map(p=>p.y);
+      for(let j=Math.floor(Math.min(...ys));j<=Math.max(...ys);j++)for(let i=Math.floor(Math.min(...xs));i<=Math.max(...xs);i++)
+        if(inside(patch,i+e,j+f)){assert.ok(!seen.has(j*w+i),`${name}: two patches on one spot`);seen.add(j*w+i)}
+    }
+    let strong=0,shown=0,none=0;
+    for(let j=0;j<h-1;j++)for(let i=0;i<w-1;i++){
+      const v=act(i+e,j+f,i+e-x,j+f-y);
+      if(v>.35){strong++;if(seen.has(j*w+i))shown++}
+      if(v===0&&seen.has(j*w+i))none++;
+    }
+    // Wide brushes are drawn a little coarser.
+    assert.ok(shown>=strong*.9,`${name}: ${shown} of ${strong}`);assert.ok(none<=seen.size*(r>32?.2:.08),`${name}: ${none} of ${seen.size} do nothing`);
+    if(r>3&&x===64)assert.ok(slanted>patches.length*.3,`${name}: blocky`);
   }
 });

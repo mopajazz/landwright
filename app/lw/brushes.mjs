@@ -5,6 +5,6 @@ export const MATERIALS=Array.from({length:EARTHEN_MATERIALS.length+1},(_,i)=>{if
 export function noise(x,y){let v=Math.sin(x*127.1+y*311.7)*43758.5453;return v-Math.floor(v);}
 export function blendPaint(rgb,alpha,i,color,amount,erase=false){let a=Math.max(0,Math.min(1,amount));if(!a)return;if(erase){alpha[i]*=1-a;return;}let old=alpha[i],out=a+old*(1-a);for(let k=0;k<3;k++)rgb[i*3+k]=(color[k]*a+rgb[i*3+k]*old*(1-a))/out;alpha[i]=out;}
 import {brushWeight} from 'lw/sculpt.mjs'
-export {brushWeight,isSquareBrush} from 'lw/sculpt.mjs'
+export {brushWeight} from 'lw/sculpt.mjs'
 export function coastStroke(a,n,cx,cy,r,sea,opacity,erase=false){const{w:gw,h:gh}=dims(n);const cutDepth=Math.min(18,sea/2);
   const target=Math.max(0,Math.min(255,sea+(erase?-cutDepth:22)));for(let y=Math.max(0,Math.floor(cy-r));y<Math.min(gh,cy+r);y++)for(let x=Math.max(0,Math.floor(cx-r));x<Math.min(gw,cx+r);x++){let w=brushWeight(x,y,cx,cy,r,'coast')*opacity;if(!w)continue;let i=y*gw+x;if(erase?a[i]>target:a[i]<target)a[i]+=(target-a[i])*w;}}
