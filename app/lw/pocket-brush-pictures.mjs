@@ -32,7 +32,7 @@ function worked(brush,tool){
  }
  const pre=a.slice()
  for(let k=0;k<6;k++){
-  if(tool==='Raise'||tool==='Lower')raiseGround(a,N,CENTER,REACH,{brush,dir:tool==='Raise'?1:-1,push:68,pre,floor:0,ceiling:255,from:null})
+  if(tool==='Raise'||tool==='Lower')raiseGround(a,N,CENTER,REACH,{brush,dir:tool==='Raise'?1:-1,push:64,pre,floor:0,ceiling:255,from:null})
   if(tool==='Flatten')flattenGround(a,N,CENTER,REACH,{brush,push:900,target:LAND})
  }
  return a

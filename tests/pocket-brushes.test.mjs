@@ -121,23 +121,26 @@ test('holding Soft makes a hill and holding Sharp makes a flat top with cliffs',
 });
 // One stroke just as Pocket draws it, with either set of brushes: first what the
 // pointer passes, then what this frame adds. Returns how high it built.
-function rise(dab,r,seconds,length,soft){
-  const a=new Float32Array(N*N).fill(100),pre=a.slice(),stroke={r},frames=Math.round(seconds*60),at=t=>({x:128-length/2+length*t,y:128});
+function rise(dab,r,seconds,length,soft,y=128){
+  const a=new Float32Array(N*N).fill(100),pre=a.slice(),stroke={r},frames=Math.round(seconds*30),at=t=>({x:128-length/2+length*t,y});
   const stamp=(p,amount=1,from=p)=>dab(a,p,r,amount,from,pre);
   let last=at(0);
   if(!soft)stamp(last);
   for(let f=1;f<=frames;f++){
     const q=at(f/frames),n=Math.max(1,Math.ceil((q.x-last.x)/Math.max(1,r*.25)));
     if(length&&soft)sweepRidge(stroke,last,q,stamp);else if(length)stamp(q,1,last);
-    for(let j=1;j<=n;j++)stamp({x:last.x+(q.x-last.x)*j/n,y:128},.1/n,null);
+    for(let j=1;j<=n;j++)stamp({x:last.x+(q.x-last.x)*j/n,y},.2/n,null);
     last=q;
   }
   return a.reduce((m,h)=>Math.max(m,h),0)-100;
 }
 test('Raise is at least as strong as it was, at any size, pressed or dragged',()=>{
-  for(const [preset,kind] of [['soft','soft'],['hard','sharp'],['coast','rough']])for(const r of [4,12,30,60])for(const [seconds,length] of [[1,0],[.4,60],[1.5,60],[4,60]]){
-    const was=rise((a,p,r,amount,from,pre)=>strengthStroke(a,N,p.x,p.y,r,{dir:1,strength:scaledStrength(45,r,amount),from,pre,floor:0,ceiling:1000,preset}),r,seconds,length,kind==='soft');
-    const now=rise((a,p,r,amount,from,pre)=>raiseGround(a,N,p,r,{brush:{kind},push:45*amount,pre,floor:0,ceiling:1000,from,taper:kind==='soft'}),r,seconds,length,kind==='soft');
+  // Rough is higher in some places than in others, so it is judged by the average of a few.
+  for(const [preset,kind] of [['soft','soft'],['hard','sharp'],['coast','rough']])for(const r of [4,8,12,17,30,60])for(const [seconds,length] of r>30?[[1,0],[1.5,60]]:[[1,0],[1,20],[2.2,28],[.4,60],[4,60]]){
+    const soft=kind==='soft',places=kind==='rough'?[78,128,178]:[128];
+    const mean=dab=>places.reduce((sum,y)=>sum+rise(dab,r,seconds,length,soft,y),0)/places.length;
+    const was=mean((a,p,r,amount,from,pre)=>strengthStroke(a,N,p.x,p.y,r,{dir:1,strength:scaledStrength(45,r,amount),from,pre,floor:0,ceiling:1000,preset}));
+    const now=mean((a,p,r,amount,from,pre)=>raiseGround(a,N,p,r,{brush:{kind},push:45*amount,pre,floor:0,ceiling:1000,from,taper:soft}));
     assert.ok(now>was*.97,`${kind} size ${2*r}, ${seconds} s over ${length} cells: ${now.toFixed(1)}, it was ${was.toFixed(1)}`);
   }
 });

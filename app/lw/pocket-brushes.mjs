@@ -109,8 +109,8 @@ export const box=(n,a,b,r)=>({x0:Math.max(0,Math.floor(Math.min(a.x,b.x)-r)),x1:
 // The height one dab adds at full strength. A small brush makes a smaller hill,
 // not a fainter one. Soft and Rough are only at their full height in places, so
 // they get more to build as fast as a solid brush.
-const LIFT={soft:1.2,rough:1.4}
-const dabHeight=(kind,r)=>4.6*Math.cbrt(r)*(LIFT[kind]||1)
+const LIFT={soft:1.35,rough:1.5}
+const dabHeight=(kind,r)=>15.7*r/(r+4)*(LIFT[kind]||1)
 
 // Raises (dir 1) or lowers (dir -1) the ground. It ends up at least so far from
 // pre, the ground before the stroke, and going over it again adds nothing. With
