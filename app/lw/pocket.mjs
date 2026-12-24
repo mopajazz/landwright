@@ -4,7 +4,7 @@ import {feathered,keepSculpting,linePass,sculpt,sculptAlong} from 'lw/strokes.mj
 import {brushPictures} from 'lw/brush-pictures.mjs'
 import {terrainScale,pickTerrain,pickAround,projectTerrain,sampleTerrain} from 'lw/pocket-camera.mjs'
 import {N,HOME,OLD,SEA,OPEN,BLOCKS,CAMERA,createWorld,startHeights,keepShore,mark,takeChanges,putBack,swap,encodeBlock,decodeBlock,usedBlocks,blockBox,landBox,picture} from 'lw/pocket-world.mjs'
-import {brushReach,homeView,openingScale,timesFarther,zoomLimits} from 'lw/pocket-view.mjs'
+import {brushReach,homeView,timesFarther,zoomLimits} from 'lw/pocket-view.mjs'
 const $=s=>document.querySelector(s), canvas=$('canvas'), msg=$('#msg')
 let timer
 function say(t,ms=2300){msg.textContent=t;msg.style.opacity=1;clearTimeout(timer);timer=setTimeout(()=>msg.style.opacity=0,ms)}
@@ -60,7 +60,7 @@ async function readMap(map){
   if(saved){
    const world=createWorld()
    for(const [b,bytes] of saved.blocks)decodeBlock(world,b,bytes)
-   return {world,bare:saved.bare}
+   return {world,bare:saved.bare,inVault:true}
   }
   const old=readEarlier(store.data(map.id),map.id)
   return old&&{world:placeMap(old,{w:OLD,h:OLD},SEA),bare:old.bare}
@@ -843,7 +843,13 @@ function resolution(){
  canvas.width=Math.round(W*D);canvas.height=Math.round(H*D)
  g.viewport(0,0,canvas.width,canvas.height)
 }
-function resize(){W=innerWidth;H=innerHeight;resolution();home()}
+// Turning a phone keeps the same place in the middle, at the same size.
+function resize(){
+ const scale=W&&terrainScale(W,H,cam),middle=W&&beyond({x:W/2,y:H/2})
+ W=innerWidth;H=innerHeight;resolution()
+ if(!scale)return home()
+ zoom(cam.zoom*scale/terrainScale(W,H,cam));align({...middle,z:sea},{x:W/2,y:H/2})
+}
 function adapt(t){
  const dt=t-lastActive
  lastActive=t
@@ -906,7 +912,7 @@ function drawGround(seen){
 }
 function render(t){
  step=stroke?.mesh??meshStep()
- upload();dirty=stale.size>0
+ followUp();upload();dirty=stale.size>0
  settle()
  if(step===1)refineView()
  if(forest.count)prepareCrowns(true)
@@ -1188,7 +1194,7 @@ function newMap(kind){
 async function openMap(map){
  const saved=await readMap(map)
  if(!saved){maps.close();say('That map couldn’t be opened',3500);return}
- project=map.id;inVault=!!map.vault;arrive(map.name,saved);store.open(map.id);ui()
+ project=map.id;inVault=!!saved.inVault;arrive(map.name,saved);store.open(map.id);ui()
 }
 function startScreen(){
  document.body.classList.toggle('fresh',!started)
@@ -1293,7 +1299,7 @@ const pick=p=>{
  return pickTerrain(p.x,p.y,W,H,cam,bed,sea,true,close?surface:null)
 }
 // Past the end of the map there is only sea.
-const beyond=p=>pickAround(p.x,p.y,W,H,cam,()=>sea,sea,sea)
+function beyond(p){return pickAround(p.x,p.y,W,H,cam,()=>sea,sea,sea)}
 const onMap=q=>q.x>=0&&q.y>=0&&q.x<=N-1&&q.y<=N-1
 // A brush may hang over the end, as long as part of it still reaches the map.
 function reaching(q){
@@ -1332,13 +1338,20 @@ function blendCell(i,code,alpha){
  else extraCoats.delete(i)
  return changed
 }
-// Notes where the stroke in hand changed the map.
+// Notes where the stroke in hand changed the map. A move can take many dabs, so
+// what follows from them is worked out once, before the next picture.
 function changed(area){
- const ink=stroke.layer==='Paint'
- if(!ink)keepShore(bed,area,sea)
- area=wider(area,2);mark(marks,area);disturb(area,ink)
- stroke.changed=true;stroke.laid=area
+ const old=stroke.fresh
+ stroke.fresh=old?{x0:Math.min(old.x0,area.x0),y0:Math.min(old.y0,area.y0),x1:Math.max(old.x1,area.x1),y1:Math.max(old.y1,area.y1)}:area
+ stroke.changed=dirty=true
  if(hinting){hinting=false;msg.style.opacity=0}
+}
+function followUp(){
+ if(!stroke?.fresh)return
+ const ink=stroke.layer==='Paint',area=wider(stroke.fresh,2)
+ stroke.fresh=null
+ if(!ink)keepShore(bed,area,sea)
+ mark(marks,area);disturb(area,ink);stroke.laid=area
 }
 function stamp(p,amount=1,from=p){
  const {k,r,opacity,grass,layer,config,brush}=stroke
@@ -1385,7 +1398,7 @@ function drawCoast(){
 function drawLine(){
  const q=stroke?.aimed
  if(!q)return
- stroke.aimed=null
+ stroke.aimed=null;followUp()
  if(stroke.laid){putBack(now,kept,marks);marks.fill(0);disturb(stroke.laid,stroke.layer==='Paint');stroke.laid=null;stroke.changed=false}
  stroke.mask?.fill(0)
  stamp(q,stroke.layer==='Paint'?1:(1+stroke.grown)*linePass(stroke),stroke.origin)
@@ -1393,6 +1406,7 @@ function drawLine(){
 }
 // Puts the map back as it was before the stroke in hand.
 function cancel(){
+ followUp()
  const blocks=every.filter(b=>marks[b])
  if(!blocks.length)return
  putBack(now,kept,marks);marks.fill(0);refresh(blocks)
@@ -1447,7 +1461,7 @@ canvas.onpointerdown=e=>{
  const close=meshStep()===1
  if(close)held.set(fine)
  hover=q;stroke={mesh:meshStep(),surface:close?{...surface,z:held}:null,mask:mode==='Paint'?new Uint8Array(L):null,config:cfg,layer:mode,r:radius,grass:cfg.grass,
- tool:choices[mode].toLowerCase(),strength:cfg.strength*farther**.75,floor:cfg.floor,ceiling:cfg.ceiling,target:cfg.target,opacity:mode==='Paint'?cfg.opacity/100:undefined,
+ tool:choices[mode].toLowerCase(),strength:cfg.strength*farther**.4,floor:cfg.floor,ceiling:cfg.ceiling,target:cfg.target,opacity:mode==='Paint'?cfg.opacity/100:undefined,
  pre:kept.bed,steepest:STEEPEST,k:choices[mode],q,start:performance.now(),p,origin:q,last:q,
  brush:{...inHand(),grain:farther},line:!!cfg.straight&&(sculpting||mode==='Paint'),grown:0,still:p}
  if(mode==='Land')stroke.coast=coastStroke(stroke.pre,N,sea,choices.Land==='Remove')
@@ -1508,6 +1522,7 @@ function end(e){
  if(e.type==='pointercancel')cancel()
  else{
   // Release only commits history. Never apply another dab here.
+  followUp()
   const change=stroke.changed?takeChanges(now,kept,marks):null
   if(change){
    pendingTap=document.body.classList.contains("clean")&&performance.now()-stroke.start<250&&Math.hypot(e.clientX-stroke.p.x,e.clientY-stroke.p.y)<6?change:null

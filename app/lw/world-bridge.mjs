@@ -11,6 +11,10 @@ const K=MATERIAL_IDS.length,WIDEST=512,MARGIN=12
 const rgb=Object.fromEntries(EARTHEN_MATERIALS.map(m=>[m.id,m.color]))
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 const coats=(world,i)=>[world.paint[i]+world.cover[i]*16777216,world.base[i],...(world.extra.get(i)||[])]
+// Studio draws land less than 4 above the sea as sand on maps of every width. So
+// only what lies above that is made higher or lower; a beach stays as it is.
+const SHORE=4
+const rise=(d,k)=>d>SHORE?SHORE+(d-SHORE)*k:d>0?d:d*k
 const toText=bytes=>{let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(s)}
 const toBytes=text=>Uint8Array.from(atob(text),c=>c.charCodeAt(0))
 
@@ -23,9 +27,9 @@ function read(raw){
  const src=normalizeProject(raw),{width:w,height:h,sea}=src,L=w*h,size={w,h}
  const weights=loadProjectMaterials(src.surfaceMaterials,size,src.version),character=decodeCharacter(src.surfaceCharacter,size)
  const top=src.heights.reduce((a,b)=>Math.max(a,b),0),own=raw.pocket,step=own?own.step:1
- const natural=step*Math.max(w,h)/256,k=own||top<=sea?natural:Math.min(natural,(255-SEA)/(top-sea))
+ const natural=step*Math.max(w,h)/256,k=own||top<=sea+SHORE?natural:Math.min(natural,(255-SEA-SHORE)/(top-sea-SHORE))
  const source={src,raw,name:src.name,sea:SEA,weights,character,step,k,place:own?{x:own.x,y:own.y}:placeOf(size),woods:null,bare:!!own?.bare}
- const here=v=>Math.round(SEA+(v-sea)*k)
+ const here=v=>Math.round(SEA+rise(v-sea,k))
  source.floor=clamp(here(src.floor),0,120);source.ceiling=clamp(here(src.ceiling),Math.max(100,source.floor+30),255)
  source.limits=[source.floor,source.ceiling]
  if(own){
@@ -52,7 +56,7 @@ function read(raw){
   p[i]=parts[0]&65535;alpha[i]=parts[0]>>>24;base[i]=parts[1]||0
   if(parts.length>2)extra.set(i,parts.slice(2))
  }
- const heights=Float32Array.from(src.heights,v=>clamp(SEA+(v-sea)*k,0,255))
+ const heights=Float32Array.from(src.heights,v=>clamp(SEA+rise(v-sea,k),0,255))
  source.world=placeMap({h:heights,p,base,alpha,extra},size,SEA)
  source.woods=new Float32Array(N*N)
  for(let i=0;i<L;i++)source.woods[(source.place.y+(i/w|0))*N+source.place.x+i%w]=src.forest[i]
@@ -89,8 +93,8 @@ function frame(world,source){
 }
 // Everything a Studio file holds besides the ground, moved to where it now lies.
 function carry({raw,src,place,step,k},to){
- const far=step/to.step,high=k/to.k,X=x=>(place.x+x*step-to.x)/to.step,Y=y=>(place.y+y*step-to.y)/to.step
- const spot=p=>({...p,x:X(p.x),y:Y(p.y)}),level=v=>clamp(src.sea+(v-src.sea)*high,0,255),wide=(v,a,b)=>far===1?v:clamp(v*far,a,b)
+ const far=step/to.step,X=x=>(place.x+x*step-to.x)/to.step,Y=y=>(place.y+y*step-to.y)/to.step
+ const spot=p=>({...p,x:X(p.x),y:Y(p.y)}),level=v=>clamp(src.sea+rise(rise(v-src.sea,k),1/to.k),0,255),wide=(v,a,b)=>far===1?v:clamp(v*far,a,b)
  const cell=i=>Math.min(to.h-1,Math.floor(Y(i/src.width|0)+1e-9))*to.w+Math.min(to.w-1,Math.floor(X(i%src.width)+1e-9))
  const out={},poured=new Map()
  if(raw.routes)out.routes=raw.routes.map(r=>({...r,width:wide(r.width,2,32),points:r.points.map(p=>p.level===undefined?spot(p):{...spot(p),level:level(p.level)})}))
@@ -98,7 +102,7 @@ function carry({raw,src,place,step,k},to){
  if(raw.shapes)out.shapes=raw.shapes.map(s=>({...s,width:wide(s.width,.25,12),x1:X(s.x1),y1:Y(s.y1),x2:X(s.x2),y2:Y(s.y2),points:s.points.map(spot)}))
  if(raw.springs)out.springs=raw.springs.map(([i,...rest])=>[cell(i),...rest])
  if(raw.waterDrops)out.waterDrops=raw.waterDrops.map(d=>({...d,cell:cell(d.cell),level:level(d.level)}))
- for(const [i,amount] of raw.pouredWater??[])poured.set(cell(i),(poured.get(cell(i))??0)+amount*high)
+ for(const [i,amount] of raw.pouredWater??[])poured.set(cell(i),(poured.get(cell(i))??0)+amount*k/to.k)
  if(raw.pouredWater)out.pouredWater=[...poured].sort((a,b)=>a[0]-b[0])
  return out
 }
@@ -113,7 +117,7 @@ export function toStudio({name,world,forest,source}){
  if(!same)delete out.paper
  out.floor=old?.floor??20;out.ceiling=old?.ceiling??190
  if(source&&!(same&&source.floor===source.limits[0]&&source.ceiling===source.limits[1])){
-  const there=v=>Math.round(sea+(v-SEA)/k)
+  const there=v=>Math.round(sea+rise(v-SEA,1/k))
   out.floor=clamp(there(source.floor),0,120);out.ceiling=clamp(there(source.ceiling),Math.max(100,out.floor+30),255)
  }
  const weights=new Uint8Array(L*K),character=new Uint8Array(L).fill(128),{bed}=world
@@ -124,7 +128,7 @@ export function toStudio({name,world,forest,source}){
   else{
    const x0=Math.min(N-2,Math.floor(x)),y0=Math.min(N-2,Math.floor(y)),a=x-x0,b=y-y0,o=y0*N+x0
    const high=(bed[o]*(1-a)+bed[o+1]*a)*(1-b)+(bed[o+N]*(1-a)+bed[o+N+1]*a)*b
-   out.heights[i]=Math.round(clamp(sea+(high-SEA)/k,0,255)*1e4)/1e4
+   out.heights[i]=Math.round(clamp(sea+rise(high-SEA,1/k),0,255)*1e4)/1e4
   }
   if(c>=0&&['paint','base','cover'].every(layer=>world[layer][j]===source.world[layer][j])&&world.extra.get(j)===source.world.extra.get(j)){
    out.paint[i]=old.paint[c];out.paintAlpha[i]=old.paintAlpha[c];out.forest[i]=old.forest[c]

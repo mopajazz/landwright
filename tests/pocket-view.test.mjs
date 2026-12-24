@@ -48,3 +48,7 @@ test('home brings all of the land into view once there is more of it',()=>{
     assert.ok(terrainScale(W,H,{...CAMERA,...view})<=openingScale(W,H)+1e-9,'never closer than on opening');
   }
 });
+test('on a phone held upright, home keeps the land clear of the tools on the left',()=>{
+  const [W,H]=[390,844];
+  for(const box of [{x0:120,y0:200,x1:700,y1:640},{x0:30,y0:300,x1:300,y1:330}])for(const p of seen(box,W,H,1.05).corners)assert.ok(p.x>=78,`${JSON.stringify(box)}: ${p.x}`);
+});

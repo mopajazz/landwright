@@ -24,11 +24,13 @@ export const timesFarther=(scale,W,H)=>Math.max(1,openingScale(W,H)/scale)
 const NEAR=48
 export function homeView(land,W,H,pitch){
  const {middle}=CAMERA,least=HOME-NEAR,most=HOME+OLD-1+NEAR
- let scale=openingScale(W,H),x=middle,y=middle
+ // On a screen held upright the tools stand on the left.
+ const left=W<H?78:0
+ let scale=openingScale(W,H),x=middle,y=middle,to=W/2
  if(land&&(land.x0<least||land.y0<least||land.x1>most||land.y1>most)){
-  x=(land.x0+land.x1)/2;y=(land.y0+land.y1)/2
-  scale=clamp(Math.min(scale,.9*W/(land.x1-land.x0+16),.74*H/((land.y1-land.y0+16)*Math.sin(pitch))),scaleLimits(W,H).least,scale)
+  x=(land.x0+land.x1)/2;y=(land.y0+land.y1)/2;to=(left+W)/2
+  scale=clamp(Math.min(scale,(left?.96:.9)*(W-left)/(land.x1-land.x0+16),.74*H/((land.y1-land.y0+16)*Math.sin(pitch))),scaleLimits(W,H).least,scale)
  }
  const zoom=scale/unit(W,H),p=projectTerrain(x,y,SEA,W,H,{...CAMERA,yaw:0,pitch,panX:0,panY:0,zoom})
- return {zoom,panX:W/2-p.x,panY:.51*H-p.y}
+ return {zoom,panX:to-p.x,panY:.51*H-p.y}
 }

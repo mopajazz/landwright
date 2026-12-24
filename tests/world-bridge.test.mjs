@@ -36,7 +36,7 @@ test('a larger map is saved whole, and hills keep their shape in Studio',()=>{
   assert.ok(out.width<=512&&out.height<=512&&out.width>=land.x1-land.x0&&out.height>=land.y1-land.y0,`${out.width}×${out.height}`);
   assert.equal(out.size,out.width===out.height?out.width:out.size);normalizeProject(out);
   // Studio draws a hill higher on a wider map, so the numbers are lower there.
-  close(Math.max(...out.heights),SEA+(120-SEA)*256/Math.max(out.width,out.height),.01);
+  close(Math.max(...out.heights),SEA+4+(116-SEA)*256/Math.max(out.width,out.height),.01);
 });
 for(const [name,world] of [['small',island(HOME+40,HOME+50,HOME+200,HOME+190)],['large',island(150,200,530,470)],['wider than Studio can open',island(60,100,700,600,200)]])test(`a ${name} map comes back as it was`,()=>{
   const back=fromStudio(save(world)),a=landBox(world.bed,SEA),b=landBox(back.world.bed,SEA),dx=b.x0-a.x0,dy=b.y0-a.y0;
@@ -51,6 +51,17 @@ test('a map wider than Studio can open is a smaller copy there, all of it',()=>{
   assert.equal(Math.max(out.width,out.height),512);normalizeProject(out);
   assert.ok(out.heights[(out.height>>1)*out.width+(out.width>>1)]>SEA+20);
   assert.ok(out.heights[0]<SEA&&out.heights.at(-1)<SEA);
+});
+// Studio draws all land less than 4 above the sea as sand, however wide the map is.
+test('flat land stays green in Studio and beaches stay sand, on a map of any width',()=>{
+  for(const [x0,y0,x1,y1] of [[HOME+20,HOME+20,HOME+220,HOME+220],[150,200,530,470],[20,60,740,650]]){
+    const flat=save(island(x0,y0,x1,y1,71)),middle=(flat.height>>1)*flat.width+(flat.width>>1);
+    assert.ok(flat.heights[middle]>=SEA+4,`${flat.width} wide: ${flat.heights[middle]}`);
+    const low=save(island(x0,y0,x1,y1,65));close(low.heights[middle],65,.01);
+  }
+  // The other way round: a beach on a wide Studio map is no higher here.
+  const raw=studio(512,512,{heights:Array.from({length:512*512},(_,i)=>i%512<200?65:71)}),{world,place}=fromStudio(raw);
+  close(world.bed[at(place,100,100)],65,.01);assert.ok(world.bed[at(place,400,100)]>71);
 });
 test('a file from Studio that nobody changed is saved again exactly as it was',()=>{
   for(const [w,h] of [[256,256],[200,128],[512,362]]){
@@ -72,9 +83,9 @@ test('land added beside a Studio map takes everything on it along',()=>{
   const dx=out.routes[0].points[0].x-10,dy=out.routes[0].points[0].y-12,f=256/Math.max(out.width,out.height);
   assert.ok(dx>=100&&dy>=0,`${dx},${dy}`);
   assert.deepEqual(out.marks[0],{...raw.marks[0],x:20+dx,y:24+dy});
-  assert.equal(out.waterDrops[0].cell,(3+dy)*out.width+5+dx);close(out.waterDrops[0].level,SEA+(80-SEA)*f);
+  assert.equal(out.waterDrops[0].cell,(3+dy)*out.width+5+dx);close(out.waterDrops[0].level,SEA+4+(76-SEA)*f);
   assert.equal(out.pouredWater[1][0],(9+dy)*out.width+1+dx);
-  close(out.heights[(50+dy)*out.width+60+dx],SEA+(raw.heights[50*256+60]-SEA)*f,.01);
+  const h=raw.heights[50*256+60];assert.ok(h>SEA+4);close(out.heights[(50+dy)*out.width+60+dx],SEA+4+(h-SEA-4)*f,.01);
 });
 test('high peaks on a large Studio map are not cut off',()=>{
   const raw=studio(512,512,{routes:[],marks:[],waterDrops:[],pouredWater:[]});raw.heights[200*512+200]=240;raw.heights[200*512+201]=239;
