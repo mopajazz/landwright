@@ -1,5 +1,5 @@
-import {dims} from 'lw/grid.mjs';
-import{rasterFrame,rasterHeight}from'lw/raster-cache.mjs';
+import {dims, origin} from 'lw/grid.mjs';
+import {grow, whole} from 'lw/windows.mjs';
 import{pathField,riverField}from'lw/routes.mjs';
 // Committed route arrays are replaced, never mutated in place. Brush edits and
 // layer toggles reuse the masks; route replacement/load/size changes rebuild.
@@ -12,27 +12,49 @@ function valueNoise(x,y){let ix=Math.floor(x),iy=Math.floor(y),u=smooth(0,1,x-ix
 function patchNoise(x,y){return .58*valueNoise(x/13,y/13)+.28*valueNoise(x/5,y/5)+.14*valueNoise(x/2,y/2);}
 // Interlocking crowns: irregular lobes, rather than a repeated symbol or grid.
 function crown(x,y){let ix=Math.floor(x/1.8),iy=Math.floor(y/1.8),nearest=12;for(let yy=iy-1;yy<=iy+1;yy++)for(let xx=ix-1;xx<=ix+1;xx++){let px=(xx-.12+hash(xx+91,yy)*1.24)*1.8,py=(yy-.12+hash(xx,yy+47)*1.24)*1.8,rx=.65+hash(xx+13,yy+7)*1.1,ry=.6+hash(xx+59,yy+71)*1.05,dx=(x-px)/rx,dy=(y-py)/ry;nearest=Math.min(nearest,dx*dx+dy*dy);}return .73*Math.exp(-nearest*1.4)+.27*valueNoise(x*1.3,y*1.3);}
-let spatial=null;const texturePatterns=new Map();
-function spatialPattern(n){const{w:gw,h:gh}=dims(n),k=gw+'x'+gh;if(spatial?.k===k)return spatial;let patch=new Float32Array(gw*gh),height=new Float32Array(gw*gh);for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){let i=y*gw+x;patch[i]=clamp((patchNoise(x,y)-.22)*1.5+.12*valueNoise(x/2,y/2));height[i]=.4+1.7*crown(x,y);}return spatial={k,patch,height};}
-function foliagePattern(n,width){const{w:gw}=dims(n),height=rasterHeight(n,width);let key=gw+'x'+height+':'+width;if(texturePatterns.has(key))return texturePatterns.get(key);let tone=new Float32Array(width*height),tint=new Float32Array(tone.length),h=new Float32Array(tone.length),scale=gw/width;for(let y=0;y<height;y++)for(let x=0;x<width;x++)h[y*width+x]=crown((x+.5)*scale,(y+.5)*scale);for(let y=0;y<height;y++)for(let x=0;x<width;x++){let i=y*width+x,dx=h[y*width+Math.min(width-1,x+1)]-h[y*width+Math.max(0,x-1)],dy=h[Math.min(height-1,y+1)*width+x]-h[Math.max(0,y-1)*width+x];tone[i]=clamp(.79+h[i]*.21+(dx+dy)/scale*.19+(hash(x,y)-.5)*.08,.57,1.22);tint[i]=valueNoise(x*scale/7,y*scale/7);}let pattern={width,tone,tint};if(texturePatterns.size>=2)texturePatterns.delete(texturePatterns.keys().next().value);texturePatterns.set(key,pattern);return pattern;}
+// The look of the crowns, worked out in tiles of 32 cells where trees stand:
+// how thick (patch) and tall each cell is, and tone and tint at four pixels a cell.
+const TILE=32,PER=4,KEPT=640,tiles=new Map();
+function crowns(tx,ty){
+ const key=tx+','+ty;let tile=tiles.get(key);
+ if(tile){tiles.delete(key);tiles.set(key,tile);return tile;}
+ tile={patch:new Float32Array(TILE*TILE),height:new Float32Array(TILE*TILE),leaves:null};
+ for(let v=0;v<TILE;v++)for(let u=0;u<TILE;u++){const x=tx*TILE+u,y=ty*TILE+v,i=v*TILE+u;tile.patch[i]=clamp((patchNoise(x,y)-.22)*1.5+.12*valueNoise(x/2,y/2));tile.height[i]=.4+1.7*crown(x,y);}
+ if(tiles.size>=KEPT)tiles.delete(tiles.keys().next().value);
+ tiles.set(key,tile);return tile;
+}
+function leaves(tx,ty){
+ const tile=crowns(tx,ty);if(tile.leaves)return tile.leaves;
+ const size=TILE*PER,wide=size+2,x0=tx*size,y0=ty*size,h=new Float32Array(wide*wide),tone=new Float32Array(size*size),tint=new Float32Array(size*size);
+ for(let v=0;v<wide;v++)for(let u=0;u<wide;u++)h[v*wide+u]=crown((x0+u-.5)/PER,(y0+v-.5)/PER);
+ for(let v=0;v<size;v++)for(let u=0;u<size;u++){
+  const i=v*size+u,j=(v+1)*wide+u+1,dx=h[j+1]-h[j-1],dy=h[j+wide]-h[j-wide];
+  tone[i]=clamp(.79+h[j]*.21+(dx+dy)*PER*.19+(hash(x0+u,y0+v)-.5)*.08,.57,1.22);tint[i]=valueNoise((x0+u)/PER/7,(y0+v)/PER/7);
+ }
+ return tile.leaves={tone,tint};
+}
 export function buildWoodland({n,heights,forest,sea,riverWater,paths,shade=true}){
- const{w:gw,h:gh}=dims(n),pattern=spatialPattern(n),coverage=new Float32Array(gw*gh),height=new Float32Array(gw*gh),allowed=new Uint8Array(gw*gh),light=new Float32Array(gw*gh).fill(1);let minX=gw,minY=gh,maxX=-1,maxY=-1;
+ const{w:gw,h:gh}=dims(n),{x:ox,y:oy}=origin(n),coverage=new Float32Array(gw*gh),height=new Float32Array(gw*gh),allowed=new Uint8Array(gw*gh),light=new Float32Array(gw*gh).fill(1);
  for(let y=2;y<gh-2;y++)for(let x=2;x<gw-2;x++){let i=y*gw+x,h=heights[i],dx=heights[i+1]-heights[i-1],dy=heights[i+gw]-heights[i-gw];if(h<sea+2||riverWater?.[i]>h+.01||paths?.[i]||Math.max(Math.abs(h-heights[i-1]),Math.abs(h-heights[i+1]),Math.abs(h-heights[i-gw]),Math.abs(h-heights[i+gw]))>6)continue;
   allowed[i]=1;light[i]=shade?clamp(1+(dx+dy)*.04,.58,1.25):1;if(!forest[i])continue;
-  let edge=clamp((Math.min(x,y,gw-1-x,gh-1-y)-1)/3),c=smooth(pattern.patch[i]-.14,pattern.patch[i]+.14,forest[i])*Math.min(1,forest[i]*2)*edge;coverage[i]=c;height[i]=c*pattern.height[i];if(c>0){minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);}
+  const px=x+ox,py=y+oy,tile=crowns(px>>5,py>>5),at=(py&31)*TILE+(px&31),patch=tile.patch[at];
+  let edge=clamp((Math.min(x,y,gw-1-x,gh-1-y)-1)/3),c=smooth(patch-.14,patch+.14,forest[i])*Math.min(1,forest[i]*2)*edge;coverage[i]=c;height[i]=c*tile.height[at];
  }
- return{n,coverage,height,allowed,light,bounds:{minX,minY,maxX,maxY}};
+ return{n,coverage,height,allowed,light};
 }
 function sample(a,gw,gh,x,y){x=clamp(x,0,gw-1);y=clamp(y,0,gh-1);let ix=Math.floor(x),iy=Math.floor(y),u=x-ix,v=y-iy,j=iy*gw+ix,k=Math.min(gh-1,iy+1)*gw+ix,r=ix<gw-1?1:0;return(a[j]*(1-u)+a[j+r]*u)*(1-v)+(a[k]*(1-u)+a[k+r]*u)*v;}
-export function renderWoodland(woodland,width=dims(woodland.n).w*4,cache){
- const {n,coverage,allowed,light}=woodland,{w:gw,h:gh}=dims(n),{data,bounds:dirty,height}=rasterFrame(cache,n,width,[coverage,allowed,light]);
- for(let y=dirty.y0;y<dirty.y1;y++)data.fill(0,(y*width+dirty.x0)*4,(y*width+dirty.x1)*4);
- if(dirty.x0===dirty.x1||!coverage.some(v=>v>0))return{width,height,data,bounds:dirty};
- let pattern=foliagePattern(n,width),scale=gw/width;
- const b=woodland.bounds,x0=Math.max(dirty.x0,Math.floor((b.minX-2)/scale)),x1=Math.min(dirty.x1,Math.ceil((b.maxX+3)/scale)),y0=Math.max(dirty.y0,Math.floor((b.minY-2)/scale)),y1=Math.min(dirty.y1,Math.ceil((b.maxY+3)/scale));
- for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){let wx=(x+.5)*scale-.5,wy=(y+.5)*scale-.5,ix=Math.round(clamp(wx,0,gw-1)),iy=Math.round(clamp(wy,0,gh-1));if(!allowed[iy*gw+ix])continue;let c=sample(coverage,gw,gh,wx,wy),shadow=sample(coverage,gw,gh,wx-.65,wy-.65)*.17*(1-c),alpha=c*.97+shadow;if(alpha<.002)continue;let i=y*width+x,t=pattern.tone[i]*sample(light,gw,gh,wx,wy),v=pattern.tint[i],j=i*4;
+// The trees of one area, four pixels a cell, clear where there are none.
+export function renderWoodland(woodland,area=whole(woodland.n)){
+ const {n,coverage,allowed,light}=woodland,{w:gw,h:gh}=dims(n),{x:ox,y:oy}=origin(n),width=(area.x1-area.x0)*PER,height=(area.y1-area.y0)*PER,data=new Uint8ClampedArray(width*height*4);
+ const near=grow(area,2,n);let any=false;
+ for(let y=near.y0;y<near.y1&&!any;y++)for(let x=near.x0;x<near.x1;x++)if(coverage[y*gw+x]>0){any=true;break;}
+ if(!any)return{width,height,data};
+ const size=TILE*PER,mask=size-1;
+ for(let row=0;row<height;row++)for(let col=0;col<width;col++){
+  const wx=(area.x0*PER+col+.5)/PER-.5,wy=(area.y0*PER+row+.5)/PER-.5,ix=Math.round(clamp(wx,0,gw-1)),iy=Math.round(clamp(wy,0,gh-1));if(!allowed[iy*gw+ix])continue;
+  const c=sample(coverage,gw,gh,wx,wy),shadow=sample(coverage,gw,gh,wx-.65,wy-.65)*.17*(1-c),alpha=c*.97+shadow;if(alpha<.002)continue;
+  const px=(area.x0+ox)*PER+col,py=(area.y0+oy)*PER+row,look=leaves(px>>7,py>>7),i=(py&mask)*size+(px&mask),t=look.tone[i]*sample(light,gw,gh,wx,wy),v=look.tint[i],j=(row*width+col)*4;
   // Muted moss/olive variation and contact shade, without outlines or trunks.
   data[j]=((60+v*40)*t*c*.97+24*shadow)/alpha;data[j+1]=((87+v*37)*t*c*.97+40*shadow)/alpha;data[j+2]=((39+v*18)*t*c*.97+23*shadow)/alpha;data[j+3]=alpha*255;
- }return{width,height,data,bounds:dirty};
+ }return{width,height,data};
 }
-export function woodlandSurface(ground,woodland){if(!woodland.height.some(v=>v>0))return ground;return Float32Array.from(ground,(h,i)=>Math.min(255,h+woodland.height[i]));}

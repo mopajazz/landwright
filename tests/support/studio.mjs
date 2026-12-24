@@ -26,7 +26,8 @@ export async function openStudio(){
  let now=1000,asked=0,frames=new Map;
  Object.defineProperty(performance,'now',{configurable:true,value:()=>now});
  Object.assign(globalThis,{requestAnimationFrame:f=>{frames.set(++asked,f);return asked},cancelAnimationFrame:id=>frames.delete(id),
-  document:doc,localStorage:w.localStorage,devicePixelRatio:1,ResizeObserver:class{observe(){}}});
+  document:doc,localStorage:w.localStorage,devicePixelRatio:1,ResizeObserver:class{observe(){}},
+  ImageData:class{constructor(data,width,height){Object.assign(this,{data,width,height})}}});
  const app=await import('../../app/lw/app.mjs');
  const settle=async()=>{for(let i=0;i<4;i++){await new Promise(r=>setTimeout(r,0));await app.worldsReady()}};
  // Lets time pass, one frame after the other.

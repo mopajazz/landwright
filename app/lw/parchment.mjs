@@ -1,5 +1,5 @@
-import {dims} from 'lw/grid.mjs';
-import {rasterFrame} from 'lw/raster-cache.mjs';
+import {dims, origin} from 'lw/grid.mjs';
+import {whole} from 'lw/windows.mjs';
 import {MATERIAL_IDS} from 'lw/material-paint.mjs';
 
 export const INK_BRUSHES = [
@@ -62,23 +62,21 @@ function materialInk(id,x,y,h,grain,hatch,variation){
   }
 }
 
-export function renderParchment({n,heights,sea,water,ocean,river,canopy,weights,paintAlpha,shade,contours,cache}){
-  const {w:gw,h:gh}=dims(n),width=gw*4,fields=[heights,ocean,river];
+export function renderParchment({n,heights,sea,water,ocean,river,canopy,weights,paintAlpha,shade,contours,area=whole(n)}){
+  const {w:gw,h:gh}=dims(n),{x:ox,y:oy}=origin(n),width=(area.x1-area.x0)*4,height=(area.y1-area.y0)*4,data=new Uint8ClampedArray(width*height*4);
   const distance=water&&contours?shorelineDistance(ocean,n):null;
-  if(distance)fields.push(distance);
-  for(const field of [canopy,weights,paintAlpha])if(field)fields.push(field);
-  const {data,bounds,height}=rasterFrame(cache,n,width,fields,
-    `parchment|${sea}|${water}|${shade}|${contours}|${!!canopy}|${!!weights}`);
   const channels=MATERIAL_IDS.length;
   const active=weights?new Uint16Array(gw*gh):null;
-  if(active&&bounds.x0<bounds.x1){
+  if(active){
     for(let i=0;i<active.length;i++){
       if(!paintAlpha[i])continue;
       for(let k=0;k<channels;k++)if(weights[i*channels+k])active[i]|=1<<k;
     }
   }
-  for(let py=bounds.y0;py<bounds.y1;py++)for(let px=bounds.x0;px<bounds.x1;px++){
-    const u=clamp((px+.5)/4-.5,0,gw-1),v=clamp((py+.5)/4-.5,0,gh-1);
+  for(let row=0;row<height;row++)for(let col=0;col<width;col++){
+    const u=clamp((area.x0*4+col+.5)/4-.5,0,gw-1),v=clamp((area.y0*4+row+.5)/4-.5,0,gh-1);
+    // The paper's grain and the pen follow the place in the world.
+    const px=(area.x0+ox)*4+col,py=(area.y0+oy)*4+row;
     const x=Math.floor(u),y=Math.floor(v),sx=u-x,sy=v-y;
     const a=y*gw+x,b=x+1<gw?a+1:a,c=y+1<gh?a+gw:a,d=c+b-a;
     const h=heights[a], near=Math.round(v)*gw+Math.round(u);
@@ -125,11 +123,11 @@ export function renderParchment({n,heights,sea,water,ocean,river,canopy,weights,
       const coast=distance?((1-sx)*((1-sy)*distance[a]+sy*distance[c])+sx*((1-sy)*distance[b]+sy*distance[d])):0;
       ink=Math.abs(coast-2)<.12?19:Math.abs(coast-3.7)<.10?12:0;
     }
-    const i=(py*width+px)*4;
+    const i=(row*width+col)*4;
     data[i]=237+grain+light-wash*34-ink+tint;
     data[i+1]=219+grain+light-wash*15-ink*.91;
     data[i+2]=183+grain+light+wash*7-ink*.75;
     data[i+3]=255;
   }
-  return {width,height,data,bounds};
+  return {width,height,data};
 }

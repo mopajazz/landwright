@@ -1,8 +1,8 @@
 import {dims} from 'lw/grid.mjs';
 // World-space detail and lighting for the close-zoom terrain views.
-export function packTerrainDetail(bed, canopy, inlandWater, waterEnabled) {
-  const pixels = new Uint8Array(bed.length * 4);
-  for (let i = 0; i < bed.length; i++) {
+// Given pixels and a box, only that box is brought up to date.
+export function packTerrainDetail(bed, canopy, inlandWater, waterEnabled, {pixels = new Uint8Array(bed.length * 4), w = bed.length, box = {x0: 0, y0: 0, x1: w, y1: bed.length / w}} = {}) {
+  for (let y = box.y0; y < box.y1; y++) for (let x = box.x0, i = y * w + x; x < box.x1; x++, i++) {
     const height = Math.round(bed[i] * 256);
     pixels[i * 4] = height >> 8;
     pixels[i * 4 + 1] = height & 255;
@@ -110,17 +110,18 @@ export function createMapDetail(canvas) {
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
   gl.uniform1i(location('u_detail'),0);
-  let previousPixels, textureSize='', previousView='';
+  let previousStamp, textureSize='', previousView='';
   return {
-    render(pixels,n,t,w,h,width,height,shade) {
+    // `stamp` changes whenever the pixels do.
+    render(pixels,stamp,n,t,w,h,width,height,shade) {
       const {w:gw,h:gh}=dims(n),size=gw+'x'+gh;
       const key=[t.x,t.y,t.scale,w,h,width,height,shade].join('/');
-      if(previousPixels===pixels&&key===previousView)return;
+      if(previousStamp===stamp&&key===previousView)return;
       if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
-      if(previousPixels!==pixels){
+      if(previousStamp!==stamp){
         if(textureSize===size)gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gw,gh,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
         else{gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gw,gh,0,gl.RGBA,gl.UNSIGNED_BYTE,pixels);textureSize=size;}
-        previousPixels=pixels;
+        previousStamp=stamp;
       }
       previousView=key;
       gl.viewport(0,0,width,height);

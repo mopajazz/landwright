@@ -230,12 +230,13 @@ export function createWaterField(size, {sea = 62} = {}) {
 // authored creek surface). With `inland: false` only water on ground below
 // sea level shows (the River and lake water layer is hidden). Returns true when
 // any water is visible.
+// With `w` and `box` only that box of cells is written.
 // `wet` (optional, 0..1 per cell): ground that has just risen out of the water,
 // drawn as a dark sheen that fades as it dries.
-export function writeWater(bed, field, base, rgba, surface, {inland = true, sea = -Infinity, wet = null} = {}) {
+export function writeWater(bed, field, base, rgba, surface, {inland = true, sea = -Infinity, wet = null, w = bed.length, box = {x0: 0, y0: 0, x1: w, y1: bed.length / w}} = {}) {
   const {depth, speed, sediment} = field;
   let any = false;
-  for (let i = 0; i < bed.length; i++) {
+  for (let y = box.y0; y < box.y1; y++) for (let i = y * w + box.x0, end = y * w + box.x1; i < end; i++) {
     const d = depth[i], o = i * 4;
     const level = bed[i] + d;
     const visible = d > WET && level >= base[i] && (inland || bed[i] < sea);

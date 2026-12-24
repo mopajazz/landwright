@@ -45,13 +45,13 @@ export function createRelief(size) {
 
   // Move the bed toward the target (semi-implicit Euler, in substeps of at
   // most MAX_STEP ms). `onRise(i)` is called for cells moving up. Returns the
-  // region that moved, or null when nothing did.
+  // region that moved, or null when nothing did. Cells at rest drop out of it.
   function step(bed, dt, onRise) {
     if (!active) return null;
     if (x1 < 0) { active = false; return null; }
     const steps = Math.max(1, Math.ceil(Math.max(0, dt) / MAX_STEP)), h = Math.max(0, dt) / steps / 1000;
     const stiffness = OMEGA * OMEGA, friction = 2 * DAMPING * OMEGA;
-    let moving = false;
+    let nx0 = gw, ny0 = gh, nx1 = -1, ny1 = -1;
     for (let y = y0; y <= y1; y++) for (let x = x0, i = y * gw + x0; x <= x1; x++, i++) {
       let gap = target[i] - bed[i], v = velocity[i];
       if (gap === 0 && v === 0) continue;
@@ -61,19 +61,22 @@ export function createRelief(size) {
       if (v > 0 && onRise) onRise(i);
       bed[i] = Math.max(0, Math.min(255, z));
       velocity[i] = v;
-      moving = true;
+      if (x < nx0) nx0 = x; if (x > nx1) nx1 = x;
+      if (y < ny0) ny0 = y; if (y > ny1) ny1 = y;
     }
     const box = {x0, y0, x1, y1};
-    if (!moving) active = false;
+    x0 = nx0; y0 = ny0; x1 = nx1; y1 = ny1;
+    if (x1 < 0) active = false;
     return box;
   }
 
-  // Land everything now.
+  // Land everything now. Returns the region that was still moving, or null.
   function flush(bed) {
-    if (!active) return false;
+    if (!active) return null;
+    const box = x1 < 0 ? null : {x0, y0, x1, y1};
     if (x1 >= 0) for (let y = y0; y <= y1; y++) { bed.set(target.subarray(y * gw + x0, y * gw + x1 + 1), y * gw + x0); velocity.fill(0, y * gw + x0, y * gw + x1 + 1); }
     active = false;
-    return true;
+    return box;
   }
 
   // Something other than a brush changed the bed in `box` (erosion): carry the

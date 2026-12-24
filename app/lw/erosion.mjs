@@ -132,10 +132,15 @@ export function slump(bed, size, region, {rate = .25, floor = 0, talusAt = () =>
 // When the edit window closes, whatever the water still carries settles where
 // it is; in the sea it builds up to just below sea level and the rest washes out.
 export function settleSuspended(bed, field, {ceiling = 255, sea = -Infinity} = {}) {
-  const {sediment} = field;
+  const {sediment, w} = field;
+  let x0 = Infinity, y0 = Infinity, x1 = 0, y1 = 0;
   for (let i = 0; i < bed.length; i++) {
     const s = sediment[i];
-    if (s > 0) { bed[i] = Math.min(bed[i] < sea ? Math.max(bed[i], sea - SEA_TOP) : ceiling, bed[i] + s); sediment[i] = 0; }
+    if (s > 0) {
+      const x = i % w, y = (i - x) / w;
+      if (x < x0) x0 = x; if (x >= x1) x1 = x + 1; if (y < y0) y0 = y; if (y >= y1) y1 = y + 1;
+      bed[i] = Math.min(bed[i] < sea ? Math.max(bed[i], sea - SEA_TOP) : ceiling, bed[i] + s); sediment[i] = 0; }
   }
   field.carrying = false;
+  return x1 ? {x0, y0, x1, y1} : null;
 }
