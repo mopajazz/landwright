@@ -14,6 +14,13 @@ test('lifting three fingers leaves the button down briefly; that must not build 
   for(const pause of [150,400,650])assert.equal(holdAmount({start:0,dragged:true,moved:1000},1000+pause,16),0);
   assert.ok(holdAmount({start:0,dragged:true,moved:1000},1800,16)>0,'a real hold after a drag builds');
 });
+test('a straight line builds up while the pointer rests, never while it is being aimed',()=>{
+  const aimed={start:0,dragged:true,moved:1000,line:true};
+  assert.equal(holdAmount(aimed,1010,16),0,'still moving');
+  for(const pause of [150,400,650])assert.equal(holdAmount(aimed,1000+pause,16),0,'three fingers just lifted from a Mac');
+  assert.ok(holdAmount(aimed,1800,16)>0,'at rest');
+  assert.ok(holdAmount({start:0,line:true},200,16)>0,'a press that has not moved');
+});
 test('a stalled frame cannot jump the land',()=>{
   assert.equal(holdAmount({start:0},5000,4000),holdAmount({start:0},5000,50));
 });

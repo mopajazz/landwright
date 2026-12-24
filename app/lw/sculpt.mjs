@@ -109,9 +109,10 @@ export function sampleBlend(a,b,r,stamp){
 // WorldPainter. Returns how much to add this frame (0 = nothing).
 // A Mac's three-finger drag holds the button for a moment after the fingers
 // lift, so stillness after a drag only counts once it is clearly a hold.
+// A straight line only builds at rest, or aiming it slowly would make it taller.
 const HOLD_RATE=6,PRESS_DELAY=80,MOVING=100,REST_DELAY=700
-export function holdAmount({start,moved,dragged},now,dt){
- const moving=dragged&&now-moved<MOVING
+export function holdAmount({start,moved,dragged,line},now,dt){
+ const moving=dragged&&!line&&now-moved<MOVING
  const holding=dragged?now-moved>REST_DELAY:now-start>PRESS_DELAY
  return moving||holding?HOLD_RATE*Math.min(dt,50)/1000:0
 }

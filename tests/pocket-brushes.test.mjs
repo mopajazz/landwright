@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import './support/app-modules.mjs';
-const {BRUSHES,brushShape,carryOver,drift,raiseGround,smoothGround,flattenGround}=await import('../app/lw/pocket-brushes.mjs');
+const {BRUSHES,brushShape,carryOver,drift,raiseGround,smoothGround,flattenGround,sweep}=await import('../app/lw/pocket-brushes.mjs');
 const KINDS=BRUSHES.map(([id])=>id),ROUND_AND_SQUARE=[false,true];
 // Every cell a brush can reach, as {x, y, d, w}: where, how far out (1 is the edge), how strongly.
 function marks(kind,{r=12,square=false,relief=false,cx=128,cy=128}={}){
@@ -208,4 +208,43 @@ test('every brush is safe at the corners of the map and past them',()=>{
     smoothGround(a,N,p,r,{push:45});flattenGround(a,N,p,r,{brush,push:45,target:80});flattenGround(a,N,p,r,{brush,push:45,target:80,edges:true});
     assert.equal(a.length,N*N);assert.ok(a.every(h=>h>=0&&h<=255),`${kind} ${r} at ${p.x}, ${p.y}`);
   }
+});
+// Everything the tools do in one sweep, compared with many dabs along the way.
+const A={x:70.3,y:92.6},B={x:171.8,y:149.1};
+test('one sweep covers just what the brush would cover on its way',()=>{
+  for(const [kind] of BRUSHES)for(const square of [false,true])for(const r of [3,14]){
+    const brush={kind,square},weigh=brushShape(brush,r),along=new Float32Array(N*N),swept=new Float32Array(N*N);
+    // Close enough together that the dabs miss next to nothing between them.
+    for(let t=0,step=r/200/Math.hypot(B.x-A.x,B.y-A.y);t<=1;t+=step){
+      const px=A.x+(B.x-A.x)*t,py=A.y+(B.y-A.y)*t;
+      for(let y=Math.floor(py-r);y<=py+r;y++)for(let x=Math.floor(px-r);x<=px+r;x++)along[cell(x,y)]=Math.max(along[cell(x,y)],weigh(x,y,x-px,y-py));
+    }
+    sweep(N,A,B,r,brush,(i,w)=>{swept[i]=w});
+    let worst=0;
+    for(let i=0;i<swept.length;i++)worst=Math.max(worst,Math.abs(swept[i]-along[i]));
+    assert.ok(worst<.06,`${kind} square ${square} size ${2*r} is off by ${worst}`);
+  }
+});
+// Heights at points spaced along the line from A to B, clear of its ends.
+function onLine(a,count=30){
+  return Array.from({length:count},(_,k)=>{const t=.15+.7*k/(count-1);return a[cell(Math.round(A.x+(B.x-A.x)*t),Math.round(A.y+(B.y-A.y)*t))]});
+}
+test('Flatten in a straight line is even all along, and about as strong as a pass by hand',()=>{
+  const line=new Float32Array(N*N).fill(100),hand=line.slice(),d=Math.hypot(B.x-A.x,B.y-A.y);
+  flattenGround(line,N,B,12,{brush:{kind:'soft'},push:45*8,target:80,from:A});
+  for(let t=0;t<=d;t+=3)flattenGround(hand,N,{x:A.x+(B.x-A.x)*t/d,y:A.y+(B.y-A.y)*t/d},12,{brush:{kind:'soft'},push:45,target:80});
+  const heights=onLine(line),byHand=onLine(hand),mean=v=>v.reduce((x,y)=>x+y,0)/v.length;
+  assert.ok(Math.max(...heights)-Math.min(...heights)<.2,`uneven: ${heights}`);
+  assert.ok(Math.abs(mean(heights)-mean(byHand))<1.5,`line ${mean(heights)}, by hand ${mean(byHand)}`);
+});
+test('Smooth in a straight line works, and goes further the longer it is held',()=>{
+  const rest=[8,24,64].map(dabs=>{const a=bumpy();smoothGround(a,N,{x:196,y:128},12,{push:45*dabs,from:{x:60,y:128}});return bumps(a,6)/bumps(bumpy(),6)});
+  assert.ok(rest[0]<.9&&rest[1]<rest[0]-.1&&rest[2]<rest[1]-.05,`leaves ${rest}`);
+});
+test('a push of any size is safe',()=>{
+  const a=bumpy(),b=bumpy();
+  smoothGround(a,N,B,30,{push:1e6,from:A});flattenGround(b,N,B,30,{brush:{kind:'sharp'},push:1e6,target:60,from:A});
+  for(const v of a)assert.ok(v>=74&&v<=94);
+  for(const v of b)assert.ok(v>=60-1e-3&&v<=94);
+  assert.ok(Math.abs(b[cell(121,121)]-60)<.01);
 });

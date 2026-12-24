@@ -4,6 +4,9 @@ import {noise,spikeSlope} from 'lw/sculpt.mjs'
 
 export const BRUSHES=[['soft','Soft'],['sharp','Sharp'],['rough','Rough'],['scattered','Scattered']]
 
+// The plain round brush, for tools that need no other.
+export const SOFT={kind:'soft'}
+
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v))
 const ease=(a,b,v)=>{v=clamp((v-a)/(b-a));return v*v*(3-2*v)}
 
@@ -82,49 +85,55 @@ export function carryOver(saved){
  return cfg
 }
 
-// What the brushes do to the ground: heights a, on a square map n cells wide.
-// Push is the strength in percent, times how many dabs' worth to give at once.
+// Draws the brush from one point to another in one go, on a square map n cells
+// wide. For each cell it touches, act gets the cell, how strongly the brush acts
+// there where it comes closest, and the cell's place on the map.
+export function sweep(n,from,to,r,brush,act,relief=false){
+ const shape=brushShape(brush,r,relief),{x:ax,y:ay}=from,dx=to.x-ax,dy=to.y-ay
+ const {x0,y0,x1,y1}=box(n,from,to,r)
+ // A square comes closest where it is as far off sideways as it is up or down.
+ const [ux,uy]=brush.square?[Math.sign(dx),Math.sign(dy)]:[dx,dy],long=ux*dx+uy*dy
+ for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+  const u=x-ax,v=y-ay,t=long?clamp((u*ux+v*uy)/long):0,w=shape(x,y,u-t*dx,v-t*dy)
+  if(w)act(y*n+x,w,x,y)
+ }
+}
+const box=(n,a,b,r)=>({x0:Math.max(0,Math.floor(Math.min(a.x,b.x)-r)),x1:Math.min(n-1,Math.ceil(Math.max(a.x,b.x)+r)),
+ y0:Math.max(0,Math.floor(Math.min(a.y,b.y)-r)),y1:Math.min(n-1,Math.ceil(Math.max(a.y,b.y)+r))})
+
+// What the brushes do to the ground: heights a, on a square map n cells wide, at
+// p or all the way there from another point. Push is the strength in percent,
+// times how many dabs' worth to give at once.
 
 // The height one dab adds at full strength. A small brush makes a smaller hill,
 // not a fainter one.
 const dabHeight=r=>3*Math.min(4,3.5*(r/12)**(r<12?.25:.4))
 
-// Raises (dir 1) or lowers (dir -1) the ground at p. Drawn there from another
-// point in one sweep, the ground ends up at least so far from pre, the ground
-// before the stroke, and going over it again adds nothing. With from null, the
-// dab adds to what is there. A taper eases the front of a moving brush.
+// Raises (dir 1) or lowers (dir -1) the ground. It ends up at least so far from
+// pre, the ground before the stroke, and going over it again adds nothing. With
+// from null, the dab adds to what is there. A taper eases the front of a moving
+// brush.
 export function raiseGround(a,n,p,r,{brush,dir=1,push,pre,floor,ceiling,from=p,taper=false}){
- const shape=brushShape(brush,r,true),tall=push/100*dabHeight(r),base=from&&pre?pre:a
- const ax=from?.x??p.x,ay=from?.y??p.y,dx=p.x-ax,dy=p.y-ay,long=dx*dx+dy*dy
- const x0=Math.max(0,Math.floor(Math.min(ax,p.x)-r)),x1=Math.min(n-1,Math.ceil(Math.max(ax,p.x)+r))
- const y0=Math.max(0,Math.floor(Math.min(ay,p.y)-r)),y1=Math.min(n-1,Math.ceil(Math.max(ay,p.y)+r))
- const front=taper&&long?1/(Math.sqrt(long)*Math.min(r,10)):0
- for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
-  // Where along the way the brush comes closest to this cell.
-  let t=0
-  if(long){
-   const u=x-ax,v=y-ay
-   t=clamp(brush.square?(u*Math.sign(dx)+v*Math.sign(dy))/(Math.abs(dx)+Math.abs(dy)):(u*dx+v*dy)/long)
-  }
-  let w=shape(x,y,x-ax-t*dx,y-ay-t*dy)
-  if(!w)continue
+ const start=from||p,tall=push/100*dabHeight(r),base=from?pre:a
+ const dx=p.x-start.x,dy=p.y-start.y,long=Math.hypot(dx,dy),front=taper&&long?1/(long*Math.min(r,10)):0
+ sweep(n,start,p,r,brush,(i,w,x,y)=>{
   if(front){
    const ahead=((x-p.x)*dx+(y-p.y)*dy)*front
    if(ahead>0)w=Math.min(w,Math.max(0,1-ahead*ahead)**2)
   }
   // The last steps before a height limit come slowly.
-  const i=y*n+x,h=base[i],room=dir>0?ceiling-h:h-floor
-  if(room<=0)continue
+  const h=base[i],room=dir>0?ceiling-h:h-floor
+  if(room<=0)return
   const change=Math.min(room,w*tall*clamp(room/14,.08,1))
   a[i]=dir>0?Math.max(a[i],h+change):Math.min(a[i],h-change)
- }
- if(pre)easeSlopes(a,n,x0,y0,x1,y1,dir,pre)
+ },true)
+ easeSlopes(a,n,box(n,start,p,r),dir,pre)
 }
 // Nothing a stroke builds is steeper than about 68 degrees, so it makes cliffs
 // and not needles. Ground that was steeper before is left alone. One pass only
 // carries the limit one way across, so passes alternate until all is settled.
-function easeSlopes(a,n,x0,y0,x1,y1,dir,pre){
- const most=spikeSlope(n)
+const STEEPEST=spikeSlope(256)
+function easeSlopes(a,n,{x0,y0,x1,y1},dir,pre){
  for(let pass=0,settled=false;!settled&&pass<12;pass++){
   settled=true
   for(let j=y0;j<=y1;j++)for(let k=x0;k<=x1;k++){
@@ -135,9 +144,9 @@ function easeSlopes(a,n,x0,y0,x1,y1,dir,pre){
    if(x<n-1)low=Math.min(low,dir*a[i+1])
    if(y>0)low=Math.min(low,dir*a[i-n])
    if(y<n-1)low=Math.min(low,dir*a[i+n])
-   if(h<=low+most)continue
-   a[i]=dir*Math.max(was,low+most)
-   if(h>low+most+.01)settled=false
+   if(h<=low+STEEPEST)continue
+   a[i]=dir*Math.max(was,low+STEEPEST)
+   if(h>low+STEEPEST+.01)settled=false
   }
  }
 }
@@ -146,35 +155,34 @@ function easeSlopes(a,n,x0,y0,x1,y1,dir,pre){
 const dabShare=(r,push)=>push*Math.max(1,12/r)**.6
 
 // Moves the ground towards the average of its surroundings, which reach further
-// for a bigger brush. A running total makes that quick at any size.
+// for a bigger brush. A running total makes that quick at any size. One step can
+// only go as far as that average, so a strong push takes several.
 let total=new Float64Array(0)
-export function smoothGround(a,n,p,r,{push}){
- const shape=brushShape({kind:'soft'},r),share=dabShare(r,push)/500,reach=clamp(Math.round(r*.36),2,9)
- const x0=Math.max(0,Math.floor(p.x-r)),x1=Math.min(n-1,Math.ceil(p.x+r)),y0=Math.max(0,Math.floor(p.y-r)),y1=Math.min(n-1,Math.ceil(p.y+r))
- const left=Math.max(0,x0-reach),top=Math.max(0,y0-reach),wide=Math.min(n-1,x1+reach)-left+2,high=Math.min(n-1,y1+reach)-top+2
+export function smoothGround(a,n,p,r,{push,from=p}){
+ const share=dabShare(r,push)/500,steps=clamp(Math.ceil(share),1,8),reach=clamp(Math.round(r*.36),2,9)
+ const {x0,y0,x1,y1}=box(n,from,p,r)
  if(x1<x0||y1<y0)return
+ const left=Math.max(0,x0-reach),top=Math.max(0,y0-reach),wide=Math.min(n-1,x1+reach)-left+2,high=Math.min(n-1,y1+reach)-top+2
  if(total.length<wide*high)total=new Float64Array(wide*high)
  total.fill(0,0,wide)
- for(let y=1;y<high;y++){
-  let line=0
-  total[y*wide]=0
-  for(let x=1;x<wide;x++){line+=a[(y+top-1)*n+x+left-1];total[y*wide+x]=total[(y-1)*wide+x]+line}
- }
- for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
-  const w=shape(x,y,x-p.x,y-p.y)
-  if(!w)continue
-  const l=Math.max(0,x-reach)-left,m=Math.min(n-1,x+reach)-left+1,t=Math.max(0,y-reach)-top,b=Math.min(n-1,y+reach)-top+1
-  const mean=(total[b*wide+m]-total[t*wide+m]-total[b*wide+l]+total[t*wide+l])/((m-l)*(b-t)),i=y*n+x
-  a[i]+=(mean-a[i])*Math.min(1,w*share)
+ for(let step=0;step<steps;step++){
+  for(let y=1;y<high;y++){
+   let line=0
+   total[y*wide]=0
+   for(let x=1;x<wide;x++){line+=a[(y+top-1)*n+x+left-1];total[y*wide+x]=total[(y-1)*wide+x]+line}
+  }
+  sweep(n,from,p,r,SOFT,(i,w,x,y)=>{
+   const l=Math.max(0,x-reach)-left,m=Math.min(n-1,x+reach)-left+1,t=Math.max(0,y-reach)-top,b=Math.min(n-1,y+reach)-top+1
+   const mean=(total[b*wide+m]-total[t*wide+m]-total[b*wide+l]+total[t*wide+l])/((m-l)*(b-t))
+   a[i]+=(mean-a[i])*Math.min(1,w*share/steps)
+  })
  }
 }
 // Moves the ground towards one height. With edges, the rim of the map is kept.
-export function flattenGround(a,n,p,r,{brush,push,target,edges=false}){
- const shape=brushShape(brush,r),share=dabShare(r,push)/1000
- const x0=Math.max(0,Math.floor(p.x-r)),x1=Math.min(n-1,Math.ceil(p.x+r)),y0=Math.max(0,Math.floor(p.y-r)),y1=Math.min(n-1,Math.ceil(p.y+r))
- for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
-  let w=shape(x,y,x-p.x,y-p.y)
+export function flattenGround(a,n,p,r,{brush,push,target,edges=false,from=p}){
+ const share=dabShare(r,push)/1000
+ sweep(n,from,p,r,brush,(i,w,x,y)=>{
   if(edges)w*=Math.min(1,x/4,y/4,(n-1-x)/4,(n-1-y)/4)
-  if(w)a[y*n+x]+=(target-a[y*n+x])*Math.min(1,w*share)
- }
+  a[i]+=(target-a[i])*(1-Math.exp(-w*share))
+ })
 }
