@@ -1,4 +1,4 @@
-import {dims} from 'lw/grid.mjs';
+import {dims, origin} from 'lw/grid.mjs';
 // World-space detail and lighting for the close-zoom terrain views.
 // Given pixels and a box, only that box is brought up to date.
 export function packTerrainDetail(bed, canopy, inlandWater, waterEnabled, {pixels = new Uint8Array(bed.length * 4), w = bed.length, box = {x0: 0, y0: 0, x1: w, y1: bed.length / w}} = {}) {
@@ -15,6 +15,7 @@ export function packTerrainDetail(bed, canopy, inlandWater, waterEnabled, {pixel
 export const terrainDetailGLSL = `
 uniform sampler2D u_detail;
 uniform vec2 u_cells;
+uniform vec2 u_origin;
 uniform float u_detailAmount;
 uniform float u_lighting;
 
@@ -32,7 +33,7 @@ float detailNoise(vec2 p) {
 float bedHeight(vec4 data) { return dot(data.rg,vec2(255.0,255.0/256.0)); }
 float localHeight(vec2 uv) { return bedHeight(texture2D(u_detail,uv)); }
 float terrainDetail(vec2 uv, float ocean) {
- vec2 p = uv*u_cells;
+ vec2 p = uv*u_cells+u_origin;
  vec4 data = texture2D(u_detail,uv);
  float wet = max(data.a,ocean);
  if(wet>.5){
@@ -97,7 +98,7 @@ export function createMapDetail(canvas) {
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
   const location=name=>gl.getUniformLocation(program,name);
-  const map=location('u_map'),viewport=location('u_viewport'),cells=location('u_cells'),
+  const map=location('u_map'),viewport=location('u_viewport'),cells=location('u_cells'),from=location('u_origin'),
     amount=location('u_detailAmount'),lighting=location('u_lighting');
   const vertices=gl.createBuffer(), texture=gl.createTexture();
   gl.bindBuffer(gl.ARRAY_BUFFER,vertices);
@@ -129,6 +130,7 @@ export function createMapDetail(canvas) {
       gl.uniform2f(viewport,w,h);
       gl.uniform4f(map,t.x,t.y,t.scale*gw,t.scale*gh);
       gl.uniform2f(cells,gw,gh);
+      gl.uniform2f(from,origin(n).x,origin(n).y);
       gl.uniform1f(amount,Math.min(1,Math.max(0,(t.scale-3)/5)));
       gl.uniform1f(lighting,shade?1:0);
       gl.drawArrays(gl.TRIANGLE_STRIP,0,4);

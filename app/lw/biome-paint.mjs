@@ -25,7 +25,7 @@ function patch(x,y) {
 // does not make its hollow look like a shoulder. `creek` is the distance to
 // the nearest open water within three cells (99 when none).
 const RINGS=[[3,.5],[7,1],[13,1],[24,1.2]],RING_STEPS=12;
-export function coveSetting(heights,size,x,y,isWater,scale=Math.max(dims(size).w,dims(size).h)/256){
+export function coveSetting(heights,size,x,y,isWater,scale=(size.hills??Math.max(dims(size).w,dims(size).h))/256){
   const {w,h}=dims(size),here=heights[y*w+x];
   let hollow=0,weights=0;
   for(const [ring,weight] of RINGS){

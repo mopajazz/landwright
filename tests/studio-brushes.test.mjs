@@ -78,14 +78,14 @@ test('undoing while the button is down ends the stroke',async()=>{
 });
 test('strokes land under the pointer on wide and tall maps, up to every edge',async()=>{
   for(const shape of ['wide','tall']){
-    const before=await fresh('raise',{size:128,shape}),{w,h}=studio.size();
+    await fresh('raise',{size:128,shape});const before=studio.ground(),{w,h}=studio.size();
     assert.notEqual(w,h);brush('sharp');
     for(const [x,y] of [[w>>1,h>>1],[0,h>>1],[w-1,h>>1],[w>>1,0],[w>>1,h-1],[w-1,h-1]]){
       press(x,y);turn(600);lift(x,y);
-      const {cells}=difference(before,state());
+      const {cells}=difference(before,studio.ground());
       assert.ok(cells.includes(y*w+x),`nothing at ${x}, ${y} of ${w} by ${h}`);
       for(const i of cells)assert.ok(Math.hypot(i%w-x,Math.floor(i/w)-y)<=13,`${shape}: a mark at ${i%w}, ${Math.floor(i/w)} from ${x}, ${y}`);
-      undo();
+      undo();turn(20);assert.equal(difference(before,studio.ground()).cells.length,0);
     }
     brush('sharp',{straight:true});press(20,20);move([20,20],[w-20,h-20],{ms:300});lift(w-20,h-20);turn(20);
     assert.ok(height(w>>1,h>>1)>84,`${shape}: no line through the middle`);undo();

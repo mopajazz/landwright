@@ -64,8 +64,10 @@ export function coastAround(ground,{w,h},sea){
    z=sea+Math.min(up,rise(s))+Math.max(0,up-9)*ease(3,full+1,s+7*(rough-.6)*Math.min(1,d/3))*(1-.35*loose*rough)
    z=Math.min(z,level)
   }else{
-   const bed=Math.min(level,sea-.4)
-   z=Math.max(bed+(open-bed)*ease(0,42,d),sea-drop(Math.max(0,-s)/(.75+.75*noise(x/24+9,y/24+5))))
+   const bed=Math.min(level,sea-.4),deep=bed+(open-bed)*ease(0,42,d*(.75+.9*noise(x/37+21,y/37+3)))
+   // Shallows along the new shore, coming up gently out of deep water at the edge.
+   const shoal=sea-drop(Math.max(0,-s)/(.75+.75*noise(x/24+9,y/24+5)))
+   z=deep+Math.max(0,shoal-deep)*ease(0,Math.min(22,Math.max(1,shoal-deep)),d)
   }
   return z+(open-z)*ease(REACH-14,REACH-2,Math.max(d,-x,-y,x-right,y-low))
  }

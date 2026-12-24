@@ -3,6 +3,8 @@
 import fs from 'node:fs/promises';
 import {JSDOM} from 'jsdom';
 import './app-modules.mjs';
+const {placeOf}=await import('../../app/lw/pocket-surround.mjs');
+const {WORLD}=await import('../../app/lw/studio-world.mjs');
 
 const FRAME=1000/60;
 export async function openStudio(){
@@ -40,9 +42,11 @@ export async function openStudio(){
  }
  await settle();turn(100);
  const state=()=>app.projectState();
- let extent={w:0,h:0};
- const size=()=>extent;
- // Where a point of the map is in the window.
+ // The map as it was made: its size, and where it lies in the world. Tests count
+ // from its first cell.
+ let home={x:0,y:0,w:0,h:0};
+ const size=()=>home;
+ // Where a point of the map is in the window, before any zooming.
  function at(x,y){
   const {w:n,h}=size(),s=Math.min((1024-70)/n,(768-96)/h);
   return {clientX:(1024-n*s)/2+x*s,clientY:(768-h*s)/2-4+y*s};
@@ -65,16 +69,25 @@ export async function openStudio(){
    for(let i=1;i<=steps;i++){pointer('pointermove',from[0]+(to[0]-from[0])*i/steps,from[1]+(to[1]-from[1])*i/steps,more);turn()}
   },
   lift:(x,y,more)=>pointer('pointerup',x,y,more),
+  // Opens a file as someone would, and waits until it is there.
+  async open(project){
+   Object.defineProperty($('file'),'files',{configurable:true,value:[new File([typeof project==='string'?project:JSON.stringify(project)],'map.world.json')]});
+   await $('file').onchange();await settle();turn(200);
+   const {width:w,height:h,world}=state();home=world?.home??{...placeOf({w,h}),w,h};
+  },
+  // Level grass. Maps were once made in many sizes and shapes, and still open.
   async newMap({size=128,shape='square'}={}){
-   $('new').click();
-   doc.querySelector(`[data-frame="${shape}"]`).click();doc.querySelector(`[data-detail="${size}"]`).click();doc.querySelector('[data-shape="flat"]').click();
-   $('newdialog').close('generate');await settle();turn(200);
-   const s=state();extent={w:s.width??s.size,h:s.height??s.size};
+   const short=Math.round(size/Math.SQRT2),w=shape==='tall'?short:size,h=shape==='wide'?short:size,none=Array(w*h).fill(0);
+   await studio.open({version:11,size:w,width:w,height:h,name:'Untitled world',heights:Array(w*h).fill(80),paint:none,paintAlpha:none,paintColors:Array(w*h*3).fill(0),forest:none,surfaceMaterials:'',sea:62,water:true,shade:true,floor:20,ceiling:190});
   },
   undo:()=>$('undo').click(),
   // The ground as it is shown. Reading it is much quicker than saving the map.
-  ground:()=>({heights:app.liveBed().slice()}),
-  height:(x,y)=>app.liveBed()[y*size().w+x],
+  ground(){
+   const {x,y,w,h}=size(),bed=app.liveBed(),heights=new Float32Array(w*h);
+   for(let row=0;row<h;row++)heights.set(bed.subarray((y+row)*WORLD+x,(y+row)*WORLD+x+w),row*w);
+   return {heights};
+  },
+  height:(x,y)=>app.liveBed()[(size().y+y)*WORLD+size().x+x],
   // Level ground, one tool and the usual brush.
   async fresh(t='raise',options){
    await studio.newMap(options);studio.tool(t);studio.set('size',24);

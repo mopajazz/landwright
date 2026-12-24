@@ -9,10 +9,10 @@ export const TOURS = [
   {id:'welcome', title:'Welcome', summary:'A one-minute look around the studio.', steps:[
     {title:'Welcome to Landwright', body:'A quick look around: six stops, about a minute. Everything on screen stays live, so try things as you go. Skip whenever you like.'},
     {target:'#tools', title:'Your toolbox', body:'Raise, Lower, Smooth and Flatten shape the ground. River carves water, Land adds or cuts coastline, Path lays tracks and Paint colours the surface. The letter on each tool is its key.'},
-    {target:'#map', title:'The map', body:'Drag to use the selected tool. Scroll to zoom, and hold Space and drag to move around. Ctrl+Z (⌘Z on a Mac) undoes a stroke.'},
+    {target:'#map', title:'The map', body:'Drag to use the selected tool. Scroll to zoom out for a bigger brush or in for a finer one, and hold Space and drag to move around. The sea around the land is yours to build on. Ctrl+Z (⌘Z on a Mac) undoes a stroke.'},
     {target:parentOf('#mode3d'), title:'2D or 3D', body:'Work from above, or orbit your world in 3D. Every tool works in both.'},
     {target:'#right-panel', title:'World settings', body:'Sea level, the height range, erosion, water and layers live here. The live 3D preview at the top follows every stroke.'},
-    {target:'#worlds', title:'Worlds', body:'Every map you make is kept here. New world starts a fresh one: pick a size from 1K to 8K, a Wide, Tall or Square shape, and one of ten starts.'},
+    {target:'#worlds', title:'Worlds', body:'Every map you make is kept here. New world starts a fresh one: pick one of ten starts. The map grows as you draw.'},
     {target:'#help', title:'More tours', body:'Four short tours live in Help: sculpting, water, paint and printing. Open them any time.'},
   ]},
   {id:'sculpt', title:'Sculpt the land', summary:'Raise, Lower, Smooth, Flatten, brush size and strength.', steps:[
@@ -45,7 +45,7 @@ export const TOURS = [
     {target:parentOf('[data-view="terrain"]'), title:'Map styles', body:'Terrain, Heightmap, Biomes and Parchment, an inked style with its own brushes.'},
     {target:'#preview3d-wrap', title:'Live 3D preview', body:'Drag it to turn the world. Open 3D switches the whole workspace.'},
     {target:'#print', title:'Print', body:'Prints the map alone on A4, filling the page inside a margin you choose. Pick Save as PDF in the print window to get a file.'},
-    {target:'#worlds', title:'Artwork and backups', body:'In Worlds, each world’s menu downloads a map image (1K, 2K or 4K), a heightmap, or a backup file.'},
+    {target:'#worlds', title:'Artwork and backups', body:'In Worlds, each world’s menu downloads a map image (small to extra large), a heightmap, or a backup file.'},
     {target:['#save-badge','#save-status'], title:'Saving', body:'Your work saves in this browser as you go. Download a backup file from Worlds to keep a copy anywhere else.'},
   ]},
 ];

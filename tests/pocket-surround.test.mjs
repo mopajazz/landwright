@@ -87,3 +87,16 @@ test('maps of other shapes are placed in the middle too',()=>{
   const w=200,h=120,world=placeMap({h:new Float32Array(w*h).fill(80),p:new Float32Array(w*h),base:new Uint32Array(w*h),alpha:new Uint8Array(w*h).fill(255),extra:new Map()},{w,h},SEA),{x0,y0,x1,y1}=landBox(world.bed,SEA);
   assert.ok(Math.abs((x0+x1)/2-384)<16&&Math.abs((y0+y1)/2-384)<16);assert.ok(x1-x0>w&&x1-x0<w+90&&y1-y0>h&&y1-y0<h+90);
 });
+
+test('deep water that reaches the edge carries on without a step, also beside land',()=>{
+ const w=128,h=128,ground=new Float32Array(w*h).fill(30);for(let y=0;y<h;y++)for(let x=0;x<56;x++)ground[y*w+x]=75
+ const at=coastAround(ground,{w,h},62);let edge=0,most=0
+ for(let x=60;x<w;x++)for(let y=h-1;y<h+20;y++){const step=Math.abs(at(x,y+1)-at(x,y));most=Math.max(most,step);if(y<h+3)edge=Math.max(edge,step)}
+ assert.ok(edge<2,`a step of ${edge.toFixed(1)} at the edge`);assert.ok(most<6,`a step of ${most.toFixed(1)}`)
+})
+
+test('deep water around a map does not end in a square',()=>{
+ const w=256,h=256,at=coastAround(new Float32Array(w*h).fill(30),{w,h},62),ends=[]
+ for(let x=20;x<w-20;x++){let d=1;while(at(x,h-1+d)<37)d++;ends.push(d)}
+ assert.ok(Math.max(...ends)-Math.min(...ends)>=8,`${Math.min(...ends)} to ${Math.max(...ends)}`)
+})

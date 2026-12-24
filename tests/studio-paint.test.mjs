@@ -25,9 +25,9 @@ test('paint covers what its brush covers',async()=>{
   const before=await fresh();
   for(const kind of KINDS)for(const square of [false,true]){
     brush(kind,{square});press(64,64);turn(400);lift(64,64);
-    const after=state(),weigh=brushShape({kind,square},12);let n=0;
+    const after=state(),weigh=brushShape({kind,square},12),home=studio.size();let n=0;
     for(let i=0;i<N*N;i++){
-      const x=i%N,y=Math.floor(i/N),want=weigh(x,y,x-64,y-64);if(want)n++;
+      const x=i%N,y=Math.floor(i/N),want=weigh(home.x+x,home.y+y,x-64,y-64);if(want)n++; // patterns are counted from the corner of the world
       assert.ok(Math.abs(after.paintAlpha[i]-want)<.0002,`${kind} ${square?'square':'round'}: ${after.paintAlpha[i]} instead of ${want} at ${x}, ${y}`);
     }
     assert.ok(n>120);assert.equal(after.paint[cell(64,64)]===2||kind==='scattered',true);

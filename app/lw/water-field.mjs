@@ -34,23 +34,31 @@ const OPPOSITE = [1, 0, 3, 2, 7, 6, 5, 4];
 // through edges and (optionally) corners. Used to place the sea at once when a
 // world opens, and for static images of worlds that are not open.
 export function seaConnected(bed, size, sea, {margin = SPILL_MARGIN, diagonal = true} = {}) {
-  const {w, h} = dims(size), count = w * h, open = new Uint8Array(count), queue = new Int32Array(count);
+  const {w, h} = dims(size), count = w * h, open = new Uint8Array(count), queue = new Int32Array(count), limit = sea + margin;
   let tail = 0;
-  const visit = i => { if (!open[i] && bed[i] < sea + margin) { open[i] = 1; queue[tail++] = i; } };
+  const visit = i => { if (!open[i] && bed[i] < limit) { open[i] = 1; queue[tail++] = i; } };
   for (let x = 0; x < w; x++) { visit(x); visit(count - w + x); }
   for (let y = 1; y < h - 1; y++) { visit(y * w); visit(y * w + w - 1); }
-  const steps = diagonal ? STEPS : STRAIGHT_STEPS;
   for (let head = 0; head < tail; head++) {
-    const i = queue[head], x = i % w, y = (i - x) / w;
-    for (const [dx, dy] of steps) {
-      const xx = x + dx, yy = y + dy;
-      if (xx >= 0 && yy >= 0 && xx < w && yy < h) visit(yy * w + xx);
-    }
+    const i = queue[head], x = i % w, left = x > 0, right = x < w - 1, up = i >= w, down = i < count - w;
+    if (left) visit(i - 1);
+    if (right) visit(i + 1);
+    if (up) { visit(i - w); if (diagonal && left) visit(i - w - 1); if (diagonal && right) visit(i - w + 1); }
+    if (down) { visit(i + w); if (diagonal && left) visit(i + w - 1); if (diagonal && right) visit(i + w + 1); }
   }
   return open;
 }
 
-export function createWaterField(size, {sea = 62} = {}) {
+// How deep water has to be to soak up waves, how much of one it takes away per
+// step where it is deepest, and how small a wave has to be to count as gone.
+const DEEP = 4, SOAK = .2, STILL = .002;
+// Steps after which to look again for closed-off sea, when water keeps moving.
+const RECHECK = 300;
+
+// With `calmSea` deep water that belongs to the sea soaks waves up, as if the
+// far shore lay just beyond it. Otherwise one stroke would keep a whole ocean
+// moving. Shallows, rivers and lakes move the same either way.
+export function createWaterField(size, {sea = 62, calmSea = false} = {}) {
   const {w, h} = dims(size);
   if (w < 3 || h < 3) throw new RangeError('Invalid grid size');
   const count = w * h, n = size;
@@ -71,6 +79,13 @@ export function createWaterField(size, {sea = 62} = {}) {
     edge[i] = x === 0 || y === 0 || x === w - 1 || y === h - 1 ? 1 : 0;
   }
   let level = sea, seaOn = true, awake = true, calm = 0;
+  // Which cells are the sea, for calmSea. Follows the shore as it moves.
+  let ocean = calmSea ? new Uint8Array(count) : null;
+  // Land may have closed off a part of the sea; found out once water is added
+  // or everything has come to rest, as it takes a walk over the whole map.
+  let stale = false, added = false, waited = 0;
+  const findOcean = bed => { ocean = seaConnected(bed, size, level, {margin: 0}); stale = added = false; waited = 0; };
+  const soak = bed => { const drop = level - bed; return drop > DEEP ? SOAK * Math.min(1, (drop - DEEP) / 8) : 0; };
   // Only the region that is moving is stepped. It grows to cover wherever water
   // moved last step (plus a margin) and wherever something woke it.
   let x0 = 0, y0 = 0, x1 = w - 1, y1 = h - 1;
@@ -85,8 +100,7 @@ export function createWaterField(size, {sea = 62} = {}) {
 
   // Edge cells are the sea: held at sea level below it, dry above it.
   function holdEdges(bed) {
-    for (let i = 0; i < count; i++) {
-      if (!edge[i]) continue;
+    for (let i = 0; i < count; i += i >= w && i < count - w && i % w === 0 ? w - 1 : 1) {
       depth[i] = seaOn ? Math.max(0, level - bed[i]) : 0;
       flux.fill(0, i * 8, i * 8 + 8);
     }
@@ -94,6 +108,7 @@ export function createWaterField(size, {sea = 62} = {}) {
 
   function step(bed) {
     if (!awake) return 0;
+    if (stale && (added || ++waited > RECHECK)) findOcean(bed);
     const bx0 = Math.max(1, x0), by0 = Math.max(1, y0), bx1 = Math.min(w - 2, x1), by1 = Math.min(h - 2, y1);
     // 1. Update each cell's outflow from the head across each pipe, keeping
     //    most of last step's flow (momentum). Never send more than the cell holds.
@@ -104,11 +119,11 @@ export function createWaterField(size, {sea = 62} = {}) {
         conc[i] = 0;
         continue;
       }
-      const surface = bed[i] + d;
+      const surface = bed[i] + d, carry = ocean && ocean[i] && seaOn ? CARRY * (1 - soak(bed[i])) : CARRY;
       let total = 0;
       for (let k = 0; k < 8; k++) {
         const j = i + offset[k];
-        let f = flux[base + k] * CARRY + conductance[k] * (surface - bed[j] - depth[j]);
+        let f = flux[base + k] * carry + conductance[k] * (surface - bed[j] - depth[j]);
         if (f < 0) f = 0;
         flux[base + k] = f;
         total += f;
@@ -146,7 +161,19 @@ export function createWaterField(size, {sea = 62} = {}) {
         }
       }
       if (!out && !inflow && !d) continue;
-      const next = Math.max(0, d + inflow - out), moved = Math.abs(next - d);
+      let next = Math.max(0, d + inflow - out);
+      if (ocean && seaOn) {
+        const drop = level - bed[i];
+        if (ocean[i]) {
+          const share = soak(bed[i]);
+          if (drop <= 0) { ocean[i] = 0; stale = true; }
+          else if (share) {
+            next += (drop - next) * share;
+            if (Math.abs(next - drop) < STILL && out < STILL) { next = drop; out = 0; for (let k = 0; k < 8; k++) flux[base + k] = 0; }
+          }
+        } else if (drop > 0 && Math.abs(next - drop) < .1) for (let k = 0; k < 8; k++) if (ocean[i + offset[k]]) { ocean[i] = 1; break; }
+      }
+      const moved = Math.abs(next - d);
       flow[i] = (out + inflow) * .5;
       speed[i] = flow[i] / Math.max(.25, next);
       depth[i] = next;
@@ -162,6 +189,7 @@ export function createWaterField(size, {sea = 62} = {}) {
     if (calm >= 3) {
       awake = false;
       for (let y = by0; y <= by1; y++) for (let x = bx0, i = y * w + bx0; x <= bx1; x++, i++) speed[i] = flow[i] = 0;
+      if (ocean && stale) findOcean(bed);
     }
     return change;
   }
@@ -170,19 +198,49 @@ export function createWaterField(size, {sea = 62} = {}) {
   function fillSea(bed) {
     if (!seaOn) return;
     const open = seaConnected(bed, size, level);
-    for (let i = 0; i < count; i++) if (open[i]) depth[i] = Math.max(depth[i], level - bed[i]);
+    if (!ocean) {
+      for (let i = 0; i < count; i++) if (open[i]) depth[i] = Math.max(depth[i], level - bed[i]);
+      holdEdges(bed);
+      wakeAll();
+      return;
+    }
+    ocean = open; stale = added = false;
+    for (let i = 0; i < count; i++) if (open[i]) { depth[i] = Math.max(0, level - bed[i]); flux.fill(0, i * 8, i * 8 + 8); }
     holdEdges(bed);
-    wakeAll();
+    rest(open);
+  }
+  // The sea lies still, so only other water has to move.
+  function rest(open) {
+    let ax = w, ay = h, bx = -1, by = -1;
+    for (let i = 0; i < count; i++) if (depth[i] > 0 && !open[i]) { const x = i % w, y = (i - x) / w; ax = Math.min(ax, x); bx = Math.max(bx, x); ay = Math.min(ay, y); by = y; }
+    awake = false;
+    if (bx >= 0) wakeBox(ax - PAD, ay - PAD, bx + PAD, by + PAD);
+  }
+
+  // The same where water is moving, for people who prefer to see no waves: the
+  // sea there lies still at once and reaches whatever ground has opened to it.
+  function settleSea(bed) {
+    if (!ocean || !seaOn || !awake) { fillSea(bed); return; }
+    const fresh = [], reach = i => { if (!ocean[i] && !edge[i] && level > bed[i]) { ocean[i] = 1; fresh.push(i); } };
+    const still = i => { depth[i] = level - bed[i]; flux.fill(0, i * 8, i * 8 + 8); };
+    for (let y = Math.max(1, y0); y <= Math.min(h - 2, y1); y++) for (let x = Math.max(1, x0), i = y * w + x; x <= Math.min(w - 2, x1); x++, i++) {
+      if (!ocean[i]) continue;
+      if (level > bed[i]) { still(i); for (let k = 0; k < 8; k++) reach(i + offset[k]); }
+      else { ocean[i] = 0; stale = true; }
+    }
+    for (let i; (i = fresh.pop()) !== undefined;) { still(i); for (let k = 0; k < 8; k++) reach(i + offset[k]); }
   }
 
   function add(i, volume) {
     if (!(volume > 0) || edge[i]) return;
-    depth[i] += volume;
+    depth[i] += volume; if (ocean?.[i]) added = true;
     const x = i % w, y = (i - x) / w;
     wakeBox(x - PAD, y - PAD, x + PAD, y + PAD);
   }
 
   function clear() { depth.fill(0); flux.fill(0); speed.fill(0); flow.fill(0); sediment.fill(0); carrying = false; wakeAll(); }
+  // Start afresh with nothing but the sea.
+  function restart(bed, sea) { clear(); level = sea; fillSea(bed); }
 
   // Keep only the sea (everything connected to the edge below sea level).
   function clearInland(bed) {
@@ -210,13 +268,15 @@ export function createWaterField(size, {sea = 62} = {}) {
     set carrying(value) { carrying = !!value; },
     get carrying() { return carrying; },
     // The region being stepped (inclusive cell bounds), for erosion to work in.
-    region() { return {x0, y0, x1, y1}; }, fillSea, relevel, add, clear, clearInland, volume,
+    region() { return {x0, y0, x1, y1}; }, fillSea, settleSea, relevel, add, clear, restart, clearInland, volume,
     // Wake the whole field, or only a region (cells x0..x1, y0..y1) where the
     // bed changed; a margin around it is added.
     wake(ax, ay, bx, by) { if (ax === undefined) wakeAll(); else wakeBox(Math.floor(ax) - PAD, Math.floor(ay) - PAD, Math.ceil(bx) + PAD, Math.ceil(by) + PAD); },
     // Remove water (drying a spot), waking the region around it.
     remove(i, amount = Infinity) { const x = i % w, y = (i - x) / w; depth[i] = Math.max(0, depth[i] - amount); flux.fill(0, i * 8, i * 8 + 8); wakeBox(x - PAD, y - PAD, x + PAD, y + PAD); },
     get awake() { return awake; },
+    // Whether a cell belongs to the sea, as last seen.
+    isSea(i) { return !!ocean?.[i]; },
     get sea() { return level; },
     set sea(value) { if (value !== level) { level = value; wakeAll(); } },
     get seaOn() { return seaOn; },

@@ -21,3 +21,17 @@ test('a drop in an open drainage path leaves the water field untouched',()=>{
   assert.equal(water.createBasinFill(n)(bed,3*n+4,45,field),false);
   assert.ok(field.every(v=>v===-1));
 });
+
+test('a fill tells which cells it reached, and stops where the basin opens to the sea', async () => {
+  await import('./support/app-modules.mjs');
+  const {createBasinFill: create} = await import('../app/lw/water-dropper.mjs');
+  const size = 40, bed = new Float32Array(size * size).fill(80), at = (x, y) => y * size + x;
+  for (let y = 10; y < 15; y++) for (let x = 10; x < 15; x++) bed[at(x, y)] = 60;
+  const fill = create(size);
+  assert.equal(fill(bed, at(12, 12), 70), true);
+  assert.deepEqual([...fill.reached()].sort((a, b) => a - b), Array.from({length: 25}, (_, k) => at(10 + k % 5, 10 + (k / 5 | 0))));
+  for (let x = 15; x < 30; x++) bed[at(x, 12)] = 60;
+  let asked = 0;
+  assert.equal(fill(bed, at(12, 12), 70, null, at(12, 12), i => { asked++; return i % size === 20; }), false);
+  assert.ok(fill.reached().every(i => i % size <= 21) && asked > 0);
+});

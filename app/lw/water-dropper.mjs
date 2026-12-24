@@ -8,12 +8,15 @@ export function createBasinFill(grid) {
   const seen = new Uint8Array(size * rows);
   const queue = new Int32Array(size * rows);
 
-  return function fillBasin(bed, seed, level, field, at = seed) {
+  let tail = 0;
+  // `opens` says of a cell that the basin runs out into the sea there.
+  function fillBasin(bed, seed, level, field, at = seed, opens = null) {
+    tail = 0;
     if (!(bed[seed] < level)) return false;
     seen.fill(0);
     queue[0] = seed;
     seen[seed] = 1;
-    let tail = 1;
+    tail = 1;
 
     function visit(i) {
       if (seen[i] || !(bed[i] < level)) return;
@@ -24,7 +27,7 @@ export function createBasinFill(grid) {
     for (let head = 0; head < tail; head++) {
       const i = queue[head];
       const x = i % size;
-      if (x === 0 || x === size - 1 || i < size || i >= bed.length - size) return false;
+      if (x === 0 || x === size - 1 || i < size || i >= bed.length - size || opens?.(i)) return false;
       visit(i - 1);
       visit(i + 1);
       visit(i - size);
@@ -36,5 +39,8 @@ export function createBasinFill(grid) {
       field[cell] = Math.max(field[cell], level);
     }
     return !!seen[at];
-  };
+  }
+  // The cells the last fill reached.
+  fillBasin.reached = () => queue.slice(0, tail);
+  return fillBasin;
 }

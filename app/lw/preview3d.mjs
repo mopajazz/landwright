@@ -11,9 +11,14 @@ export const previewStep=n=>{const{w,h}=dims(n);return Math.max(2,Math.round(Mat
 // whole map fill a small panel canvas instead.
 export function previewZoom(w,h){const base=Math.max(.1,Math.min((w-50)/365,(h-100)/290)),target=Math.min(w/352,h/222);return Math.max(.2,target/base);}
 
+// Hills keep their height on a map that grew, so its width no longer follows from it.
+const fill=n=>{const{w,h}=dims(n);return n.hills?n.hills/Math.max(w,h):1;};
+
 export function createTerrainPreview(canvas,{scene,open,now=()=>performance.now(),later=(fn,ms)=>setTimeout(fn,ms)}){
  const context=canvas.getContext('2d'),colors=canvas.ownerDocument.createElement('canvas'),colorContext=colors.getContext('2d',{willReadFrequently:true});
  const view={yaw:-.65,pitch:.74};
+ // `part` is the piece of each layer to show, as fractions of its width and height.
+ const lay=(c,layer,{x,y,w,h}={x:0,y:0,w:1,h:1},...to)=>c.drawImage(layer,x*layer.width,y*layer.height,w*layer.width,h*layer.height,...to);
  let enabled=true,pending=false,lastRender=-Infinity,drag=null,pixels=null,colorsDirty=true;
  function frame(){
   pending=false;lastRender=now();
@@ -23,15 +28,15 @@ export function createTerrainPreview(canvas,{scene,open,now=()=>performance.now(
   const d=Math.min(2,canvas.ownerDocument.defaultView?.devicePixelRatio||1),width=Math.round(w*d),height=Math.round(h*d);
   if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
   context.setTransform(d,0,0,d,0,0);
-  if(s.top){drawTopDown(context,w,h,s);return;}
+  if(s.top){drawTopDown(context,w,h,s,lay);return;}
   if(colorsDirty||!pixels){
    const {w:gw,h:gh}=dims(s.n);
    if(colors.width!==gw||colors.height!==gh){colors.width=gw;colors.height=gh;}
    colorContext.clearRect(0,0,gw,gh);
-   for(let layer of s.layers)if(layer)colorContext.drawImage(layer,0,0,gw,gh);
+   for(let layer of s.layers)if(layer)lay(colorContext,layer,s.part,0,0,gw,gh);
    pixels=colorContext.getImageData(0,0,gw,gh).data;colorsDirty=false;
   }
-  const camera={yaw:view.yaw,pitch:view.pitch,zoom:previewZoom(w,h),panX:0,panY:0,size:s.n},p=pixels;
+  const camera={yaw:view.yaw,pitch:view.pitch,zoom:previewZoom(w,h)*fill(s.n),panX:0,panY:0,size:s.n},p=pixels;
   renderTerrain(context,w,h,s.heights,i=>[p[i*4],p[i*4+1],p[i*4+2]],s.sea,false,camera,previewStep(s.n));
  }
  // Coalesce edits: at most one render per interval, always ending on the latest state.
@@ -64,11 +69,11 @@ export function topDownRect(w,h,pad=8,aspect=1){const aw=Math.max(1,w-pad*2),ah=
 export function viewDirection(yaw){return{x:-Math.sin(yaw),y:-Math.cos(yaw)};}
 // While the workspace is in 3D, the preview becomes a north-up overview of the
 // whole map with a marker for where the 3D camera stands and looks.
-function drawTopDown(c,w,h,s){
+function drawTopDown(c,w,h,s,lay){
  c.clearRect(0,0,w,h);
  const {w:gw,h:gh}=dims(s.n),r=topDownRect(w,h,8,gw/gh);
  c.save();c.imageSmoothingEnabled=true;c.shadowColor='#0006';c.shadowBlur=10;c.fillStyle='#000';c.fillRect(r.x,r.y,r.w,r.h);c.restore();
- for(let layer of s.layers)if(layer)c.drawImage(layer,r.x,r.y,r.w,r.h);
+ for(let layer of s.layers)if(layer)lay(c,layer,s.part,r.x,r.y,r.w,r.h);
  c.strokeStyle='#ffffff30';c.lineWidth=1;c.strokeRect(r.x+.5,r.y+.5,r.w-1,r.h-1);
  const cx=r.x+r.w/2,cy=r.y+r.h/2;
  c.font='600 9px system-ui,sans-serif';c.fillStyle='#f4f8e6cc';c.textAlign='center';c.fillText('N',cx,r.y+11);

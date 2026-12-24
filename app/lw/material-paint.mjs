@@ -15,7 +15,7 @@ export function encodeMaterialCoverage(weights) {
 }
 
 export function decodeMaterialCoverage(encoded, n, channels=legacyChannels) {const{w:gw,h:gh}=dims(n);
-  if (typeof encoded !== 'string' || !Number.isInteger(gw) || !Number.isInteger(gh) || gw < 1 || gh < 1 || gw > 512 || gh > 512) invalid();
+  if (typeof encoded !== 'string' || !Number.isInteger(gw) || !Number.isInteger(gh) || gw < 1 || gh < 1 || gw > 769 || gh > 769) invalid();
   const size = gw*gh * channels;
   if (!encoded) return new Uint8Array(size);
   if (encoded.length !== 4 * Math.ceil(size / 3) || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) invalid();

@@ -2,6 +2,7 @@ import{relativeTime,daysLeft,formatBytes}from'lw/library.mjs';
 // DOM for the Worlds library: cards, Recently deleted and the per-world menu.
 // It only draws; app.mjs owns storage and the open world.
 export const MAP_SIZES=[1024,2048,4096,8192];
+const SIZE_NAMES={1024:'Small',2048:'Medium',4096:'Large',8192:'Extra large'},SIZE_NOTES={1024:'to send to someone',2048:'fills a screen',4096:'to print on a page',8192:'to print as a poster'};
 
 function make(doc,tag,props={},...kids){
  const el=doc.createElement(tag);
@@ -30,7 +31,7 @@ export function renderWorldCards(grid,model,actions){
    input.addEventListener('blur',()=>{if(input.isConnected)finish(true);});
    text.append(input);
   }else text.append(make(doc,'div',{class:'world-name',title:world.name},world.name));
-  text.append(make(doc,'div',{class:'world-sub'},`${relativeTime(world.edited,model.now)} · ${world.width??world.size} × ${world.height??world.size}`));
+  text.append(make(doc,'div',{class:'world-sub'},`${relativeTime(world.edited,model.now)}`));
   card.append(make(doc,'div',{class:'world-meta'},text,make(doc,'button',{type:'button',class:'world-more','data-action':'menu','aria-label':`Options for ${world.name}`,'aria-haspopup':'menu','aria-expanded':'false',onclick:e=>actions.menu(world.id,e.currentTarget)},'⋯')));
   grid.append(card);
  }
@@ -55,8 +56,8 @@ export function renderWorldMenu(menu,world,{current},actions){
  const doc=menu.ownerDocument;menu.replaceChildren();
  const item=(label,action,run,cls)=>make(doc,'button',{type:'button',role:'menuitem',class:cls,'data-action':action,onclick:run},...[].concat(label));
  const sub=make(doc,'div',{class:'world-menu-sub',hidden:true,role:'group','aria-label':'Download artwork'});
- for(const n of MAP_SIZES)sub.append(item(['Map image',make(doc,'small',{},`${n} × ${Math.round(n*(world.height??world.size)/(world.width??world.size))}${n===2048?' · default':''}`)],`map-${n}`,()=>actions.art(world.id,'map',n)));
- const grid=(world.width??world.size)+' × '+(world.height??world.size);
+ for(const n of MAP_SIZES)sub.append(item([SIZE_NAMES[n]+' map image',make(doc,'small',{},SIZE_NOTES[n])],`map-${n}`,()=>actions.art(world.id,'map',n)));
+ const grid='for use in other programs';
  sub.append(
   item(['Heightmap · 8-bit',make(doc,'small',{},grid)],'heightmap',()=>actions.art(world.id,'height',world.size)),
   item(['Heightmap · 16-bit',make(doc,'small',{},grid)],'heightmap16',()=>actions.art(world.id,'height16',world.size))
