@@ -112,7 +112,9 @@ export function cutProject(world) {
 // falls. Slopes just above it stretch; higher ground stays as it is.
 export function moveSeabed(heights, from, to) {
   const a = seabed(from), b = seabed(to), top = Math.max(a, b) + 10, stretch = (top - b) / (top - a);
-  return Float32Array.from(heights, z => z >= top ? z : z > a ? top - (top - z) * stretch : Math.max(0, z + b - a));
+  const out = new Float32Array(heights.length);
+  for (let i = 0; i < out.length; i++) { const z = heights[i]; out[i] = z >= top ? z : z > a ? top - (top - z) * stretch : Math.max(0, z + b - a); }
+  return out;
 }
 
 // Whether anything outside the home differs from what was there at the start.

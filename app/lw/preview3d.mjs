@@ -38,6 +38,7 @@ export function createTerrainPreview(canvas,{scene,open,now=()=>performance.now(
   }
   const camera={yaw:view.yaw,pitch:view.pitch,zoom:previewZoom(w,h)*fill(s.n),panX:0,panY:0,size:s.n},p=pixels;
   renderTerrain(context,w,h,s.heights,i=>[p[i*4],p[i*4+1],p[i*4+2]],s.sea,false,camera,previewStep(s.n));
+  if(s.around){context.globalCompositeOperation='destination-over';fillAll(context,w,h,s.around);context.globalCompositeOperation='source-over';}
  }
  // Coalesce edits: at most one render per interval, always ending on the latest state.
  function schedule({colors:changed=true,immediate=false}={}){
@@ -69,12 +70,14 @@ export function topDownRect(w,h,pad=8,aspect=1){const aw=Math.max(1,w-pad*2),ah=
 export function viewDirection(yaw){return{x:-Math.sin(yaw),y:-Math.cos(yaw)};}
 // While the workspace is in 3D, the preview becomes a north-up overview of the
 // whole map with a marker for where the 3D camera stands and looks.
+// The sea goes on around the map, in its own colour.
+function fillAll(c,w,h,colour){c.fillStyle=`rgb(${colour})`;c.fillRect(0,0,w,h);}
 function drawTopDown(c,w,h,s,lay){
- c.clearRect(0,0,w,h);
+ c.clearRect(0,0,w,h);if(s.around)fillAll(c,w,h,s.around);
  const {w:gw,h:gh}=dims(s.n),r=topDownRect(w,h,8,gw/gh);
- c.save();c.imageSmoothingEnabled=true;c.shadowColor='#0006';c.shadowBlur=10;c.fillStyle='#000';c.fillRect(r.x,r.y,r.w,r.h);c.restore();
+ if(!s.around){c.save();c.imageSmoothingEnabled=true;c.shadowColor='#0006';c.shadowBlur=10;c.fillStyle='#000';c.fillRect(r.x,r.y,r.w,r.h);c.restore();}
  for(let layer of s.layers)if(layer)lay(c,layer,s.part,r.x,r.y,r.w,r.h);
- c.strokeStyle='#ffffff30';c.lineWidth=1;c.strokeRect(r.x+.5,r.y+.5,r.w-1,r.h-1);
+ if(!s.around){c.strokeStyle='#ffffff30';c.lineWidth=1;c.strokeRect(r.x+.5,r.y+.5,r.w-1,r.h-1);}
  const cx=r.x+r.w/2,cy=r.y+r.h/2;
  c.font='600 9px system-ui,sans-serif';c.fillStyle='#f4f8e6cc';c.textAlign='center';c.fillText('N',cx,r.y+11);
  const v=s.viewer;if(!v)return;

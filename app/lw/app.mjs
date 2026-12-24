@@ -349,10 +349,10 @@ function updateScaleBar(scale){
 }
 const transform=()=>mapView(frame,zoom,pan,map.clientWidth,map.clientHeight);
 // Whether something lies outside the map's home by now.
-function lookBeyond(){
+function lookBeyond(now=null,kept=null){
  if(beyond)return true;
- const now=mapLayers();
- return beyond=drawnBeyond(pristine,now,home,LAYERS,keeper.keep(now))||placesBeyond({routes,marks,shapes:drawings,springs:springLog.map(({cell})=>[cell]),waterDrops,pouredWater:savedPours()},home);
+ now??=mapLayers();
+ return beyond=drawnBeyond(pristine,now,home,LAYERS,kept??keeper.keep(now))||placesBeyond({routes,marks,shapes:drawings,springs:springLog.map(({cell})=>[cell]),waterDrops,pouredWater:savedPours()},home);
 }
 // All there is to see: the map as it was made, or all land once it has grown.
 const extent=()=>extentOf({home,heights,sea,beyond:lookBeyond()});
@@ -568,8 +568,8 @@ function state(){
 // where they are alike; the rest is small. `pristine` is the map as it was opened.
 let keeper=createKeeper(G,LAYERS),pristine=null;
 function takeStep(){
- lookBeyond();
- return {ground:keeper.keep(mapLayers()),rest:structuredClone({routes,marks,drawings,springs:springLog,pours:savedPours(),waterDrops,sea,openSea,beyond,water,shade,layers,paper,floor:heightFloor,ceiling:heightCeiling,name:$('worldname').value})};
+ const now=mapLayers(),ground=keeper.keep(now);lookBeyond(now,ground);
+ return {ground,rest:structuredClone({routes,marks,drawings,springs:springLog,pours:savedPours(),waterDrops,sea,openSea,beyond,water,shade,layers,paper,floor:heightFloor,ceiling:heightCeiling,name:$('worldname').value})};
 }
 function persist(){modified=true;thumbDue=true;setSaveStatus('saving');clearTimeout(saveTimer);saveTimer=setTimeout(saveNow,600)}
 function snapshot(step){settleCarving();pushUndo(step??takeStep());}
@@ -1489,7 +1489,7 @@ document.addEventListener('visibilitychange',syncMotionPreferences);
 motionQuery?.addEventListener?.('change',syncMotionPreferences);
 terrainPreview=createTerrainPreview($('terrain-preview3d'),{scene(){
  const {x,y,w,h}=extentOf({home,heights,sea,beyond:true}),win={x0:x,y0:y,x1:x+w,y1:y+h};
- return {n:gridOf(G,win),part:{x:x/N,y:y/H,w:w/N,h:h/H},heights:cutOut(surfaceHeights,G,win),sea,layers:[groundMap,oceanVisible?oceanMap:null,visibleForest()?forestMap:null],top:workspaceMode==='3d',viewer:workspaceMode!=='3d'?null:{dir:viewDirection(camera.yaw)}};
+ return {n:gridOf(G,win),part:{x:x/N,y:y/H,w:w/N,h:h/H},heights:cutOut(surfaceHeights,G,win),sea,layers:[groundMap,oceanVisible?oceanMap:null,visibleForest()?forestMap:null],around:seaColour,top:workspaceMode==='3d',viewer:workspaceMode!=='3d'?null:{dir:viewDirection(camera.yaw)}};
 },open:()=>setMode(workspaceMode==='3d'?'2d':'3d')});
 function syncPreviewMode(){const in3d=workspaceMode==='3d';$('preview3d-hint').textContent=in3d?'Top-down map · your view':'Drag to rotate';$('preview3d-title').textContent=in3d?'MAP OVERVIEW':'3D PREVIEW';$('terrain-preview3d').setAttribute('aria-label',in3d?'Top-down map of the world with the 3D camera position. Double-click to return to the 2D map.':'3D preview of the terrain. Drag to rotate; double-click to open 3D Terrain.');$('terrain-preview3d').title=in3d?'Double-click for the 2D map':'Drag to rotate · Double-click for 3D Terrain';$('terrain-preview3d').classList.toggle('top-down',in3d);$('preview3d-open').textContent=in3d?'Back to 2D':'Open 3D ↗';$('preview3d-open').title=in3d?'Return to the 2D map':'Open the full 3D Terrain view';terrainPreview?.schedule({immediate:true});}
 $('preview3d-open').onclick=()=>setMode(workspaceMode==='3d'?'2d':'3d');

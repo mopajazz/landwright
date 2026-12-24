@@ -78,6 +78,8 @@ export function createWaterField(size, {sea = 62, calmSea = false} = {}) {
     const x = i % w, y = (i - x) / w;
     edge[i] = x === 0 || y === 0 || x === w - 1 || y === h - 1 ? 1 : 0;
   }
+  // No flow out of a cell. Written out: it runs for every cell of the sea.
+  const stop = i => { const f = i * 8; flux[f] = flux[f + 1] = flux[f + 2] = flux[f + 3] = flux[f + 4] = flux[f + 5] = flux[f + 6] = flux[f + 7] = 0; };
   let level = sea, seaOn = true, awake = true, calm = 0;
   // Which cells are the sea, for calmSea. Follows the shore as it moves.
   let ocean = calmSea ? new Uint8Array(count) : null;
@@ -102,7 +104,7 @@ export function createWaterField(size, {sea = 62, calmSea = false} = {}) {
   function holdEdges(bed) {
     for (let i = 0; i < count; i += i >= w && i < count - w && i % w === 0 ? w - 1 : 1) {
       depth[i] = seaOn ? Math.max(0, level - bed[i]) : 0;
-      flux.fill(0, i * 8, i * 8 + 8);
+      stop(i);
     }
   }
 
@@ -205,7 +207,7 @@ export function createWaterField(size, {sea = 62, calmSea = false} = {}) {
       return;
     }
     ocean = open; stale = added = false;
-    for (let i = 0; i < count; i++) if (open[i]) { depth[i] = Math.max(0, level - bed[i]); flux.fill(0, i * 8, i * 8 + 8); }
+    for (let i = 0; i < count; i++) if (open[i]) { depth[i] = Math.max(0, level - bed[i]); stop(i); }
     holdEdges(bed);
     rest(open);
   }
@@ -222,7 +224,7 @@ export function createWaterField(size, {sea = 62, calmSea = false} = {}) {
   function settleSea(bed) {
     if (!ocean || !seaOn || !awake) { fillSea(bed); return; }
     const fresh = [], reach = i => { if (!ocean[i] && !edge[i] && level > bed[i]) { ocean[i] = 1; fresh.push(i); } };
-    const still = i => { depth[i] = level - bed[i]; flux.fill(0, i * 8, i * 8 + 8); };
+    const still = i => { depth[i] = level - bed[i]; stop(i); };
     for (let y = Math.max(1, y0); y <= Math.min(h - 2, y1); y++) for (let x = Math.max(1, x0), i = y * w + x; x <= Math.min(w - 2, x1); x++, i++) {
       if (!ocean[i]) continue;
       if (level > bed[i]) { still(i); for (let k = 0; k < 8; k++) reach(i + offset[k]); }
@@ -245,7 +247,7 @@ export function createWaterField(size, {sea = 62, calmSea = false} = {}) {
   // Keep only the sea (everything connected to the edge below sea level).
   function clearInland(bed) {
     const open = seaOn ? seaConnected(bed, size, level, {margin: 0}) : new Uint8Array(count);
-    for (let i = 0; i < count; i++) if (!open[i]) { depth[i] = 0; flux.fill(0, i * 8, i * 8 + 8); }
+    for (let i = 0; i < count; i++) if (!open[i]) { depth[i] = 0; stop(i); }
     wakeAll();
   }
 
@@ -253,9 +255,10 @@ export function createWaterField(size, {sea = 62, calmSea = false} = {}) {
   // held at the old level takes the new one, then the sea fills what it now reaches.
   function relevel(bed, next) {
     if (next === level) return;
-    const held = seaOn ? seaConnected(bed, size, level, {margin: 0}) : null;
+    if (ocean && stale) findOcean(bed);
+    const held = !seaOn ? null : ocean ? ocean.slice() : seaConnected(bed, size, level, {margin: 0});
     level = next;
-    if (held) for (let i = 0; i < count; i++) if (held[i]) { depth[i] = Math.max(0, level - bed[i]); flux.fill(0, i * 8, i * 8 + 8); }
+    if (held) for (let i = 0; i < count; i++) if (held[i]) { depth[i] = Math.max(0, level - bed[i]); stop(i); }
     fillSea(bed);
   }
 
@@ -273,7 +276,7 @@ export function createWaterField(size, {sea = 62, calmSea = false} = {}) {
     // bed changed; a margin around it is added.
     wake(ax, ay, bx, by) { if (ax === undefined) wakeAll(); else wakeBox(Math.floor(ax) - PAD, Math.floor(ay) - PAD, Math.ceil(bx) + PAD, Math.ceil(by) + PAD); },
     // Remove water (drying a spot), waking the region around it.
-    remove(i, amount = Infinity) { const x = i % w, y = (i - x) / w; depth[i] = Math.max(0, depth[i] - amount); flux.fill(0, i * 8, i * 8 + 8); wakeBox(x - PAD, y - PAD, x + PAD, y + PAD); },
+    remove(i, amount = Infinity) { const x = i % w, y = (i - x) / w; depth[i] = Math.max(0, depth[i] - amount); stop(i); wakeBox(x - PAD, y - PAD, x + PAD, y + PAD); },
     get awake() { return awake; },
     // Whether a cell belongs to the sea, as last seen.
     isSea(i) { return !!ocean?.[i]; },
