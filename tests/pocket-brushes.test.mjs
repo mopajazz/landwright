@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import './support/app-modules.mjs';
-const {BRUSHES,brushShape,carryOver}=await import('../app/lw/pocket-brushes.mjs');
+const {BRUSHES,brushShape,carryOver,drift,raiseGround,smoothGround,flattenGround}=await import('../app/lw/pocket-brushes.mjs');
 const KINDS=BRUSHES.map(([id])=>id),ROUND_AND_SQUARE=[false,true];
 // Every cell a brush can reach, as {x, y, d, w}: where, how far out (1 is the edge), how strongly.
 function marks(kind,{r=12,square=false,relief=false,cx=128,cy=128}={}){
@@ -88,4 +88,124 @@ test('settings that are already new, damaged or missing are safe',()=>{
   assert.equal(carryOver({tip:'toString'}).kind,'soft');assert.equal(carryOver({kind:'fluffy'}).kind,'soft');
   for(const broken of [null,undefined,7,'soft',[]])assert.equal(typeof carryOver(broken),'object');
   assert.ok(brushShape({kind:'fluffy'},12)(128,128,0,0)>.5,'an unknown brush draws as Soft');
+});
+
+// What the brushes do to the ground. A step is one unit of height.
+const N=256,cell=(x,y)=>y*N+x,flat=(h=84)=>new Float32Array(N*N).fill(h),MIDDLE={x:128,y:128};
+const STEEPEST=2.5/.325+.1; // about 68 degrees
+const raise=(a,p,r,more)=>raiseGround(a,N,p,r,{brush:{kind:'soft'},push:45,floor:20,ceiling:190,...more});
+// Holding a brush down adds six dabs a second, at the default strength of 45.
+function hold(kind,{r=12,seconds=1,p=MIDDLE,...more}={}){
+  const a=flat(),pre=a.slice();
+  for(let t=0;t<seconds*60;t++)raise(a,p,r,{brush:{kind},push:4.5,pre,from:null,...more});
+  return a;
+}
+function drag(kind,r,seconds){
+  const a=flat(),pre=a.slice(),frames=seconds*60;
+  for(let t=0;t<=frames;t++)raise(a,{x:98+60*t/frames,y:128},r,{brush:{kind},push:4.5,pre,from:null});
+  return a[cell(128,128)]-84;
+}
+// The largest drop between neighbours anywhere the ground was changed.
+function steepest(a,x0=1,y0=1,x1=N-2,y1=N-2){
+  let most=0;
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const h=a[cell(x,y)];most=Math.max(most,Math.abs(h-a[cell(x+1,y)]),Math.abs(h-a[cell(x,y+1)]))}
+  return most;
+}
+
+test('holding Soft makes a hill and holding Sharp makes a flat top with cliffs',()=>{
+  const soft=hold('soft'),sharp=hold('sharp'),up=(a,d)=>a[cell(128+Math.round(12*d),128)]-84;
+  assert.ok(up(soft,.5)>.4*up(soft,0)&&up(soft,.5)<.9*up(soft,0),`half way out it is ${up(soft,.5)} of ${up(soft,0)}`);
+  assert.ok(up(sharp,.6)>.98*up(sharp,0),'level most of the way');
+  assert.equal(up(soft,1),0);assert.equal(up(sharp,1),0);
+});
+test('the default Raise is no weaker than it was',()=>{
+  assert.ok(hold('soft')[cell(128,128)]-84>24,'a one-second press made 24 steps');
+  assert.ok(drag('soft',12,4)>22,`a slow drag made ${drag('soft',12,4)}`);
+});
+test('a small brush leaves a real mark: a smaller hill, not a scratch',()=>{
+  const small=drag('soft',4,4),middle=drag('soft',12,4);
+  assert.ok(small>5,`size 8 rose ${small}`);assert.ok(middle<small*4.5,`size 24 rose ${middle}, size 8 only ${small}`);
+});
+test('Lower digs exactly what Raise builds',()=>{
+  for(const [kind] of BRUSHES){const up=hold(kind),down=hold(kind,{dir:-1});for(let i=0;i<up.length;i++)assert.ok(Math.abs(up[i]+down[i]-168)<1e-3,kind)}
+});
+test('no brush passes the height limits, however long it is held',()=>{
+  for(const [kind] of BRUSHES)for(const dir of [1,-1]){
+    const a=hold(kind,{r:40,seconds:20,dir}),most=a.reduce((m,h)=>Math.max(m,h),0),least=a.reduce((m,h)=>Math.min(m,h),255);
+    assert.ok(most<=190&&least>=20,`${kind} reached ${least} to ${most}`);
+    // Scattered's outcrops are too narrow to get that high without becoming needles.
+    if(kind!=='scattered')assert.ok(dir>0?most>185:least<25,`${kind} only reached ${dir>0?most:least}`);
+  }
+});
+test('no brush makes needles',()=>{
+  for(const [kind] of BRUSHES)for(const r of [2,5,12,30])assert.ok(steepest(hold(kind,{r,seconds:3}))<=STEEPEST,`${kind} size ${2*r}: ${steepest(hold(kind,{r,seconds:3}))}`);
+});
+test('a tall straight wall laid at once is as steep on one side as on the other',()=>{
+  for(const [kind] of BRUSHES)for(const [from,to] of [[{x:108,y:128},{x:148,y:128}],[{x:110,y:104},{x:146,y:152}],[{x:150,y:110},{x:110,y:146}]]){
+    const a=flat();raise(a,to,12,{brush:{kind},push:450,pre:a.slice(),from});
+    assert.ok(steepest(a)<=STEEPEST,`${kind}: ${steepest(a)}`);
+  }
+  const a=flat();raise(a,{x:148,y:128},12,{brush:{kind:'sharp'},push:450,pre:a.slice(),from:{x:108,y:128}});
+  for(let k=1;k<13;k++)assert.ok(Math.abs(a[cell(128,128-k)]-a[cell(128,128+k)])<.01,`${k} from the middle: ${a[cell(128,128-k)]} and ${a[cell(128,128+k)]}`);
+  assert.ok(a[cell(128,128)]-84>35,'and it is tall');
+});
+test('cliffs that were already there stay as they were',()=>{
+  const a=flat();for(let y=0;y<N;y++)for(let x=128;x<N;x++)a[cell(x,y)]=150;
+  const pre=a.slice();raise(a,{x:122,y:128},8,{pre,from:null});
+  for(let i=0;i<a.length;i++)assert.ok(a[i]>=pre[i]);
+});
+test('drawing over the same ground in one sweep adds nothing the second time',()=>{
+  const a=flat(),pre=a.slice(),go=()=>raise(a,{x:150,y:128},12,{pre,from:{x:106,y:128}});
+  go();const once=a.slice();go();assert.deepEqual(a,once);
+});
+
+// Lumps about 7 cells across: broad enough that a short-sighted Smooth misses them.
+const bumpy=()=>Float32Array.from({length:N*N},(_,i)=>84+20*(drift(i%N/7,Math.floor(i/N)/7)-.5));
+// How far the ground strays from its own surroundings, along the way of the brush.
+function bumps(a,half){
+  let sum=0,count=0;
+  for(let y=128-half;y<=128+half;y++)for(let x=90;x<=166;x++){let near=0;for(let v=-8;v<=8;v++)for(let u=-8;u<=8;u++)near+=a[cell(x+u,y+v)];sum+=Math.abs(a[cell(x,y)]-near/289);count++}
+  return sum/count;
+}
+function onePass(r,dab){
+  const a=bumpy(),half=Math.min(6,Math.floor(r/2));
+  for(let x=60;x<=196;x+=Math.min(3,r*.6))dab(a,{x,y:128});
+  return bumps(a,half)/bumps(bumpy(),half);
+}
+const smoothPass=r=>onePass(r,(a,p)=>smoothGround(a,N,p,r,{push:45}));
+test('one pass of Smooth shows, and a bigger brush smooths more',()=>{
+  assert.ok(smoothPass(12)<.85,`size 24 leaves ${smoothPass(12)}`);
+  assert.ok(smoothPass(30)<.4,`size 60 leaves ${smoothPass(30)}`);
+  assert.ok(smoothPass(30)<smoothPass(12)&&smoothPass(12)<smoothPass(5));
+});
+test('a small Smooth and a small Flatten still do something in one pass',()=>{
+  // Small enough to touch up a detail, so judged on small lumps.
+  const lumps=()=>Float32Array.from({length:N*N},(_,i)=>84+20*(drift(i%N/3,Math.floor(i/N)/3)-.5)),a=lumps(),b=lumps();
+  for(let x=60;x<=196;x+=2.4){smoothGround(a,N,{x,y:128},4,{push:45});flattenGround(b,N,{x,y:128},4,{brush:{kind:'soft'},push:45,target:84})}
+  const along=(h,off)=>{let sum=0;for(let x=90;x<=166;x++)sum+=Math.abs(off(h,x));return sum},before=lumps();
+  const rough=h=>along(h,(h,x)=>h[cell(x,128)]-(h[cell(x-1,128)]+h[cell(x+1,128)])/2),stray=h=>along(h,(h,x)=>h[cell(x,128)]-84);
+  assert.ok(rough(a)<.8*rough(before),`Smooth leaves ${rough(a)/rough(before)}`);
+  assert.ok(stray(b)<.88*stray(before),`Flatten leaves ${stray(b)/stray(before)}`);
+});
+test('Smooth leaves level ground and the average height alone',()=>{
+  const a=flat();smoothGround(a,N,MIDDLE,30,{push:45});for(const h of a)assert.ok(Math.abs(h-84)<1e-3);
+});
+test('Flatten brings the ground to its height, with the edge of the brush in hand',()=>{
+  const level=kind=>{const a=bumpy();for(let k=0;k<200;k++)flattenGround(a,N,MIDDLE,12,{brush:{kind},push:45,target:90});return a};
+  for(const kind of ['soft','sharp','rough'])assert.ok(Math.abs(level(kind)[cell(128,128)]-90)<.05,kind);
+  const before=bumpy(),after=level('scattered');let kept=0,moved=0;
+  for(let y=118;y<=138;y++)for(let x=118;x<=138;x++)Math.abs(after[cell(x,y)]-before[cell(x,y)])<.01?kept++:moved++;
+  assert.ok(kept>40&&moved>40,`Scattered kept ${kept} and moved ${moved}`);
+});
+test('Flatten can leave the edge of the map alone',()=>{
+  const run=edges=>{const a=flat();for(let k=0;k<40;k++)flattenGround(a,N,{x:4,y:128},12,{brush:{kind:'sharp'},push:45,target:120,edges});return a};
+  assert.equal(run(true)[cell(0,128)],84);assert.ok(run(false)[cell(0,128)]>100);
+});
+test('every brush is safe at the corners of the map and past them',()=>{
+  for(const [kind] of BRUSHES)for(const square of ROUND_AND_SQUARE)for(const r of [2,12,60])for(const p of [{x:0,y:0},{x:255,y:255},{x:-1.4,y:256.2},{x:255.7,y:.3}]){
+    const a=bumpy(),brush={kind,square},pre=a.slice();
+    raise(a,p,r,{brush,pre,from:null});raise(a,p,r,{brush,pre,from:{x:128,y:128}});raise(a,p,r,{brush,pre,dir:-1,from:null});
+    smoothGround(a,N,p,r,{push:45});flattenGround(a,N,p,r,{brush,push:45,target:80});flattenGround(a,N,p,r,{brush,push:45,target:80,edges:true});
+    assert.equal(a.length,N*N);assert.ok(a.every(h=>h>=0&&h<=255),`${kind} ${r} at ${p.x}, ${p.y}`);
+  }
 });
