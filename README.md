@@ -48,7 +48,7 @@ Brush sizing follows [Inkarnate's documented controls](https://help.inkarnate.co
 
 ## Pocket and the shared app (`app/`)
 
-`app/` holds the Vercel version: `pocket.html` (phone) and `studio.html` (desktop), both using the modules in `app/lw/`. It is separate from the editor at the root. In Pocket a new map starts with **Land** or **Water**, and the **Land** tool (C to add, Shift+C to remove) comes first. Its brushes (Soft, Sharp, Rough and Scattered) are in `app/lw/pocket-brushes.mjs`. Tests are in `tests/pocket-*.test.mjs`; the design is in [docs/superpowers/specs/2026-12-23-land-first-design.md](docs/superpowers/specs/2026-12-23-land-first-design.md).
+`app/` holds the Vercel version: `pocket.html` (phone) and `studio.html` (desktop), both using the modules in `app/lw/`. It is separate from the editor at the root. In Pocket a new map starts with **Land** or **Water**, and the **Land** tool (C to add, Shift+C to remove) comes first. Its brushes (Soft, Sharp, Rough and Scattered) are in `app/lw/brush-shapes.mjs` and `app/lw/strokes.mjs`. Tests are in `tests/pocket-*.test.mjs`, `tests/brush-*.test.mjs` and `tests/strokes.test.mjs`; the design is in [docs/superpowers/specs/2026-12-23-land-first-design.md](docs/superpowers/specs/2026-12-23-land-first-design.md).
 
 ## Desktop app
 

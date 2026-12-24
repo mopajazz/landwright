@@ -1,5 +1,6 @@
-// Pocket's brushes. Four shapes serve every tool, each of them round or square.
-// Studio keeps its own in sculpt.mjs.
+// The brushes of Pocket and Studio. Four shapes serve every tool, each of them
+// round or square. A map n is as many cells wide as high, or {w, h}.
+import {dims} from 'lw/grid.mjs'
 import {noise,spikeSlope} from 'lw/sculpt.mjs'
 
 export const BRUSHES=[['soft','Soft'],['sharp','Sharp'],['rough','Rough'],['scattered','Scattered']]
@@ -85,26 +86,29 @@ export function carryOver(saved){
  return cfg
 }
 
-// Draws the brush from one point to another in one go, on a square map n cells
-// wide. For each cell it touches, act gets the cell, how strongly the brush acts
-// there where it comes closest, and the cell's place on the map.
+// Draws the brush from one point to another in one go. For each cell it touches,
+// act gets the cell, how strongly the brush acts there where it comes closest,
+// and the cell's place on the map.
 export function sweep(n,from,to,r,brush,act,relief=false){
- const shape=brushShape(brush,r,relief),{x:ax,y:ay}=from,dx=to.x-ax,dy=to.y-ay
+ const shape=brushShape(brush,r,relief),{x:ax,y:ay}=from,dx=to.x-ax,dy=to.y-ay,{w:gw}=dims(n)
  const {x0,y0,x1,y1}=box(n,from,to,r)
  // A square comes closest where it is as far off sideways as it is up or down.
  const [ux,uy]=brush.square?[Math.sign(dx),Math.sign(dy)]:[dx,dy],long=ux*dx+uy*dy
  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
   const u=x-ax,v=y-ay,t=long?clamp((u*ux+v*uy)/long):0,w=shape(x,y,u-t*dx,v-t*dy)
-  if(w)act(y*n+x,w,x,y)
+  if(w)act(y*gw+x,w,x,y)
  }
 }
 // The part of the map that lies within reach of the brush on its way.
-export const box=(n,a,b,r)=>({x0:Math.max(0,Math.floor(Math.min(a.x,b.x)-r)),x1:Math.min(n-1,Math.ceil(Math.max(a.x,b.x)+r)),
- y0:Math.max(0,Math.floor(Math.min(a.y,b.y)-r)),y1:Math.min(n-1,Math.ceil(Math.max(a.y,b.y)+r))})
+export function box(n,a,b,r){
+ const {w,h}=dims(n)
+ return {x0:Math.max(0,Math.floor(Math.min(a.x,b.x)-r)),x1:Math.min(w-1,Math.ceil(Math.max(a.x,b.x)+r)),
+  y0:Math.max(0,Math.floor(Math.min(a.y,b.y)-r)),y1:Math.min(h-1,Math.ceil(Math.max(a.y,b.y)+r))}
+}
 
-// What the brushes do to the ground: heights a, on a square map n cells wide, at
-// p or all the way there from another point. Push is the strength in percent,
-// times how many dabs' worth to give at once.
+// What the brushes do to the ground: heights a, on map n, at p or all the way
+// there from another point. Push is the strength in percent, times how many dabs'
+// worth to give at once.
 
 // The height one dab adds at full strength. A small brush makes a smaller hill,
 // not a fainter one. Soft and Rough are only at their full height in places, so
@@ -115,8 +119,9 @@ const dabHeight=(kind,r)=>15.7*r/(r+4)*(LIFT[kind]||1)
 // Raises (dir 1) or lowers (dir -1) the ground. It ends up at least so far from
 // pre, the ground before the stroke, and going over it again adds nothing. With
 // from null, the dab adds to what is there. A taper eases the front of a moving
-// brush.
-export function raiseGround(a,n,p,r,{brush,dir=1,push,pre,floor,ceiling,from=p,taper=false}){
+// brush. Nothing a stroke builds is steeper than so many steps per cell, by
+// default about 68 degrees, so it makes cliffs and not needles.
+export function raiseGround(a,n,p,r,{brush,dir=1,push,pre,floor,ceiling,from=p,taper=false,steepest=spikeSlope(n)}){
  const start=from||p,tall=push/100*dabHeight(brush.kind,r),base=from?pre:a
  const dx=p.x-start.x,dy=p.y-start.y,long=Math.hypot(dx,dy),front=taper&&long?1/(long*Math.min(r,10)):0
  sweep(n,start,p,r,brush,(i,w,x,y)=>{
@@ -130,26 +135,25 @@ export function raiseGround(a,n,p,r,{brush,dir=1,push,pre,floor,ceiling,from=p,t
   const change=Math.min(room,w*tall*clamp(room/14,.08,1))
   a[i]=dir>0?Math.max(a[i],h+change):Math.min(a[i],h-change)
  },true)
- easeSlopes(a,n,box(n,start,p,r),dir,pre)
+ easeSlopes(a,n,box(n,start,p,r),dir,pre,steepest)
 }
-// Nothing a stroke builds is steeper than about 68 degrees, so it makes cliffs
-// and not needles. Ground that was steeper before is left alone. One pass only
-// carries the limit one way across, so passes alternate until all is settled.
-const STEEPEST=spikeSlope(256)
-function easeSlopes(a,n,{x0,y0,x1,y1},dir,pre){
+// Ground that was steeper before is left alone. One pass only carries the limit
+// one way across, so passes alternate until all is settled.
+function easeSlopes(a,n,{x0,y0,x1,y1},dir,pre,steepest){
+ const {w,h:high}=dims(n)
  for(let pass=0,settled=false;!settled&&pass<12;pass++){
   settled=true
   for(let j=y0;j<=y1;j++)for(let k=x0;k<=x1;k++){
-   const x=pass&1?x0+x1-k:k,y=pass&1?y0+y1-j:j,i=y*n+x,h=dir*a[i],was=dir*pre[i]
+   const x=pass&1?x0+x1-k:k,y=pass&1?y0+y1-j:j,i=y*w+x,h=dir*a[i],was=dir*pre[i]
    if(h<=was)continue
    let low=Infinity
    if(x>0)low=dir*a[i-1]
-   if(x<n-1)low=Math.min(low,dir*a[i+1])
-   if(y>0)low=Math.min(low,dir*a[i-n])
-   if(y<n-1)low=Math.min(low,dir*a[i+n])
-   if(h<=low+STEEPEST)continue
-   a[i]=dir*Math.max(was,low+STEEPEST)
-   if(h>low+STEEPEST+.01)settled=false
+   if(x<w-1)low=Math.min(low,dir*a[i+1])
+   if(y>0)low=Math.min(low,dir*a[i-w])
+   if(y<high-1)low=Math.min(low,dir*a[i+w])
+   if(h<=low+steepest)continue
+   a[i]=dir*Math.max(was,low+steepest)
+   if(h>low+steepest+.01)settled=false
   }
  }
 }
@@ -163,19 +167,19 @@ const dabShare=(r,push)=>push*Math.max(1,12/r)**.6
 let total=new Float64Array(0)
 export function smoothGround(a,n,p,r,{push,from=p}){
  const share=dabShare(r,push)/500,steps=clamp(Math.ceil(share),1,8),reach=clamp(Math.round(r*.36),2,9)
- const {x0,y0,x1,y1}=box(n,from,p,r)
+ const {x0,y0,x1,y1}=box(n,from,p,r),{w:gw,h:gh}=dims(n)
  if(x1<x0||y1<y0)return
- const left=Math.max(0,x0-reach),top=Math.max(0,y0-reach),wide=Math.min(n-1,x1+reach)-left+2,high=Math.min(n-1,y1+reach)-top+2
+ const left=Math.max(0,x0-reach),top=Math.max(0,y0-reach),wide=Math.min(gw-1,x1+reach)-left+2,high=Math.min(gh-1,y1+reach)-top+2
  if(total.length<wide*high)total=new Float64Array(wide*high)
  total.fill(0,0,wide)
  for(let step=0;step<steps;step++){
   for(let y=1;y<high;y++){
    let line=0
    total[y*wide]=0
-   for(let x=1;x<wide;x++){line+=a[(y+top-1)*n+x+left-1];total[y*wide+x]=total[(y-1)*wide+x]+line}
+   for(let x=1;x<wide;x++){line+=a[(y+top-1)*gw+x+left-1];total[y*wide+x]=total[(y-1)*wide+x]+line}
   }
   sweep(n,from,p,r,SOFT,(i,w,x,y)=>{
-   const l=Math.max(0,x-reach)-left,m=Math.min(n-1,x+reach)-left+1,t=Math.max(0,y-reach)-top,b=Math.min(n-1,y+reach)-top+1
+   const l=Math.max(0,x-reach)-left,m=Math.min(gw-1,x+reach)-left+1,t=Math.max(0,y-reach)-top,b=Math.min(gh-1,y+reach)-top+1
    const mean=(total[b*wide+m]-total[t*wide+m]-total[b*wide+l]+total[t*wide+l])/((m-l)*(b-t))
    a[i]+=(mean-a[i])*w*Math.min(1,share/steps)
   })
@@ -183,9 +187,9 @@ export function smoothGround(a,n,p,r,{push,from=p}){
 }
 // Moves the ground towards one height. With edges, the rim of the map is kept.
 export function flattenGround(a,n,p,r,{brush,push,target,edges=false,from=p}){
- const share=dabShare(r,push)/1000
+ const share=dabShare(r,push)/1000,{w:gw,h:gh}=dims(n)
  sweep(n,from,p,r,brush,(i,w,x,y)=>{
-  if(edges)w*=Math.min(1,x/4,y/4,(n-1-x)/4,(n-1-y)/4)
+  if(edges)w*=Math.min(1,x/4,y/4,(gw-1-x)/4,(gh-1-y)/4)
   a[i]+=(target-a[i])*(1-Math.exp(-w*share))
  })
 }

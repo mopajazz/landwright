@@ -1,6 +1,7 @@
-import {holdAmount,brushDefaults,sampleBlend,sweepRidge} from 'lw/sculpt.mjs'
-import {BRUSHES,SOFT,box,brushShape,carryOver,flattenGround,raiseGround,smoothGround,sweep} from 'lw/pocket-brushes.mjs'
-import {brushPicture} from 'lw/pocket-brush-pictures.mjs'
+import {holdAmount,brushDefaults} from 'lw/sculpt.mjs'
+import {BRUSHES,SOFT,box,brushShape,carryOver,raiseGround,sweep} from 'lw/brush-shapes.mjs'
+import {feathered,keepSculpting,linePass,sculpt,sculptAlong} from 'lw/strokes.mjs'
+import {brushPicture} from 'lw/brush-pictures.mjs'
 import {terrainScale,pickTerrain,pickAround,projectTerrain,sampleTerrain} from 'lw/pocket-camera.mjs'
 const $=s=>document.querySelector(s), canvas=$('canvas'), msg=$('#msg')
 let timer
@@ -1048,20 +1049,20 @@ function palette(){
 
 function configure(){
  const name=choices[mode],cfg=current()
- const sculpt=mode==='Sculpt'
+ const sculpting=mode==='Sculpt'
  if(mode!=='Paint')delete cfg.opacity
- if(source&&sculpt){cfg.floor=source.src.floor;cfg.ceiling=source.src.ceiling}
+ if(source&&sculpting){cfg.floor=source.src.floor;cfg.ceiling=source.src.ceiling}
  for(const key of controls){
   if(key==='opacity'&&mode!=='Paint')continue
   const el=$('#'+key)
   el.value=cfg[key]??(key==='grass'?2:brushDefaults[key]??specs[key][3]);cfg[key]=+el.value;setting(key)
  }
- $('#strength').parentNode.hidden=!sculpt
+ $('#strength').parentNode.hidden=!sculpting
  $('#opacity').parentNode.hidden=mode!=='Paint'
  $('#density').parentNode.hidden=name!=='Forest'
  $('#target').parentNode.hidden=$('#flatten').hidden=name!=='Flatten'
  $('#edges').checked=cfg.edges!==false
- $('#limits').hidden=!sculpt||name==='Smooth'
+ $('#limits').hidden=!sculpting||name==='Smooth'
  $('#growth').hidden=name!=='Grass'
  $('#tips').hidden=$('#square').hidden=inHand()===SOFT;$('#ways').hidden=!['Sculpt','Paint'].includes(mode)
  const range=variants[ids[name]]
@@ -1317,15 +1318,13 @@ function blendCell(i,code,alpha,before){
  return changed
 }
 function stamp(p,amount=1,from=p){
- const {k,r,strength,opacity,grass,layer,config,before,brush}=stroke
+ const {k,r,opacity,grass,layer,config,brush}=stroke
  if(layer==='Paint'&&!opacity)return
  if(layer==='Land'){stroke.coast.add(from,p,r);stroke.drawn=true;redraw=true;return}
  let applied=false
  if(layer==='Sculpt'){
-  const surface=stroke.preview,push=strength*amount,{floor,ceiling,target,edges}=config,{x0,y0,x1,y1}=box(N,from||p,p,r)
-  if(reliefTool())raiseGround(surface,N,p,r,{brush,dir:k==='Raise'?1:-1,push,pre:before[0],floor,ceiling,from,taper:feathered()})
-  else if(k==='Smooth')smoothGround(surface,N,p,r,{push,from})
-  else flattenGround(surface,N,p,r,{brush,push,from,target:clamp(target,floor,ceiling),edges:edges!==false})
+  const surface=stroke.preview,{x0,y0,x1,y1}=box(N,from||p,p,r)
+  sculpt(surface,N,stroke,p,amount,from)
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
    let i=x+y*N,old=bed[i]
    bed[i]=surface[i]
@@ -1357,14 +1356,6 @@ function stamp(p,amount=1,from=p){
  })
  if(applied){if(layer==='Paint')refreshMaterials=true;dirty=true;stroke.changed=true;if(hinting){hinting=false;msg.style.opacity=0}}
 }
-function reliefTool(){
- return stroke.layer==='Sculpt'&&(stroke.k==='Raise'||stroke.k==='Lower')
-}
-// A soft ridge grows behind the moving tip. Each pass sweeps only
-// newly travelled ground. The tail stays tapered when motion stops.
-function feathered(){
- return reliefTool()&&stroke.brush.kind==='soft'&&!stroke.line
-}
 // Land is worked out once per frame from the whole stroke, not dab by dab.
 function drawCoast(){
  if(!stroke?.drawn)return
@@ -1373,32 +1364,17 @@ function drawCoast(){
  dirty=stroke.changed=true
  if(hinting){hinting=false;msg.style.opacity=0}
 }
-function segment(a,b){
- if(feathered())sweepRidge(stroke,a,b,stamp)
- else if(['Land','Paint'].includes(stroke.layer)||reliefTool())stamp(b,1,a)
- else sampleBlend(a,b,stroke.r,stamp)
-}
-// Spread this frame's growth along the path since the last one, so a quick
-// drag stays smooth.
-function build(now,dt){
- const amount=holdAmount(stroke,now,dt),to=stroke.q,from=stroke.built||to
- stroke.built=to
- if(!amount)return
- const n=Math.max(1,Math.ceil(Math.hypot(to.x-from.x,to.y-from.y)/Math.max(1,stroke.r*.25)))
- for(let j=1;j<=n;j++)stamp({x:mix(from.x,to.x,j/n),y:mix(from.y,to.y,j/n)},amount/n,null)
- readPoint(to)
-}
 // A straight line is laid afresh from the untouched ground whenever it is aimed
-// or grows. Smooth and Flatten do as much to each spot as a pass by hand would.
+// or grows.
 function drawLine(){
  const q=stroke?.aimed
  if(!q)return
- const {before,origin,r,layer}=stroke,pass=layer==='Paint'||reliefTool()?1:2*r/Math.min(3,r*.6)
+ const {before,origin,layer}=stroke
  stroke.aimed=null;stroke.changed=false;dirty=true
  if(layer==='Paint'){
   paint.set(before[1]);baseCoat.set(before[2]);coverage.set(before[3]);extraCoats=new Map(before[4]);stroke.mask.fill(0);refreshMaterials=true
  }else{bed.set(before[0]);stroke.preview.set(bed)}
- stamp(q,(1+stroke.grown)*pass,origin)
+ stamp(q,layer==='Paint'?1:(1+stroke.grown)*linePass(stroke),origin)
  readPoint(q)
 }
 function readPoint(q){
@@ -1446,16 +1422,17 @@ canvas.onpointerdown=e=>{
    say('Show and unlock the affected layers in Studio first.');return
   }
  }
- const cfg={...current()},sculpt=mode==='Sculpt'
+ const cfg={...current()},sculpting=mode==='Sculpt'
  if(source){cfg.floor=source.src.floor;cfg.ceiling=source.src.ceiling}
  hover=q;stroke={before:snap(),mesh:meshStep(),surface:meshStep()===1?{...surface,z:surface.z.slice()}:null,mask:mode==='Paint'?new Uint8Array(L):null,config:cfg,layer:mode,r:radius,grass:cfg.grass,
- strength:cfg.strength,opacity:mode==='Paint'?cfg.opacity/100:undefined,
- preview:sculpt?bed.slice():null,around:outskirts.hold(),k:choices[mode],q,start:performance.now(),p,origin:q,last:q,
- brush:{...inHand()},line:!!cfg.straight&&(sculpt||mode==='Paint'),grown:0,still:p}
- if(mode==='Land')stroke.coast=coastStroke(stroke.before[0],N,sea,choices.Land==='Remove')
+ tool:choices[mode].toLowerCase(),strength:cfg.strength,floor:cfg.floor,ceiling:cfg.ceiling,target:cfg.target,edges:cfg.edges!==false,opacity:mode==='Paint'?cfg.opacity/100:undefined,
+ preview:sculpting?bed.slice():null,around:outskirts.hold(),k:choices[mode],q,start:performance.now(),p,origin:q,last:q,
+ brush:{...inHand()},line:!!cfg.straight&&(sculpting||mode==='Paint'),grown:0,still:p}
+ stroke.pre=stroke.before[0]
+ if(mode==='Land')stroke.coast=coastStroke(stroke.pre,N,sea,choices.Land==='Remove')
  lockedScale=terrainScale(W,H,cam);lockedStep=stroke.mesh
  if(stroke.line){stroke.aimed=q;drawLine()}
- else if(!feathered())stamp(q,mode==='Water'?6:1)
+ else if(!feathered(stroke))stamp(q,mode==='Water'?6:1)
  readPoint(q)
  redraw=true
 }
@@ -1476,11 +1453,11 @@ canvas.onpointermove=e=>{
  if(!q){stroke.q=null;stroke.path=null;return}
  if(!stroke.dragged){
   const small=Math.hypot(p.x-stroke.p.x,p.y-stroke.p.y)<3
-  if(small&&feathered())return
+  if(small&&feathered(stroke))return
   if(!small)stroke.dragged=true
  }
  if(stroke.line)stroke.aimed=q
- else if(!stroke.q){if(!feathered())stamp(q);stroke.last=q}
+ else if(!stroke.q){if(!feathered(stroke))stamp(q);stroke.last=q}
  else{
   const a=stroke.last,d=Math.hypot(a.x-q.x,a.y-q.y)
   if(stroke.layer==='Water'){
@@ -1489,7 +1466,8 @@ canvas.onpointermove=e=>{
    stroke.last=q
   }else{
    // Deposit the entire travelled distance while the pointer is down.
-   segment(a,q)
+   if(stroke.layer==='Sculpt')sculptAlong(stroke,a,q,stamp)
+   else stamp(q,1,a)
    stroke.last=q
   }
  }
@@ -1584,14 +1562,11 @@ function frame(t){
   if(more){stroke.grown+=more;stroke.aimed=stroke.q}
  }
  drawCoast();drawLine()
- if(stroke?.q&&!stroke.line&&!['Paint','Land'].includes(stroke.layer)&&t-stroke.start>80){
-  if(stroke.layer==='Water')stamp(stroke.q,clamp(t-previous,0,50)*.081)
-  else if(reliefTool())build(t,t-previous)
-  else if(t-(stroke.moved||stroke.start)>180){
-   stroke.credit=(stroke.credit||0)+clamp(t-Math.max(previous,(stroke.moved||stroke.start)+180),0,50)*.06
-   while(stroke.credit>=1){stamp(stroke.q);stroke.last=stroke.q;stroke.credit--}
-   readPoint(stroke.q)
-  }
+ if(stroke&&!stroke.line&&t-stroke.start>80){
+  if(stroke.layer==='Sculpt'){
+   keepSculpting(stroke,t,t-previous,stamp)
+   if(stroke.q)readPoint(stroke.q)
+  }else if(stroke.layer==='Water'&&stroke.q)stamp(stroke.q,clamp(t-previous,0,50)*.081)
  }
  previous=t
  if(redraw||dirty)adapt(t)

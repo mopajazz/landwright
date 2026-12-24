@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import './support/app-modules.mjs';
-const {BRUSHES}=await import('../app/lw/pocket-brushes.mjs');
-const {brushPicture}=await import('../app/lw/pocket-brush-pictures.mjs');
+const {BRUSHES}=await import('../app/lw/brush-shapes.mjs');
+const {brushPicture}=await import('../app/lw/brush-pictures.mjs');
 const W=93,H=57,SNOW=[224,232,237],LAVA=[236,97,37];
 const PAINTS={Grass:[152,171,86],Moss:[125,150,59],Forest:[66,119,84],Jungle:[18,130,93],Cove:[101,154,123],Snow:SNOW,Loam:[146,100,68],Scree:[165,153,131],Lava:LAVA};
 const TOOLS=[{tool:'Raise'},{tool:'Lower'},{tool:'Flatten'},{tool:'Clear'},...Object.entries(PAINTS).map(([tool,color])=>({tool,color}))];

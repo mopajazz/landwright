@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import './support/app-modules.mjs';
 const {brushWeight,scaledStrength,strengthStroke,sweepRidge}=await import('../app/lw/sculpt.mjs');
-const {BRUSHES,brushShape,carryOver,drift,raiseGround,smoothGround,flattenGround,sweep,SOFT}=await import('../app/lw/pocket-brushes.mjs');
+const {BRUSHES,brushShape,carryOver,drift,raiseGround,smoothGround,flattenGround,sweep,SOFT}=await import('../app/lw/brush-shapes.mjs');
 const KINDS=BRUSHES.map(([id])=>id),ROUND_AND_SQUARE=[false,true];
 // Every cell a brush can reach, as {x, y, d, w}: where, how far out (1 is the edge), how strongly.
 function marks(kind,{r=12,square=false,relief=false,cx=128,cy=128}={}){
@@ -283,5 +283,45 @@ test('rivers and lakes keep the brush they had',()=>{
     const now=new Map;
     sweep(N,A,A,r,SOFT,(i,w)=>now.set(i,w));
     for(let i=0;i<N*N;i++)assert.ok(Math.abs((now.get(i)||0)-brushWeight(i%N,i>>8,A.x,A.y,r,'soft'))<1e-6,`size ${2*r}, cell ${i}`);
+  }
+});
+
+// Studio's maps come in several sizes, wide and tall ones too.
+const spread=(w,h)=>Float32Array.from({length:w*h},(_,i)=>80+6*Math.sin((i%w)/9)+5*Math.cos(Math.floor(i/w)/7));
+const works={
+  raise:(a,n,p,q,pre)=>raiseGround(a,n,p,14,{brush:{kind:'rough'},push:45,pre,floor:20,ceiling:190,from:q,steepest:9}),
+  smooth:(a,n,p,q)=>smoothGround(a,n,p,14,{push:90,from:q}),
+  flatten:(a,n,p,q)=>flattenGround(a,n,p,14,{brush:{kind:'sharp',square:true},push:90,target:100,from:q})
+};
+test('a wide or tall map takes a stroke just as a square one does',()=>{
+  for(const [w,h] of [[200,120],[120,200]])for(const [name,work] of Object.entries(works)){
+    // The same ground cut out of a square map that has room on every side of the stroke.
+    const n=200,big=spread(n,n),cut=a=>Float32Array.from({length:w*h},(_,i)=>a[Math.floor(i/w)*n+i%w]),small=cut(big),was=small.slice(),from={x:40,y:50},to={x:75,y:62};
+    work(big,n,to,from,big.slice());work(small,{w,h},to,from,small.slice());
+    const want=cut(big);let changed=0;
+    for(let i=0;i<want.length;i++){assert.ok(Math.abs(want[i]-small[i])<1e-4,`${name} on ${w} by ${h}, cell ${i%w}, ${Math.floor(i/w)}`);if(Math.abs(want[i]-was[i])>1e-3)changed++}
+    assert.ok(changed>500,`${name} hardly changed anything`);
+  }
+});
+test('strokes reach the far edges of a wide or tall map and stop there',()=>{
+  for(const [w,h] of [[200,120],[120,200]])for(const [name,work] of Object.entries(works)){
+    for(const p of [{x:w-1,y:h/2},{x:w/2,y:h-1},{x:w-1,y:h-1},{x:0,y:h-1},{x:w+300,y:20}]){
+      const a=spread(w,h),pre=a.slice();
+      work(a,{w,h},p,{x:p.x-3,y:p.y-3},pre);
+      assert.ok(a.every(Number.isFinite),name);
+      for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(a[y*w+x]!==pre[y*w+x])assert.ok(Math.hypot(x-p.x,y-p.y)<14*1.5+5,`${name} changed ${x}, ${y} from ${p.x}, ${p.y}`);
+      if(p.x<w)assert.ok(a.some((v,i)=>v!==pre[i]),`${name} did nothing at ${p.x}, ${p.y}`);
+    }
+  }
+});
+test('a cliff is as steep as the size of the map allows, and no steeper',()=>{
+  for(const n of [128,256,512,{w:256,h:180}]){
+    const {w,h}=typeof n==='number'?{w:n,h:n}:n,a=new Float32Array(w*h).fill(84),pre=a.slice();
+    for(let k=0;k<200;k++)raiseGround(a,n,{x:w/2,y:h/2},12,{brush:{kind:'sharp'},push:45,pre,floor:20,ceiling:190,from:null});
+    let most=0;
+    for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++)most=Math.max(most,Math.abs(a[y*w+x]-a[y*w+x+1]),Math.abs(a[y*w+x]-a[y*w+x+w]));
+    const limit=2.5/(.65*Math.max(w,h)/512);
+    assert.ok(most<=limit+.1,`${w} by ${h}: ${most}, the limit is ${limit}`);
+    assert.ok(most>limit*.6,`${w} by ${h}: only ${most} of ${limit}`);
   }
 });
