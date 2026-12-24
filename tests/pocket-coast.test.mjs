@@ -58,3 +58,21 @@ test('removing where there is only open sea counts as no change',()=>{
   const s=coastStroke(sea,N,SEA,true),out=sea.slice();s.add(line[0],line[1],12);
   assert.equal(s.apply(out),false);assert.deepEqual(out,sea);
 });
+// Where the ground meets the water between two cells, along each column of the map.
+function shoreline(a,x0,x1,y0,y1){
+  const line=[];
+  for(let x=x0;x<=x1;x++)for(let y=y0;y<y1;y++){const u=a[at(x,y)]-SEA,v=a[at(x,y+1)]-SEA;if(u<=0&&v>0){line.push(y+u/(u-v));break}}
+  return line;
+}
+test('the shoreline follows the stroke smoothly instead of stepping from cell to cell',()=>{
+  for(const remove of [false,true]){
+    const a=draw(remove?flat(SEA+LAND_RISE):sea,[{x:20,y:58},{x:108,y:76}],{r:20,remove}).map(h=>remove?2*SEA-h:h);
+    const line=shoreline(a,36,92,20,70);assert.equal(line.length,57);
+    // A step shows as a jump that the next column does not carry on.
+    let kinks=0;for(let k=1;k<line.length-1;k++)if(Math.abs(line[k+1]-2*line[k]+line[k-1])>.55)kinks++;
+    assert.ok(kinks<=2,`${kinks} steps along ${line.length} cells of ${remove?'cut':'drawn'} shore`);
+    // It crosses between cells at every depth, not always halfway.
+    const part=line.map(v=>v-Math.floor(v));
+    assert.ok(part.filter(v=>v<.25||v>.75).length>line.length*.3,'the waterline can lie anywhere between two cells');
+  }
+});

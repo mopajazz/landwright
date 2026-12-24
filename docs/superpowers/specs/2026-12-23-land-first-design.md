@@ -37,8 +37,8 @@
 - The edge of a broad wood is ragged, so a brush mark doesn't show. Something still grows wherever Forest was painted. A thin row of trees is left whole, and a painted biome keeps its edge because it brings its own ground.
 - A wood always grows back the same way, however it was painted, undone or reopened.
 - The sea goes on past the edge of the map in every view but Heightmap (the owner's choice, over fading the edges). Land that touches the edge gets a natural coast beyond it. That coast is worked out from the map and never saved.
+- The shoreline runs exactly where the edge of the Land stroke does, so it no longer steps from cell to cell. Coasts drawn earlier keep their shape until they are redrawn.
 - Only the map itself can be edited. A brush may hang over its edge. A touch wholly past it says so, and the map's edge lights up for a moment.
 
 **Known, not fixed yet**
-- The Land brush gives every cell along the water nearly the same height, so narrow channels show small steps along the shore.
 - Painted Scree has a blotchy pattern that looks pixelated.

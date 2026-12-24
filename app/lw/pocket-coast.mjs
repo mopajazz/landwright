@@ -19,8 +19,10 @@ function profile(points){
   return table[k]+(table[k+1]-table[k])*(q-k)
  }
 }
-export const rise=profile([[0,.4],[3,1.7],[7,LAND_RISE]])
-export const drop=profile([[0,.4],[2,1.4],[7,4],[12,8],[19,SEA_DROP],[35,DEEPEST]])
+// Both start from nothing, so the waterline runs exactly where the stroke's edge
+// does and can lie anywhere between two cells.
+export const rise=profile([[0,0],[1,1],[3,1.8],[7,LAND_RISE]])
+export const drop=profile([[0,0],[1,1],[2,1.5],[7,4],[12,8],[19,SEA_DROP],[35,DEEPEST]])
 
 function hash(x,y){const v=Math.sin(x*127.1+y*311.7)*43758.5453;return v-Math.floor(v)}
 export function noise(x,y){
@@ -89,7 +91,7 @@ export function coastStroke(before,n,sea,remove=false){
    // Drawn ground is measured from the water, cut ground from the land that is left.
    const far=distances(n,box,remove?land:i=>!land(i))
    for(let y=box.y0;y<=box.y1;y++)for(let x=box.x0;x<=box.x1;x++){
-    const i=y*n+x,s=inside[i],h=before[i],d=far[(y-box.y0)*w+x-box.x0]-.5
+    const i=y*n+x,s=inside[i],h=before[i],d=far[(y-box.y0)*w+x-box.x0]-1
     if(remove){
      if(s>0)out[i]=Math.min(h,sea-Math.min(SEA_DROP,drop(Math.max(s,d)/width[i])))
      else out[i]=h>sea&&s>-INLAND?Math.min(h,s<=-7?h:sea+rise(-s)):h
