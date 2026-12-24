@@ -2,7 +2,8 @@
 // writes what it changed. That is the browser's database, or where it is
 // blocked its much smaller text store.
 //
-// For each map: an index {blocks: [numbers], picture} and one entry per block.
+// For each map: an index {blocks: [numbers], picture, bare} and one entry per block.
+// The picture is for the list of maps; bare says that no woods grow by themselves.
 const NAME='landwright-pocket',STORE='ground'
 const request=r=>new Promise((resolve,reject)=>{r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})
 const finished=tx=>new Promise((resolve,reject)=>{tx.oncomplete=()=>resolve();tx.onerror=tx.onabort=()=>reject(tx.error||Error('Not saved'))})
@@ -20,14 +21,14 @@ function database(db){
    if(!index)return null
    const [parts]=open('readonly'),data=await Promise.all(index.blocks.map(b=>request(parts.get(`${id}/${b}`))))
    if(data.some(part=>!part))throw Error('Incomplete map')
-   return {blocks:new Map(index.blocks.map((b,k)=>[b,data[k]])),picture:index.picture}
+   return {...index,blocks:new Map(index.blocks.map((b,k)=>[b,data[k]]))}
   },
   async picture(id){const [store]=open('readonly');return (await request(store.get(`${id}`)))?.picture??null},
-  write(id,changes,picture){
+  write(id,changes,about){
    const [store,tx]=open('readwrite'),done=finished(tx),index=store.get(`${id}`)
    index.onsuccess=()=>{
     for(const [b,data] of changes)data?store.put(data,`${id}/${b}`):store.delete(`${id}/${b}`)
-    store.put({blocks:merge(index.result,changes),picture},`${id}`)
+    store.put({...about,blocks:merge(index.result,changes)},`${id}`)
    }
    return done
   },
@@ -50,15 +51,15 @@ function text(storage){
   async read(id){
    const found=index(id)
    if(!found)return null
-   return {blocks:new Map(found.blocks.map(b=>{
+   return {...found,blocks:new Map(found.blocks.map(b=>{
     const data=get(keyFor(id,b))
     if(data===null)throw Error('Incomplete map')
     return [b,toBytes(data)]
    })),picture:toBytes(found.picture)}
   },
   async picture(id){const found=index(id);return found&&toBytes(found.picture)},
-  async write(id,changes,picture){
-   const next=[...[...changes].map(([b,data])=>[keyFor(id,b),data&&toText(data)]),[keyFor(id),JSON.stringify({blocks:merge(index(id),changes),picture:toText(picture)})]]
+  async write(id,changes,about){
+   const next=[...[...changes].map(([b,data])=>[keyFor(id,b),data&&toText(data)]),[keyFor(id),JSON.stringify({...about,blocks:merge(index(id),changes),picture:toText(about.picture)})]]
    const before=next.map(([key])=>[key,get(key)])
    try{for(const [key,value] of next)value===null?drop(key):storage.setItem(key,value)}
    catch(error){

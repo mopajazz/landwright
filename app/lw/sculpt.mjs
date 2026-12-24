@@ -26,7 +26,7 @@ export function sweepRidge(stroke,a,b,stamp){
  if(d<1e-6)return
  const r=stroke.r
  // A large brush should reach full strength even on a short drag.
- const taper=Math.min(r,10)
+ const taper=stroke.tip??Math.min(r,10)
  const path=stroke.path??=[{...a,s:0}]
  const end=path.at(-1).s+d
  path.push({...b,s:end})
@@ -48,8 +48,8 @@ export function sweepRidge(stroke,a,b,stamp){
 }
 
 export const brushDefaults={size:24,strength:45,target:80}
-export function sampleBlend(a,b,r,stamp){
- const d=Math.hypot(a.x-b.x,a.y-b.y),spacing=Math.min(3,r*.6)
+export function sampleBlend(a,b,r,stamp,spacing=Math.min(3,r*.6)){
+ const d=Math.hypot(a.x-b.x,a.y-b.y)
  if(d<=1e-5)return
  const count=Math.ceil(d/spacing)
  for(let j=1;j<=count;j++)stamp({x:mix(a.x,b.x,j/count),y:mix(a.y,b.y,j/count)},d/(spacing*count))

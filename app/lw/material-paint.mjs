@@ -25,8 +25,14 @@ export function decodeMaterialCoverage(encoded, n, channels=legacyChannels) {con
   return Uint8Array.from(binary, c => c.charCodeAt(0));
 }
 
+// Files marked version 10 or later hold every material. Maps that use only the
+// first ones have also been saved with just those, so go by the length.
+function channelsIn(encoded, n, version) {const{w:gw,h:gh}=dims(n);
+  return version >= 10 && encoded?.length !== 4 * Math.ceil(gw*gh*legacyChannels / 3) ? MATERIAL_IDS.length : legacyChannels;
+}
+
 export function validateMaterialCoverage(encoded, n, paintAlpha, version=9) {const{w:gw,h:gh}=dims(n);
-  const channels = version >= 10 ? MATERIAL_IDS.length : legacyChannels;
+  const channels = channelsIn(encoded, n, version);
   const bytes = decodeMaterialCoverage(encoded, n, channels);
   if (paintAlpha?.length !== gw*gh) invalid();
   for (let i = 0; i < paintAlpha.length; i++) {
@@ -40,7 +46,7 @@ export function validateMaterialCoverage(encoded, n, paintAlpha, version=9) {con
 
 export function loadProjectMaterials(encoded, n, version) {const{w:gw,h:gh}=dims(n);
   const channels = MATERIAL_IDS.length;
-  if (version >= 10 || !encoded) return decodeMaterialCoverage(encoded, n, channels);
+  if (!encoded || channelsIn(encoded, n, version) === channels) return decodeMaterialCoverage(encoded, n, channels);
   const legacy = decodeMaterialCoverage(encoded, n);
   const weights = new Uint8Array(gw*gh*channels);
   for (let i = 0; i < gw*gh; i++) {

@@ -6,7 +6,7 @@
 //   line (it is a straight one), start, moved and dragged (see holdAmount),
 //   q (where the pointer is on the map, null when it is off it).
 // The app turns each dab(p, amount, from) into a call of sculpt.
-import {flattenGround,raiseGround,smoothGround} from 'lw/brush-shapes.mjs'
+import {flattenGround,raiseGround,smoothGround,tipOf} from 'lw/brush-shapes.mjs'
 import {holdAmount,LONGEST_FRAME,sampleBlend,sweepRidge} from 'lw/sculpt.mjs'
 
 const mix=(a,b,t)=>a+(b-a)*t
@@ -14,6 +14,10 @@ const mix=(a,b,t)=>a+(b-a)*t
 export const raises=({tool})=>tool==='raise'||tool==='lower'
 // A soft ridge grows behind the moving tip. The tail stays tapered when it stops.
 export const feathered=stroke=>raises(stroke)&&stroke.brush.kind==='soft'&&!stroke.line
+
+// How far apart the dabs of Smooth and Flatten lie. Seen from afar (see brushShape)
+// they lie farther apart, so a drag across the screen takes no more of them.
+const spacing=({r,brush})=>Math.min(3*(brush.grain||1),r*.6)
 
 // Works heights a, on map n, at p or all the way there from another point.
 export function sculpt(a,n,stroke,p,amount=1,from=p){
@@ -25,9 +29,9 @@ export function sculpt(a,n,stroke,p,amount=1,from=p){
 
 // What the pointer passed on its way from a to b.
 export function sculptAlong(stroke,a,b,dab){
- if(feathered(stroke))sweepRidge(stroke,a,b,dab)
+ if(feathered(stroke)){stroke.tip??=tipOf(stroke.brush,stroke.r);sweepRidge(stroke,a,b,dab)}
  else if(raises(stroke))dab(b,1,a)
- else sampleBlend(a,b,stroke.r,dab)
+ else sampleBlend(a,b,stroke.r,dab,spacing(stroke))
 }
 
 // What a brush adds because it is still down. Call this once per frame.
@@ -51,4 +55,4 @@ export function keepSculpting(stroke,now,dt,dab){
 
 // How many dabs' worth a straight line lays at once. Smooth and Flatten do as much
 // to each spot as a pass by hand would.
-export const linePass=stroke=>raises(stroke)?1:2*stroke.r/Math.min(3,stroke.r*.6)
+export const linePass=stroke=>raises(stroke)?1:2*stroke.r/spacing(stroke)

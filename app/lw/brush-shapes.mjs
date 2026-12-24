@@ -163,6 +163,10 @@ export function brushPatches(n,brush,r,relief,x,y){
 const LIFT={soft:1.35,rough:1.5}
 const dabHeight=(kind,r)=>15.7*r/(r+4)*(LIFT[kind]||1)
 
+// How far the front of a moving Soft brush takes to fade. Seen from afar it is as
+// long on screen as close by.
+export const tipOf=(brush,r)=>Math.min(r,10*(brush?.grain||1))
+
 // Raises (dir 1) or lowers (dir -1) the ground. It ends up at least so far from
 // pre, the ground before the stroke, and going over it again adds nothing. With
 // from null, the dab adds to what is there. A taper eases the front of a moving
@@ -170,7 +174,7 @@ const dabHeight=(kind,r)=>15.7*r/(r+4)*(LIFT[kind]||1)
 // default about 68 degrees, so it makes cliffs and not needles.
 export function raiseGround(a,n,p,r,{brush,dir=1,push,pre,floor,ceiling,from=p,taper=false,steepest=spikeSlope(n)}){
  const start=from||p,tall=push/100*dabHeight(brush.kind,r),base=from?pre:a
- const dx=p.x-start.x,dy=p.y-start.y,long=Math.hypot(dx,dy),front=taper&&long?1/(long*Math.min(r,10)):0
+ const dx=p.x-start.x,dy=p.y-start.y,long=Math.hypot(dx,dy),front=taper&&long?1/(long*tipOf(brush,r)):0
  sweep(n,start,p,r,brush,(i,w,x,y)=>{
   if(front){
    const ahead=((x-p.x)*dx+(y-p.y)*dy)*front

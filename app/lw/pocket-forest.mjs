@@ -244,7 +244,7 @@ export function createForest(beds,n=256,origin=0){
   }
  }
  return {
-  grow,shade,wide,start,end,beds,data,bytes,room,
+  grow,disturb,shade,wide,start,end,beds,data,bytes,
   get count(){return count},get waiting(){return waiting.size},
   shadeAt(x,y){const at=(Math.round((y+.5)*DETAIL-.5)*wide+Math.round((x+.5)*DETAIL-.5))*2;return{shadow:shade[at]/255,floor:shade[at+1]/255}}
  }

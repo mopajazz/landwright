@@ -109,3 +109,27 @@ test('a stroke may say how steep its ground can get, for a map whose hills do no
   assert.ok(rise({})<4,`by its size ${rise({})}`);
   assert.ok(rise({steepest})>6&&rise({steepest})<8,`as told ${rise({steepest})}`);
 });
+test('from afar, a drag across the screen takes no more dabs than up close and does as much to each spot',()=>{
+  const drag=(grain)=>{let dabs=0,sum=0;sculptAlong({tool:'smooth',brush:{kind:'soft',grain},r:12*grain},{x:0,y:0},{x:60*grain,y:0},(p,amount)=>{dabs++;sum+=amount});return {dabs,sum}};
+  const near=drag(1),far=drag(10);assert.equal(far.dabs,near.dabs);assert.ok(Math.abs(far.sum-near.sum)<1e-9);
+  assert.equal(linePass({tool:'smooth',brush:{kind:'soft',grain:10},r:120}),linePass({tool:'smooth',brush:{kind:'soft'},r:12}));
+});
+// The sharpest bend along a raised ridge, next to its crest, for a drag of twenty
+// moves with a frame of building after each. Relative to how high the ridge is.
+function roughness(grain){
+  const n=640,r=12*grain,long=5*r,y0=320,a=new Float32Array(n*n).fill(71),pre=a.slice();
+  const s={tool:'raise',brush:{kind:'soft',grain},r,strength:45,pre,floor:20,ceiling:190,steepest:7.7,start:0,dragged:true};
+  const dab=(p,amount=1,from=p)=>sculpt(a,n,s,p,amount,from);
+  let last=s.q={x:320-long/2,y:y0},t=100;
+  for(let k=1;k<=20;k++){
+    const q={x:320-long/2+long*k/20,y:y0+r*.4*Math.sin(k/5)};
+    sculptAlong(s,last,q,dab);last=s.q=q;s.moved=t;t+=16;keepSculpting(s,t,16,dab);
+  }
+  let worst=0,top=0;const row=(y0-Math.round(r*.4))*n;
+  for(let x=Math.round(320-long/2+r*.5);x<320+long/2-r*1.2;x++){worst=Math.max(worst,Math.abs(a[row+x-1]-2*a[row+x]+a[row+x+1]));top=Math.max(top,a[row+x]-71)}
+  return worst/top;
+}
+test('a ridge drawn from afar has no ledges across it: it is as smooth as one drawn close by',()=>{
+  const near=roughness(1);
+  for(const grain of [3,6])assert.ok(roughness(grain)<near*.8,`${grain} times farther: ${roughness(grain).toFixed(4)}, close by ${near.toFixed(4)}`);
+});
