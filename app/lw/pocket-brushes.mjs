@@ -177,7 +177,7 @@ export function smoothGround(a,n,p,r,{push,from=p}){
   sweep(n,from,p,r,SOFT,(i,w,x,y)=>{
    const l=Math.max(0,x-reach)-left,m=Math.min(n-1,x+reach)-left+1,t=Math.max(0,y-reach)-top,b=Math.min(n-1,y+reach)-top+1
    const mean=(total[b*wide+m]-total[t*wide+m]-total[b*wide+l]+total[t*wide+l])/((m-l)*(b-t))
-   a[i]+=(mean-a[i])*Math.min(1,w*share/steps)
+   a[i]+=(mean-a[i])*w*Math.min(1,share/steps)
   })
  }
 }

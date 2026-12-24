@@ -26,8 +26,9 @@
 **Calls made by the builder**
 - Studio's brushes stay exactly as they are. Pocket's live in their own module, which Studio can take over when it is brought in line.
 - Rough and Scattered follow a pattern fixed to the map, so strokes that cross or repeat agree with each other.
-- With Straight line, a press starts the line and dragging aims it. In Sculpt, resting builds it up and moving does not, so aiming slowly never makes it taller. It is equally steep on both sides.
-- Smooth keeps Straight line but not Square, which changed the ground by about one step.
+- With Straight line, a press starts the line and dragging aims it. In Sculpt, resting builds it up and moving does not, so aiming slowly never makes it taller. It is equally steep on both sides. A finger that strays less than 5 pixels counts as resting, because no hand is quite still.
+- Raise and Lower are at least as strong as before at every size, and stronger with small and very large brushes.
+- Smooth keeps Straight line but not Square, which changed the ground by about one step. It works right up to the edge of the map.
 - The mark on the ground shows where the brush will act, in place of Coast's star.
 - Settings people already have carry over: Hard is now Sharp, Coast is Rough, Grain is Scattered, the two square icons turn Square on, and Line becomes Soft with Straight line on.
 

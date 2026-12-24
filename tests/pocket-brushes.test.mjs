@@ -206,6 +206,14 @@ test('a small Smooth and a small Flatten still do something in one pass',()=>{
   assert.ok(rough(a)<.8*rough(before),`Smooth leaves ${rough(a)/rough(before)}`);
   assert.ok(stray(b)<.88*stray(before),`Flatten leaves ${stray(b)/stray(before)}`);
 });
+test('Smooth keeps its soft edge, however long it is held in a straight line',()=>{
+  // On ground that curves everywhere, what Smooth took away should fade out towards the rim.
+  const curved=()=>Float32Array.from({length:N*N},(_,i)=>90+.02*((i%N)-128)**2),a=curved(),was=curved(),r=24;
+  smoothGround(a,N,{x:128,y:160},r,{push:45*16*60,from:{x:128,y:96}});
+  const change=d=>Math.abs(a[cell(128+d,128)]-was[cell(128+d,128)]);
+  assert.ok(change(0)>.5,`the middle moved ${change(0)}`);
+  assert.ok(change(r-1)<.12*change(0)&&change(r-3)<.4*change(0),`3 cells from the rim it moved ${change(r-3)}, 1 cell from it ${change(r-1)}`);
+});
 test('Smooth leaves level ground and the average height alone',()=>{
   const a=flat();smoothGround(a,N,MIDDLE,30,{push:45});for(const h of a)assert.ok(Math.abs(h-84)<1e-3);
 });

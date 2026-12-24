@@ -307,9 +307,14 @@ void main(){
  vec2 shift=vec2(n(face*1.08),n(face*1.13+23.))-.5;
  vec2 uv=(p+.5+shift*.47+vec2(b-.5,c-.5)*.14)/256.;
  vec4 w=texture(layers,vec3(uv,0.)),e=texture(layers,vec3(uv,1.)),r=texture(layers,vec3(uv,2.));
- // Past the edge of the map its paint is mirrored, and gives way to the beach.
- float past=max(max(-p.x,p.x-255.),max(-p.y,p.y-255.));
- float keep=past>0.?smoothstep(1.5,6.,h+gr*8.)*(1.-smoothstep(9.,30.,past)):1.;
+ // Paint that reaches the edge of the map goes on past it as a mirror image, and
+ // gives way to the beach.
+ float past=max(max(-p.x,p.x-255.),max(-p.y,p.y-255.)),keep=1.;
+ if(past>0.){
+  vec2 edge=(clamp(p,0.,255.)+.5)/256.;
+  float reaches=dot(textureLod(layers,vec3(edge,0.),0.)+textureLod(layers,vec3(edge,1.),0.)+textureLod(layers,vec3(edge,2.),0.),vec4(1.));
+  keep=reaches*smoothstep(1.5,6.,h+gr*8.)*(1.-smoothstep(9.,30.,past));
+ }
  float amount=keep*dot(w+e+r,vec4(1.));
  if(amount>.001){
   vec4 g1=texture(layers,vec3(uv,3.))/max(w,vec4(.00392));
@@ -383,7 +388,7 @@ void main(){
   col=mix(col,pen,.8*edge);
  }
  if(styleID==4){
-  vec2 q=clamp(255.-abs(255.-abs(p))+vec2(a-.5,b-.5)*.21,vec2(0.),vec2(254.9999));
+  vec2 q=clamp(p+vec2(a-.5,b-.5)*.21,vec2(0.),vec2(254.9999));
   ivec2 k=ivec2(q);
   vec2 f=smoothstep(vec2(0.),vec2(1.),fract(q));
   col=mix(mix(region(k,h),region(k+ivec2(1,0),h),f.x),
