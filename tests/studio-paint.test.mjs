@@ -116,3 +116,14 @@ test('things from old projects are erased by hand, also with Straight line on',a
   press(40,64,{shiftKey:true});move([40,64],[70,64],{ms:200,shiftKey:true});lift(70,64,{shiftKey:true});turn(50);
   assert.deepEqual(state().marks.map(m=>m.y),[110]);
 });
+test('Shift in the middle of a stroke cannot erase from a locked layer',async()=>{
+  await fresh(PAINTS.trees);brush('sharp');set('size',60);press(64,64);lift(64,64);
+  PAINTS.sand();set('size',24);$('erase-target').value='forests';$('erase-target').dispatchEvent(new studio.w.Event('change'));
+  const lock=()=>doc.querySelector('[data-layer="forests"][data-action="locked"]').click();
+  for(const straight of [false,true]){
+    lock();brush('sharp',{straight});const {forest}=state();
+    press(50,64);move([50,64],[60,64],{ms:100});key('Shift','keydown',{shiftKey:true});move([60,64],[80,64],{ms:100,shiftKey:true});turn(50);lift(80,64,{shiftKey:true});key('Shift','keyup');turn(20);
+    assert.ok(same(forest,state().forest),`trees are gone, straight ${straight}`);lock();
+  }
+  press(50,64,{shiftKey:true});lift(50,64,{shiftKey:true});assert.ok(state().forest[cell(50,64)]<.5,'open again, it does erase');
+});

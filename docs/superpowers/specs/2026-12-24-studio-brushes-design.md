@@ -7,6 +7,7 @@
 - The switches **Square** and **Straight line** work with all four.
 - **Raise and Lower keep building for as long as the button is down.** Smooth and Flatten keep working while the pointer rests. Strength is the same as in Pocket, so never less than Studio had.
 - Pocket and Studio run the same stroke code. A fix to one reaches the other.
+- A slow computer or a large map builds as much in the same time. Before, a frame counted for 50 ms at most, so Raise lost strength below 20 frames a second.
 
 **What differs from Pocket, because Studio is Studio**
 - One brush for all tools, as before, just like Size.

@@ -2,7 +2,7 @@ import {shapes,newTerrain,applyStartBiomes} from 'lw/generation.mjs'
 import {brushDefaults,holdAmount} from 'lw/sculpt.mjs'
 import {BRUSHES,brushOutline,brushPatches,SOFT,sweep} from 'lw/brush-shapes.mjs'
 import {brushPictures} from 'lw/brush-pictures.mjs'
-import {feathered,keepSculpting,linePass,raises,sculpt,sculptAlong} from 'lw/strokes.mjs'
+import {feathered,keepSculpting,linePass,sculpt,sculptAlong} from 'lw/strokes.mjs'
 import {encodeHeightmap16, readHeightmap} from 'lw/heightmap.mjs';
 import {INK_BRUSHES,parchmentRelief,renderParchment} from 'lw/parchment.mjs';
 import {BIOME_BRUSHES,biomeCell,coveSetting,startBiomeCell} from 'lw/biome-paint.mjs';
@@ -89,7 +89,7 @@ const RELIEF_REDRAW=33,WET_DRY=.01;
 const easing=()=>!document.hidden&&!motionQuery?.matches;
 function terrainBed(){return easing()?relief.begin(heights):heights;}
 function landRelief(){if(relief.flush(heights)){field.wake();refresh();}}
-function markWet(i){if(!aimedLine&&field.depth[i]>WET){wet[i]=1;const x=i%N,y=(i-x)/N;wetBox=wetBox?{x0:Math.min(wetBox.x0,x),y0:Math.min(wetBox.y0,y),x1:Math.max(wetBox.x1,x),y1:Math.max(wetBox.y1,y)}:{x0:x,y0:y,x1:x,y1:y};}}
+function markWet(i){if(!aimedLine?.pre&&field.depth[i]>WET){wet[i]=1;const x=i%N,y=(i-x)/N;wetBox=wetBox?{x0:Math.min(wetBox.x0,x),y0:Math.min(wetBox.y0,y),x1:Math.max(wetBox.x1,x),y1:Math.max(wetBox.y1,y)}:{x0:x,y0:y,x1:x,y1:y};}}
 function dryWet(){if(!wetBox)return;let any=false;for(let y=wetBox.y0;y<=wetBox.y1;y++)for(let x=wetBox.x0,i=y*N+x;x<=wetBox.x1;x++,i++){const v=wet[i];if(v>0){wet[i]=field.depth[i]>WET?v:Math.max(0,v-WET_DRY);if(wet[i]>0)any=true;}}if(!any)wetBox=null;oceanDirty=true;}
 // One frame of easing: move the bed, let the water react, redraw the ground.
 function stepRelief(time){
@@ -968,7 +968,7 @@ function selectTool(t){if(!['raise','lower','flatten'].includes(t))$('cursor-hei
  $('forest-settings').hidden=$('forest-note').hidden=!(t==='paint'&&material===4);$('palette-section').hidden=t!=='paint';$('paint-status').textContent=t==='paint'?`${materials[material-1][0]} · Shift erases ${$('erase-target').selectedOptions[0]?.textContent||'paint'}`:`${materials[material-1][0]} selected · Use Paint (P) to apply.`;
  $('ink-palette').hidden=!isParchment();
  $('ink-palette-label').hidden=!isParchment();
- const paintName=biomeBrush?.name??(isParchment()&&inkSelected?INK_BRUSHES.find(brush=>brush.id===material)?.name:null)??materials[material-1][0];
+ const paintName=biomeBrush?.name??inkInHand()?.name??materials[material-1][0];
  if(t==='paint'&&isParchment()){
   $('paint-status').textContent=paintName;
  }
@@ -1173,6 +1173,8 @@ function chooseBrush(brush){
  selectTool(tool);
 }
 const showPictures=brushPictures([...$('brush-presets').querySelectorAll('canvas')]);
+const rgb=hex=>[1,3,5].map(k=>parseInt(hex.slice(k,k+2),16));
+const inkInHand=()=>isParchment()&&inkSelected?INK_BRUSHES.find(brush=>brush.id===material):null;
 const BIOME_COLORS={jungle:[18,130,93],volcanic:[186,70,51],alpine:[168,205,221],cove:[101,154,123]};
 function updateBrushUI(){
  draw2DBrush();
@@ -1184,7 +1186,8 @@ function updateBrushUI(){
  }
  for(const [id,on] of [['square',inHand.square],['straight',straight]]){$(id).classList.toggle('selected',on);$(id).setAttribute('aria-pressed',String(on));}
  if(!takesBrush(tool))return;
- const color=isSculptTool(tool)?null:tool==='path'?materials[+$('path-material').value-1][2]:biomeBrush?BIOME_COLORS[biomeBrush.key]:materials[material-1][2];
+ const ink=inkInHand(),color=isSculptTool(tool)?null:tool==='path'?materials[+$('path-material').value-1][2]
+  :biomeBrush?BIOME_COLORS[biomeBrush.key]:ink?rgb(ink.swatch):materials[material-1][2];
  showPictures({tool,square:inHand.square,color});
 }
 // Strength moves 1% below 10% and 5% above; other sliders one step. Shift takes four steps.

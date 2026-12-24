@@ -163,14 +163,15 @@ body:not(.sidebar-collapsed) #tools button.selected:before{left:8px;right:8px;to
 /* The brushes, each with a picture of what it does, and two switches for how they draw. */
 .brush-presets{display:grid;gap:4px}
 .brush-presets button{display:flex;align-items:center;justify-content:center;min-width:0;border:1px solid var(--border);border-radius:6px;font-size:10px;line-height:1.1;white-space:nowrap}
-#brush-presets{grid-template-columns:repeat(4,minmax(0,1fr))}
+#brush-presets{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
 #brush-presets button{flex-direction:column;gap:4px;padding:3px 0 5px}
 #brush-presets canvas{display:block;width:calc(100% - 6px);max-width:62px;aspect-ratio:62/38;border-radius:4px;box-shadow:0 0 0 1px #0004}
-#brush-ways{grid-template-columns:repeat(auto-fit,minmax(0,1fr));grid-auto-flow:column;margin-top:6px}
+#brush-ways{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin-top:6px}
 #brush-presets[hidden]+#brush-ways{margin-top:0}
-#brush-ways button{gap:6px;height:28px;padding:0 6px}
+#brush-ways button{gap:5px;height:28px;padding:0 2px}
 #brush-ways svg{width:15px;height:15px;flex:none}
-@container(max-width:214px){body:not(.sidebar-collapsed) #brush-presets{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container(max-width:226px){body:not(.sidebar-collapsed) #brush-presets{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container(max-width:192px){body:not(.sidebar-collapsed) #brush-ways{grid-auto-flow:row}}
 #palette-section[hidden]{display:none}
 #palette-section{display:flex;flex-direction:column;gap:4px}
 #palette-section>.panel-title{margin-bottom:6px}

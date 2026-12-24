@@ -40,6 +40,13 @@ test('every brush shows a picture of what it does with the tool in hand',()=>{
   for(const [name,data] of latest())assert.notEqual(data,loam.get(name),`${name}: the path looks the same in stone`);
   tool('raise');$('square').click();const square=latest();assert.notEqual(square.get('Soft'),raise.get('Soft'));$('square').click();
 });
+test('on parchment the pictures show the ink in hand',()=>{
+  const middle=()=>{turn(200);const {image}=pictures.findLast(p=>p.button.dataset.brush==='sharp'),i=4*(Math.floor(image.height/2)*image.width+(image.width>>1));return [...image.data.slice(i,i+3)]};
+  tool('paint');doc.querySelector('[data-material="1"]').click();const [r,g]=middle();assert.ok(g>r,'grass is green');
+  doc.querySelector('[data-view="parchment"]').click();doc.querySelector('[data-ink][data-material="1"]').click();
+  const ink=middle();assert.ok(ink[0]>ink[1]&&ink[1]>ink[2],`hatching is ${ink}, not brown`);
+  doc.querySelector('[data-view="terrain"]').click();const back=middle();assert.ok(back[1]>back[0],`back on the terrain it is ${back}`);
+});
 test('the keys do what the help and the tour say',async()=>{
   const size=()=>+$('size').value,step=(k,shiftKey)=>{const before=size();studio.key(k,'keydown',{shiftKey});return size()-before};
   tool('raise');studio.set('size',40);
