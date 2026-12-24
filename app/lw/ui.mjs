@@ -1,5 +1,5 @@
 const KEY='landwright-ui';
-export function normalizePreferences(value={}){let s=value&&typeof value==='object'?value:{};return{theme:s.theme==='light'?'light':'dark',sidebarWidth:Math.max(180,Math.min(360,Number.isFinite(s.sidebarWidth)?s.sidebarWidth:256)),collapsed:s.collapsed===true,rightCollapsed:s.rightCollapsed===true,preview3d:s.preview3d!==false};}
+export function normalizePreferences(value={}){let s=value&&typeof value==='object'?value:{};return{theme:s.theme==='light'?'light':'dark',sidebarWidth:Math.max(180,Math.min(360,Number.isFinite(s.sidebarWidth)?s.sidebarWidth:256)),collapsed:s.collapsed===true,rightCollapsed:s.rightCollapsed===true,preview3d:s.preview3d!==false,more:s.more===true};}
 export function effectiveSidebarWidth(preferred,viewport){return Math.max(128,Math.min(preferred,360,viewport-(viewport<=800?180:viewport<=1100?470:510)));}
 export function initUI(doc=document,storage=localStorage,{onLayout=()=>{},onPreview3d=()=>{}}={}){
  const $=id=>doc.getElementById(id),root=doc.documentElement,body=doc.body;let saved=null;try{saved=JSON.parse(storage.getItem(KEY));}catch{}let prefs=normalizePreferences(saved);if(!saved&&(globalThis.innerWidth||doc.defaultView?.innerWidth||1280)<800)prefs.collapsed=true;
@@ -16,6 +16,8 @@ export function initUI(doc=document,storage=localStorage,{onLayout=()=>{},onPrev
  for(let id of['preview3d-toggle','rail-preview3d'])if($(id))$(id).onclick=()=>setPreview3d(!prefs.preview3d);
  $('rail-settings').onclick=()=>{settingsOpen=!settingsOpen;body.classList.toggle('tool-settings-open',settingsOpen);$('rail-settings').setAttribute('aria-expanded',String(settingsOpen));};
  $('close-tool-settings').onclick=()=>{closeSettings();$('rail-settings').focus();};
+ const more=$('more-settings');
+ if(more){more.open=prefs.more;more.ontoggle=()=>{if(prefs.more===more.open)return;prefs.more=more.open;persist();if(more.open)more.scrollIntoView?.({block:'nearest'});};}
  const handle=$('sidebar-resizer');
  handle.onpointerdown=e=>{if(e.button!==0||prefs.collapsed)return;e.preventDefault();handle.setPointerCapture(e.pointerId);resizing={x:e.clientX,width:effectiveSidebarWidth(prefs.sidebarWidth,viewport())};body.classList.add('sidebar-resizing');};
  handle.onpointermove=e=>{if(!resizing)return;prefs.sidebarWidth=Math.max(Math.min(180,effectiveSidebarWidth(360,viewport())),effectiveSidebarWidth(resizing.width+e.clientX-resizing.x,viewport()));apply();};

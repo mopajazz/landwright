@@ -22,7 +22,7 @@ export const MATERIAL_NOTES = Object.freeze({
   10:'Low green cushions on damp, shaded ground.',
   11:'Cooling flows with glowing fissures.',
   12:'Folded, veined rock.',
-  4:'Trees, not ground colour. Set Density under Size and Opacity.'
+  4:'Trees, not ground colour. They keep clear of water, cliffs and paths.'
 });
 
 const FOREST = {id:4, name:'Forest', hex:'#355e43'};

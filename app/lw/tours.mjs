@@ -35,11 +35,11 @@ export const TOURS = [
   ], finish:'[data-tool="raise"]'},
   {id:'paint', title:'Paint and biomes', summary:'Ground materials, forest and biome brushes.', steps:[
     {click:'[data-tool="paint"]', target:'[data-tool="paint"]', title:'Paint', body:'Paint (P) colours the ground without changing its height.'},
-    {target:'#palette', title:'Brushes by what you paint', body:'Earth & Sediment, Rock & Stone, Land Cover and Biomes. Point at a swatch, or Tab to it, to see its name. Ground texture reacts to slope, shelter and nearby water on its own.'},
+    {target:'#palette', title:'Brushes by what you paint', body:'Earth & Sediment, Rock & Stone, Land Cover and Biomes. The one you pick is named above them. Point at a swatch, or Tab to it, to see its name first. Ground texture reacts to slope, shelter and nearby water on its own.'},
     {target:['[data-group="cover"]','#palette'], title:'Land cover and forest', body:'Grass, moss, snow and Forest. Forest paints trees as their own layer, with a density control; the ground colour stays underneath.'},
     {target:['[data-group="biomes"]','#palette'], title:'Biome brushes', body:'Jungle, Volcanic Field, Alpine Tundra and Appalachian Cove paint a mix of ground and trees in one stroke. Appalachian Cove fills sheltered hollows with woodland and leaves ridges rocky.'},
-    {target:'#opacity-label', title:'Opacity', body:'Lower opacity builds colour up gradually over several strokes. D and E step it.'},
-    {target:'#paint-status', title:'Erasing', body:'Hold Shift while you paint to erase. New worlds start with biome paint, and you can paint over or erase all of it.'},
+    {target:'#more-settings', title:'More', body:'Click More for the finer settings, such as opacity. Lower opacity builds colour up gradually over several strokes; D and E change it without opening More.'},
+    {target:['#toolkeys','#palette'], title:'Erasing', body:'Hold Shift while you paint to erase. New worlds start with biome paint, and you can paint over or erase all of it.'},
   ], finish:'[data-tool="raise"]'},
   {id:'share', title:'Views, print and export', summary:'Map styles, printing and downloads.', steps:[
     {target:parentOf('[data-view="terrain"]'), title:'Map styles', body:'Terrain, Heightmap, Biomes and Parchment, an inked style with its own brushes.'},
