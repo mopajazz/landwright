@@ -56,10 +56,21 @@ test('off the map nothing is added, and coming back does not draw a line across 
   assert.equal(stroke.a[cell(64,64)],between);
   assert.ok(stroke.a[cell(108,108)]>84);
 });
-test('a frame that comes late does not jump',()=>{
+test('a slow computer sculpts as much in the same time',()=>{
+  for(const tool of ['raise','smooth'])for(const moving of [false,true]){
+    if(moving&&tool==='smooth')continue;
+    const add=fps=>{
+      const stroke=begin(tool,{dragged:moving,moved:0}),dt=1000/fps;let sum=0;
+      for(let t=1000;t<4000-1e-6;t+=dt){if(moving)stroke.moved=t-1;keepSculpting(stroke,t,dt,(p,amount=1)=>{sum+=amount})}
+      return sum;
+    };
+    for(const fps of [20,10,5])assert.ok(Math.abs(add(fps)/add(60)-1)<.02,`${tool}: ${add(fps)} at ${fps} frames a second, ${add(60)} at 60`);
+  }
+});
+test('a frame that comes very late does not jump',()=>{
   for(const tool of ['raise','smooth']){
     const add=dt=>{let sum=0;keepSculpting(begin(tool),5000,dt,(p,amount=1)=>{sum+=amount});return sum};
-    assert.equal(add(4000),add(50));
+    assert.equal(add(4000),add(250));
   }
 });
 test('Soft grows gently behind the pointer, the others act right at it',()=>{

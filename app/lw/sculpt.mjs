@@ -111,8 +111,10 @@ export function sampleBlend(a,b,r,stamp){
 // lift, so stillness after a drag only counts once it is clearly a hold.
 // A straight line only builds at rest, or aiming it slowly would make it taller.
 const HOLD_RATE=6,PRESS_DELAY=80,MOVING=100,REST_DELAY=700
+// A slow computer builds as much in the same time. Only a real stall counts less.
+export const LONGEST_FRAME=250
 export function holdAmount({start,moved,dragged,line},now,dt){
  const moving=dragged&&!line&&now-moved<MOVING
  const holding=dragged?now-moved>REST_DELAY:now-start>PRESS_DELAY
- return moving||holding?HOLD_RATE*Math.min(dt,50)/1000:0
+ return moving||holding?HOLD_RATE*Math.min(dt,LONGEST_FRAME)/1000:0
 }

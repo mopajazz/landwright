@@ -6,7 +6,7 @@
 //   q (where the pointer is on the map, null when it is off it).
 // The app turns each dab(p, amount, from) into a call of sculpt.
 import {flattenGround,raiseGround,smoothGround} from 'lw/brush-shapes.mjs'
-import {holdAmount,sampleBlend,sweepRidge} from 'lw/sculpt.mjs'
+import {holdAmount,LONGEST_FRAME,sampleBlend,sweepRidge} from 'lw/sculpt.mjs'
 
 const mix=(a,b,t)=>a+(b-a)*t
 
@@ -44,7 +44,7 @@ export function keepSculpting(stroke,now,dt,dab){
  }
  const rest=now-(stroke.moved||stroke.start)-180
  if(rest<=0)return
- stroke.credit=(stroke.credit||0)+Math.min(rest,dt,50)*.06
+ stroke.credit=(stroke.credit||0)+Math.min(rest,dt,LONGEST_FRAME)*.06
  for(;stroke.credit>=1;stroke.credit--)dab(q)
 }
 

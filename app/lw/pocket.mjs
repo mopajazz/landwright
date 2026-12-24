@@ -1,7 +1,7 @@
 import {holdAmount,brushDefaults} from 'lw/sculpt.mjs'
 import {BRUSHES,SOFT,box,brushShape,carryOver,raiseGround,sweep} from 'lw/brush-shapes.mjs'
 import {feathered,keepSculpting,linePass,sculpt,sculptAlong} from 'lw/strokes.mjs'
-import {brushPicture} from 'lw/brush-pictures.mjs'
+import {brushPictures} from 'lw/brush-pictures.mjs'
 import {terrainScale,pickTerrain,pickAround,projectTerrain,sampleTerrain} from 'lw/pocket-camera.mjs'
 const $=s=>document.querySelector(s), canvas=$('canvas'), msg=$('#msg')
 let timer
@@ -1090,26 +1090,12 @@ for(const way of ['square','straight'])$('#'+way).onclick=()=>{
  remember();configure()
  if(on&&way==='straight')say(mode==='Paint'?'Drag to aim, lift to finish':'Drag to aim, hold still for more')
 }
-// A picture on each button shows what the brush does with the tool in hand. They
-// are drawn once the panel is open, one per frame so that it opens at once, and
-// then kept.
-const pictures=new Map
-let drawing=0
-function drawPictures(i=0){
- cancelAnimationFrame(drawing)
- if(i===BRUSHES.length||$('#tips').hidden||!bar.classList.contains('open'))return
- const tool=choices[mode],kind=BRUSHES[i][0],square=!!current().square,key=[tool,kind,square].join()
- const c=$('#tips').children[i].firstChild,fine=clamp(Math.ceil(devicePixelRatio),2,3)
- let picture=pictures.get(key)
- const next=()=>drawPictures(i+1),known=!!picture
- if(!known){
-  const hex=mode==='Paint'&&colors[ids[tool]],color=hex&&hex[0]==='#'?[1,3,5].map(k=>parseInt(hex.slice(k,k+2),16)):null
-  picture=new ImageData(brushPicture(62*fine,38*fine,{kind,square,tool,color}),62*fine)
-  if(pictures.size>=64)pictures.delete(pictures.keys().next().value)
-  pictures.set(key,picture)
- }
- c.width=picture.width;c.height=picture.height;c.getContext('2d').putImageData(picture,0,0)
- if(known)next();else drawing=requestAnimationFrame(next)
+// A picture on each button shows what the brush does with the tool in hand.
+const picture=brushPictures([...$('#tips').children].map(b=>b.firstChild))
+function drawPictures(){
+ if($('#tips').hidden||!bar.classList.contains('open'))return
+ const hex=mode==='Paint'&&colors[ids[choices[mode]]],color=hex&&hex[0]==='#'?[1,3,5].map(k=>parseInt(hex.slice(k,k+2),16)):null
+ picture({tool:choices[mode].toLowerCase(),square:!!current().square,color})
 }
 $('#edges').onchange=e=>{current().edges=e.target.checked;remember()}
 $('#sample').onclick=()=>{

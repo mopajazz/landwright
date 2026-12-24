@@ -1,7 +1,7 @@
 // The pictures on the brush buttons: a small piece of ground, worked by the
 // real brush, in the light and from the side the map is seen from. So a picture
 // never promises something its brush doesn't do.
-import {brushShape,drift,flattenGround,raiseGround} from 'lw/brush-shapes.mjs'
+import {BRUSHES,brushShape,drift,flattenGround,raiseGround} from 'lw/brush-shapes.mjs'
 import {spikeSlope} from 'lw/sculpt.mjs'
 
 const N=128,CENTER={x:64,y:66},REACH=28
@@ -13,13 +13,13 @@ const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v))
 const ease=(a,b,v)=>{v=clamp((v-a)/(b-a));return v*v*(3-2*v)}
 
 // How many cells wide the picture is, and how far down it the ground lies.
-const VIEWS={Raise:[84,.68],Lower:[74,.48],Flatten:[84,.48]},PAINTED=[72,.48]
+const VIEWS={raise:[84,.68],lower:[74,.48],flatten:[84,.48]},PAINTED=[72,.48]
 
 // Paint is shown on grass. Green paint would not stand out there, so that lies on
 // bare ground: dark under a light green, pale under a dark one. Clear takes snow
 // off the grass.
 function painted(tool,color){
- if(tool==='Clear')return [SNOW,GRASS]
+ if(tool==='clear')return [SNOW,GRASS]
  if(!color)return [GRASS]
  const green=color[1]>Math.max(color[0],color[2]*1.15)
  return [green?color[1]>140?LOAM:DUST:GRASS,color]
@@ -27,14 +27,14 @@ function painted(tool,color){
 // Heights once the tool has been at work, in the units of the map.
 function worked(brush,tool){
  const a=new Float32Array(N*N).fill(LAND)
- if(tool==='Flatten')for(let i=0;i<a.length;i++){
+ if(tool==='flatten')for(let i=0;i<a.length;i++){
   const x=i%N,y=Math.floor(i/N)
   a[i]+=42*(drift(x/11.6+3,y/11.6)-.5)+15*(drift(x/5+50,y/5)-.5)
  }
  const pre=a.slice()
  for(let k=0;k<6;k++){
-  if(tool==='Raise'||tool==='Lower')raiseGround(a,N,CENTER,REACH,{brush,dir:tool==='Raise'?1:-1,push:64,pre,floor:0,ceiling:255,from:null,steepest:spikeSlope(256)})
-  if(tool==='Flatten')flattenGround(a,N,CENTER,REACH,{brush,push:900,target:LAND})
+  if(tool==='raise'||tool==='lower')raiseGround(a,N,CENTER,REACH,{brush,dir:tool==='raise'?1:-1,push:64,pre,floor:0,ceiling:255,from:null,steepest:spikeSlope(256)})
+  if(tool==='flatten')flattenGround(a,N,CENTER,REACH,{brush,push:900,target:LAND})
  }
  return a
 }
@@ -43,9 +43,9 @@ export function brushPicture(wide,high,{kind,square=false,tool,color}){
  const brush={kind,square},ground=worked(brush,tool),weigh=brushShape(brush,REACH),hilly=tool in VIEWS
  const [base,paint]=painted(tool,color),[across,low]=VIEWS[tool]||PAINTED,s=wide/across,level=high*low
  // Only as much ground as can come into view.
- const x0=Math.max(2,Math.floor(CENTER.x-across/2)-1),x1=N-x0,back=Math.min(62,Math.ceil(level/s/SIN)+1),front=Math.min(58,Math.ceil((high-level)/s/SIN)+(tool==='Raise'?22:1))
+ const x0=Math.max(2,Math.floor(CENTER.x-across/2)-1),x1=N-x0,back=Math.min(62,Math.ceil(level/s/SIN)+1),front=Math.min(58,Math.ceil((high-level)/s/SIN)+(tool==='raise'?22:1))
  const z=new Float32Array(N*N),looks=new Float32Array(3*N*N)
- for(let i=0;i<z.length;i++)z[i]=(Math.max(ground[i],tool==='Lower'?SEA:0)-LAND)*STEP
+ for(let i=0;i<z.length;i++)z[i]=(Math.max(ground[i],tool==='lower'?SEA:0)-LAND)*STEP
  for(let y=CENTER.y-back-1;y<=CENTER.y+front+1;y++)for(let x=x0;x<=x1;x++){
   const i=y*N+x,dx=(z[i+1]-z[i-1])/2,dy=(z[i+N]-z[i-N])/2,slope=Math.sqrt(dx*dx+dy*dy)
   let light=(.46+.70*Math.max(0,(.58*dx+.34*dy+.74)/Math.sqrt(1+slope*slope)))*(.86+.16*drift(x*.85+90,y*.85+90)+.14*drift(x*.25+40,y*.25+20))
@@ -55,8 +55,8 @@ export function brushPicture(wide,high,{kind,square=false,tool,color}){
    for(let k=2;k<=Math.min(x,2*y,30);k+=2)shade=Math.max(shade,z[i-k-(k>>1)*N]-z[i]-.95*k)
    light*=1-.42*clamp(shade)
   }
-  const deep=tool==='Lower'&&ground[i]<SEA?clamp((SEA-ground[i])/12):-1
-  const rock=paint?0:ease(.62,1.15,slope),beach=tool==='Lower'?ease(16,2,ground[i]-SEA)*(1-.6*rock):0,cover=paint?weigh(x,y,x-CENTER.x,y-CENTER.y):0
+  const deep=tool==='lower'&&ground[i]<SEA?clamp((SEA-ground[i])/12):-1
+  const rock=paint?0:ease(.62,1.15,slope),beach=tool==='lower'?ease(16,2,ground[i]-SEA)*(1-.6*rock):0,cover=paint?weigh(x,y,x-CENTER.x,y-CENTER.y):0
   for(let c=0;c<3;c++){
    let v=base[c]
    v+=(ROCK[c]-v)*rock;v+=(SAND[c]-v)*beach
@@ -82,4 +82,26 @@ export function brushPicture(wide,high,{kind,square=false,tool,color}){
   }
  }
  return out
+}
+// Puts these pictures on the canvases of the brush buttons. One is drawn per
+// frame, so that a panel opens at once, and all are kept.
+export function brushPictures(canvases,wide=62,high=38){
+ const kept=new Map
+ let waiting=0
+ // look says what is in hand: {tool, square, color}
+ return function show(look,i=0){
+  cancelAnimationFrame(waiting)
+  if(i===canvases.length)return
+  const canvas=canvases[i],kind=BRUSHES[i][0],key=[kind,look.tool,!!look.square,look.color].join(),known=kept.has(key)
+  const fine=clamp(Math.ceil(devicePixelRatio),2,3),context=canvas.getContext('2d')
+  canvas.width=wide*fine;canvas.height=high*fine
+  if(!known){
+   const image=context.createImageData(wide*fine,high*fine)
+   image.data.set(brushPicture(image.width,image.height,{...look,kind}))
+   if(kept.size>=64)kept.delete(kept.keys().next().value)
+   kept.set(key,image)
+  }
+  context.putImageData(kept.get(key),0,0)
+  if(known)show(look,i+1);else waiting=requestAnimationFrame(()=>show(look,i+1))
+ }
 }

@@ -22,7 +22,7 @@ test('a straight line builds up while the pointer rests, never while it is being
   assert.ok(holdAmount({start:0,line:true},200,16)>0,'a press that has not moved');
 });
 test('a stalled frame cannot jump the land',()=>{
-  assert.equal(holdAmount({start:0},5000,4000),holdAmount({start:0},5000,50));
+  assert.equal(holdAmount({start:0},5000,4000),holdAmount({start:0},5000,250));
 });
 test('holding Raise at the default makes a hill in a second and stops at the height limit',()=>{
   const n=64,a=new Float32Array(n*n).fill(84),pre=a.slice(),c=32*n+32;

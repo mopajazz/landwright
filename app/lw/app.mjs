@@ -1,5 +1,8 @@
 import {shapes,newTerrain,applyStartBiomes} from 'lw/generation.mjs'
-import {brushDefaults,softTip,scaledStrength,sweepRidge,sampleBlend} from 'lw/sculpt.mjs'
+import {brushDefaults,holdAmount} from 'lw/sculpt.mjs'
+import {BRUSHES,sweep} from 'lw/brush-shapes.mjs'
+import {brushPictures} from 'lw/brush-pictures.mjs'
+import {feathered,keepSculpting,linePass,raises,sculpt,sculptAlong} from 'lw/strokes.mjs'
 import {encodeHeightmap16, readHeightmap} from 'lw/heightmap.mjs';
 import {INK_BRUSHES,parchmentRelief,renderParchment} from 'lw/parchment.mjs';
 import {BIOME_BRUSHES,biomeCell,coveSetting,startBiomeCell} from 'lw/biome-paint.mjs';
@@ -14,15 +17,15 @@ import {createBasinFill,MAX_WATER_DROPS} from 'lw/water-dropper.mjs';
 import{EARTHEN_MATERIALS,renderEarthen}from'lw/earthen.mjs';
 import{MATERIAL_IDS,encodeProjectMaterials,loadProjectMaterials,applyMaterialCoverage}from'lw/material-paint.mjs';
 import{MATERIAL_CHARACTER,NEUTRAL_CHARACTER,characterByte,applyCharacter,encodeCharacter,decodeCharacter}from'lw/material-character.mjs';
-import{forestStroke,buildWoodland,renderWoodland,woodlandSurface,createForestHabitatCache}from'lw/forests.mjs';
+import{buildWoodland,renderWoodland,woodlandSurface,createForestHabitatCache}from'lw/forests.mjs';
 import{makeRoute,applyRoute,riverField,routeTouches,waterSurface,routeWork,PROJECT_WORK_LIMIT,routeRadius,routeFractions,reflowRivers,validRoute,MAX_ROUTES,MAX_ROUTE_POINTS}from'lw/routes.mjs';
-import{generate,startBiomes,BIOME_ZONES,stroke,heightStroke,strengthStroke,removeSpikes,fitHeightRange,DEFAULT_FLOOR,DEFAULT_CEILING,FLOOR_MAX,CEILING_MIN,MIN_RANGE,finishSeaCut}from'lw/terrain.mjs';
+import{generate,startBiomes,BIOME_ZONES,removeSpikes,fitHeightRange,DEFAULT_FLOOR,DEFAULT_CEILING,FLOOR_MAX,CEILING_MIN,MIN_RANGE,finishSeaCut}from'lw/terrain.mjs';
 import{dims}from'lw/grid.mjs';
 import{brushDelta,resizeBrush,normalizeProject,defaultLayers,isWorldSize,isWorldDims}from'lw/editor.mjs';
 import{openLibrary,worldMeta,activeWorlds,deletedWorlds,sortWorlds,copyName}from'lw/library.mjs';
 import{renderWorldCards,renderTrash,renderWorldMenu,libraryFootText}from'lw/library-view.mjs';
 import{drawLandmark,createLandmarkAtlas,ATLAS_TYPES}from'lw/landmarks.mjs';
-import{MATERIALS,blendPaint,brushWeight,coastStroke,isSquareBrush}from'lw/brushes.mjs';
+import{MATERIALS,blendPaint,coastStroke}from'lw/brushes.mjs';
 import{drawShape,drawProjectedShape}from'lw/shapes.mjs';
 import{renderTerrain,projectTerrain,pickTerrain,sampleTerrain,terrainScale,verticalScale,createFrameScheduler}from'lw/terrain3d.mjs';
 import{initUI}from'lw/ui.mjs';
@@ -32,8 +35,11 @@ import{touchesShape}from'lw/eraser.mjs';
 import {createWaterField, writeWater, seaConnected, SPILL_MARGIN, WET} from 'lw/water-field.mjs';
 import{createGPUTerrain}from'lw/gpu-terrain.mjs';
 import{createTours}from'lw/tours.mjs';
-let sculptLine=null;
-let terrainPreview=null;let N=256,H=256,G=256;const $=id=>document.getElementById(id),map=$('map'),ctx=map.getContext('2d'),mini=$('preview'),mc=mini.getContext('2d'),off=document.createElement('canvas');off.width=N;off.height=H;const oc=off.getContext('2d');let heights=fitHeightRange(generate(G,42)),paint=new Uint8Array(N*H),tool='raise',material=1,view='terrain',sea=62,water=true,shade=true,contours=true,grid=false,zoom=1,pan={x:0,y:0},undo=[],redo=[],down=false,last=null,modified=false,rotation=0,saveTimer,marks=[],layers=defaultLayers(),selectedShape='heartland',brushPosition=null,nameEditSnapshot=null,paintColors=new Uint8ClampedArray(N*H*3),paintAlpha=new Float32Array(N*H),drawings=[],brushPreset='soft',workspaceMode='2d',camera={yaw:-.65,pitch:.65,zoom:1},orbitPointer=null,paintStroke=null,textureDirty=true,sceneDirty=true,gpu=null,gpuFailed=false,gpuFailureReason='',orbitMode=false,lastFrameTime=0,averageFps=0,eraseTarget='surface',routes=[],routeDraft=null,routeHover=null,riverWater=new Float32Array(N*H).fill(-1),surfaceHeights=heights,riverWaterDirty=true;
+// The brush in hand, for every tool that takes one, and whether it draws straight lines.
+let inHand={kind:'soft',square:false},straight=false;
+// The straight line being aimed, if any (see layLine).
+let aimedLine=null;
+let terrainPreview=null;let N=256,H=256,G=256;const $=id=>document.getElementById(id),map=$('map'),ctx=map.getContext('2d'),mini=$('preview'),mc=mini.getContext('2d'),off=document.createElement('canvas');off.width=N;off.height=H;const oc=off.getContext('2d');let heights=fitHeightRange(generate(G,42)),paint=new Uint8Array(N*H),tool='raise',material=1,view='terrain',sea=62,water=true,shade=true,contours=true,grid=false,zoom=1,pan={x:0,y:0},undo=[],redo=[],down=false,last=null,modified=false,rotation=0,saveTimer,marks=[],layers=defaultLayers(),selectedShape='heartland',brushPosition=null,nameEditSnapshot=null,paintColors=new Uint8ClampedArray(N*H*3),paintAlpha=new Float32Array(N*H),drawings=[],workspaceMode='2d',camera={yaw:-.65,pitch:.65,zoom:1},orbitPointer=null,paintStroke=null,textureDirty=true,sceneDirty=true,gpu=null,gpuFailed=false,gpuFailureReason='',orbitMode=false,lastFrameTime=0,averageFps=0,eraseTarget='surface',routes=[],routeDraft=null,routeHover=null,riverWater=new Float32Array(N*H).fill(-1),surfaceHeights=heights,riverWaterDirty=true;
 document.querySelectorAll('[data-tool]').forEach(button=>{button.querySelector('b').outerHTML=toolIcon(button.dataset.tool);button.title={path:'Place a path (J)',river:'Carve a river (V)',land:'Build a coast · Shift cuts channels from the ocean (C)',raise:'Raise terrain (R)',lower:'Lower terrain (L)',smooth:'Smooth terrain (Q)',flatten:'Flatten terrain (F)',paint:'Paint surface (B / P)'}[button.dataset.tool];button.setAttribute('aria-label',button.title);});
 $('rail-settings').innerHTML=toolIcon('settings');
 let surfaceMaterials=new Uint8Array(N*H*MATERIAL_IDS.length),surfaceCharacter=new Uint8Array(N*H).fill(NEUTRAL_CHARACTER),forest=new Float32Array(N*H),woodland=null,surfaceDirty=true;const forestHabitat=createForestHabitatCache();
@@ -83,7 +89,7 @@ const RELIEF_REDRAW=33,WET_DRY=.01;
 const easing=()=>!document.hidden&&!motionQuery?.matches;
 function terrainBed(){return easing()?relief.begin(heights):heights;}
 function landRelief(){if(relief.flush(heights)){field.wake();refresh();}}
-function markWet(i){if(!sculptLine&&field.depth[i]>WET){wet[i]=1;const x=i%N,y=(i-x)/N;wetBox=wetBox?{x0:Math.min(wetBox.x0,x),y0:Math.min(wetBox.y0,y),x1:Math.max(wetBox.x1,x),y1:Math.max(wetBox.y1,y)}:{x0:x,y0:y,x1:x,y1:y};}}
+function markWet(i){if(!aimedLine&&field.depth[i]>WET){wet[i]=1;const x=i%N,y=(i-x)/N;wetBox=wetBox?{x0:Math.min(wetBox.x0,x),y0:Math.min(wetBox.y0,y),x1:Math.max(wetBox.x1,x),y1:Math.max(wetBox.y1,y)}:{x0:x,y0:y,x1:x,y1:y};}}
 function dryWet(){if(!wetBox)return;let any=false;for(let y=wetBox.y0;y<=wetBox.y1;y++)for(let x=wetBox.x0,i=y*N+x;x<=wetBox.x1;x++,i++){const v=wet[i];if(v>0){wet[i]=field.depth[i]>WET?v:Math.max(0,v-WET_DRY);if(wet[i]>0)any=true;}}if(!any)wetBox=null;oceanDirty=true;}
 // One frame of easing: move the bed, let the water react, redraw the ground.
 function stepRelief(time){
@@ -296,7 +302,7 @@ function updateScaleBar(scale){
  mapScale.lastChild.nodeValue=blocks+(blocks===1?' block':' blocks');
 }
 function transform(){let w=map.clientWidth,h=map.clientHeight;let scale=Math.max(.05,Math.min((w-70)/N,(h-96)/H))*zoom;return{scale,x:(w-N*scale)/2+pan.x,y:(h-H*scale)/2+pan.y-4}}
-function draw(){if(workspaceMode==='3d'){sceneDirty=true;scheduleFrame();return;}let w=map.clientWidth,h=map.clientHeight;ctx.clearRect(0,0,w,h);let t=transform();updateScaleBar(t.scale);ctx.save();ctx.shadowColor='#0005';ctx.shadowBlur=36;ctx.drawImage(groundMap,t.x,t.y,N*t.scale,H*t.scale);ctx.restore();if(visibleForest())ctx.drawImage(forestMap,t.x,t.y,N*t.scale,H*t.scale);drawMapDetail(t,w,h);if(oceanVisible)ctx.drawImage(oceanMap,t.x,t.y,N*t.scale,H*t.scale);if(layers.shapes.visible&&view!=='height'){ctx.save();ctx.translate(t.x,t.y);ctx.scale(t.scale,t.scale);ctx.beginPath();ctx.rect(0,0,N,H);ctx.clip();for(let shape of drawings)drawShape(ctx,shape);ctx.restore();}if(layers.landmarks.visible&&view!=='height'){ctx.save();ctx.translate(t.x,t.y);ctx.scale(t.scale,t.scale);for(let m of marks)drawLandmark(ctx,m);ctx.restore();}ctx.strokeStyle='#84988045';ctx.strokeRect(t.x,t.y,N*t.scale,H*t.scale);if(grid){ctx.strokeStyle='#dae5c62a';ctx.lineWidth=.5;for(let i=0;i<=N;i+=16){ctx.beginPath();ctx.moveTo(t.x+i*t.scale,t.y);ctx.lineTo(t.x+i*t.scale,t.y+H*t.scale);ctx.stroke()}for(let i=0;i<=H;i+=16){ctx.beginPath();ctx.moveTo(t.x,t.y+i*t.scale);ctx.lineTo(t.x+N*t.scale,t.y+i*t.scale);ctx.stroke()}}const project=p=>({x:t.x+p.x*t.scale,y:t.y+p.y*t.scale});drawRoutePreview(ctx,project);drawSculptLine(ctx,project);$('zoomtext').textContent=Math.round(zoom*100)+'%';terrainPreview?.schedule();}
+function draw(){if(workspaceMode==='3d'){sceneDirty=true;scheduleFrame();return;}let w=map.clientWidth,h=map.clientHeight;ctx.clearRect(0,0,w,h);let t=transform();updateScaleBar(t.scale);ctx.save();ctx.shadowColor='#0005';ctx.shadowBlur=36;ctx.drawImage(groundMap,t.x,t.y,N*t.scale,H*t.scale);ctx.restore();if(visibleForest())ctx.drawImage(forestMap,t.x,t.y,N*t.scale,H*t.scale);drawMapDetail(t,w,h);if(oceanVisible)ctx.drawImage(oceanMap,t.x,t.y,N*t.scale,H*t.scale);if(layers.shapes.visible&&view!=='height'){ctx.save();ctx.translate(t.x,t.y);ctx.scale(t.scale,t.scale);ctx.beginPath();ctx.rect(0,0,N,H);ctx.clip();for(let shape of drawings)drawShape(ctx,shape);ctx.restore();}if(layers.landmarks.visible&&view!=='height'){ctx.save();ctx.translate(t.x,t.y);ctx.scale(t.scale,t.scale);for(let m of marks)drawLandmark(ctx,m);ctx.restore();}ctx.strokeStyle='#84988045';ctx.strokeRect(t.x,t.y,N*t.scale,H*t.scale);if(grid){ctx.strokeStyle='#dae5c62a';ctx.lineWidth=.5;for(let i=0;i<=N;i+=16){ctx.beginPath();ctx.moveTo(t.x+i*t.scale,t.y);ctx.lineTo(t.x+i*t.scale,t.y+H*t.scale);ctx.stroke()}for(let i=0;i<=H;i+=16){ctx.beginPath();ctx.moveTo(t.x,t.y+i*t.scale);ctx.lineTo(t.x+N*t.scale,t.y+i*t.scale);ctx.stroke()}}const project=p=>({x:t.x+p.x*t.scale,y:t.y+p.y*t.scale});drawRoutePreview(ctx,project);drawAimedLine(ctx,project);$('zoomtext').textContent=Math.round(zoom*100)+'%';terrainPreview?.schedule();}
 function composeSurface(canvasFallback=false){
  const resolution=Math.max(1024,N*4),rows=Math.round(resolution*H/N);
  if(combined.width!==resolution||combined.height!==rows){combined.width=resolution;combined.height=rows;}
@@ -356,7 +362,7 @@ function terrainDecals(){
 }
 function draw3DBrush(){
  if(!brushPosition?.hit||spacePan||orbitPointer||isRouteTool()||orbitMode)return;
- const w=mini.clientWidth,h=mini.clientHeight,r=+$('size').value/2,square=squareBrushCursor();
+ const w=mini.clientWidth,h=mini.clientHeight,r=+$('size').value/2,square=takesBrush(tool)&&inHand.square;
  mc.beginPath();
  for(let i=0;i<=48;i++){
   const angle=i/48*Math.PI*2,dx=Math.cos(angle),dy=Math.sin(angle);
@@ -370,10 +376,7 @@ function draw3DBrush(){
 }
 function renderFrame(time){
  const requested=frameRequested;frameRequested=false;
- if(sculptLine?.pending){
-  sculptLine.pending=false;
-  applySculptLine(sculptLine);
- }
+ workBrush(time);
  stepRelief(time);
  // Keep the readout in sync as the bed settles under a stationary brush.
  if(textureDirty&&brushPosition?.hit&&!$('cursor-height').hidden){
@@ -389,7 +392,7 @@ function renderFrame(time){
  const changedScene=textureDirty||(workspaceMode==='3d'&&(sceneDirty||surfaceBounds!==null));
  flushTexture();
  // Wait for the final segment before it displaces water or starts erosion.
- const changedOcean=sculptLine?(oceanDirty&&redrawWater()):updateWater(time);
+ const changedOcean=aimedLine?.pre?(oceanDirty&&redrawWater()):updateWater(time);
  if(!requested&&!changedOcean&&!changedScene)return;
  if(workspaceMode!=='3d'){draw();return;}
  let started=performance.now(),w=mini.clientWidth,h=mini.clientHeight;if(!w||!h)return;
@@ -417,7 +420,7 @@ function renderFrame(time){
  mc.clearRect(0,0,w,h);
  if(renderer)renderer.draw(w,h,camera,shade&&layers.elevation.visible&&!isParchment());
  else{renderTerrain(mc,w,h,surfaceHeights,i=>[fallbackPixels[i*4],fallbackPixels[i*4+1],fallbackPixels[i*4+2]],sea,false,camera,orbitPointer?6:3,orbitPointer||view!=='terrain'&&!isParchment()&&!visibleForest()?null:{image:combined,mask:detailMask});if(layers.shapes.visible&&view!=='height'){const project=(x,y)=>projectTerrain(x,y,sampleTerrain(x,y,surfaceHeights,sea,false,G)+.2,w,h,camera);for(let shape of drawings)drawProjectedShape(mc,shape,project);}for(let m of sceneMarks().sort((a,b)=>{let depth=m=>((m.x-N/2)*Math.sin(camera.yaw)+(m.y-H/2)*Math.cos(camera.yaw))*Math.cos(camera.pitch)+(sampleTerrain(m.x,m.y,surfaceHeights,sea,false,G)-62)*verticalScale(G)*Math.sin(camera.pitch);return depth(a)-depth(b);})){let p=projectTerrain(m.x,m.y,sampleTerrain(m.x,m.y,surfaceHeights,sea,false,G),w,h,camera),scale=terrainScale(w,h,camera);let size=m.size*64/44*scale,kind=ATLAS_TYPES.indexOf(m.type);mc.globalAlpha=m.opacity??1;mc.drawImage(landmarkAtlas,kind*64,0,64,64,p.x-size/2,p.y-size/2,size,size);mc.globalAlpha=1;}}
- draw3DBrush();const project=p=>projectTerrain(p.x,p.y,sampleTerrain(p.x,p.y,surfaceHeights,sea,false,G)+.5,w,h,camera);drawRoutePreview(mc,project);drawSculptLine(mc,project);
+ draw3DBrush();const project=p=>projectTerrain(p.x,p.y,sampleTerrain(p.x,p.y,surfaceHeights,sea,false,G)+.5,w,h,camera);drawRoutePreview(mc,project);drawAimedLine(mc,project);
  let duration=performance.now()-started,delta=time-lastFrameTime;if(lastFrameTime&&delta>0&&delta<200&&(orbitPointer||down)){let fps=1000/delta;averageFps=averageFps?averageFps*.8+fps*.2:fps;}lastFrameTime=time;
  terrainPreview?.schedule();$('render-stats').textContent=(renderer?'GPU':'Canvas')+(averageFps?' · '+Math.round(averageFps)+' fps':'');$('render-stats').dataset.renderMs=duration.toFixed(2);$('render-stats').dataset.fps=averageFps.toFixed(1);$('render-stats').dataset.renderer=renderer?'webgl':'canvas';$('render-stats').dataset.fallbackReason=renderer?'':fallbackReason;$('render-stats').title=renderer?'WebGL rendering':'Canvas fallback: '+fallbackReason;
 }
@@ -425,8 +428,11 @@ function preview(){scheduleFrame();}
 function refresh(){basinState.clear();creekCache=null;surfaceDirty=true;textureDirty=true;sceneDirty=true;scheduleFrame();}
 function resize(){let d=Math.min(2,devicePixelRatio||1);for(let c of[map,mini,glCanvas]){let width=Math.round((c===glCanvas?mini.clientWidth:c.clientWidth)*d),height=Math.round((c===glCanvas?mini.clientHeight:c.clientHeight)*d);if(c.width!==width||c.height!==height){c.width=width;c.height=height;}if(c!==glCanvas)c.getContext('2d').setTransform(d,0,0,d,0,0);}scheduleFrame();}new ResizeObserver(resize).observe(document.querySelector('.workspace'));
 // A saved state records the ground the brushes asked for; any heave still in
-// motion keeps playing (autosave used to land it 600 ms into the motion).
-function state({exactHeights=false}={}){const pouredWater=savedPours(),bed=sculptLine?.base??relief.target??heights,character=encodeCharacter(surfaceCharacter);return{...encodeProjectMaterials(surfaceMaterials,paint),...(character?{surfaceCharacter:character}:{}),floor:heightFloor,ceiling:heightCeiling,...(springLog.length?{springs:springLog.map(({cell,rate})=>[cell,rate])}:{}),...(pouredWater.length?{pouredWater}:{}),...(waterDrops.length?{waterDrops:structuredClone(waterDrops)}:{}),forest:Array.from(forest,v=>Math.round(v*10000)/10000),routes:structuredClone(routes),...(N===H&&isWorldSize(N)?{size:N}:{version:11,size:N,width:N,height:H}),...(paper!=='square'?{paper}:{}),name:$('worldname').value,heights:exactHeights?Array.from(bed):Array.from(bed,v=>Math.round(v*1000)/1000),paint:Array.from(paint),paintColors:Array.from(paintColors),paintAlpha:Array.from(paintAlpha,v=>Math.round(v*10000)/10000),sea,water,shade,marks:marks.map(m=>({...m})),shapes:structuredClone(drawings),layers:structuredClone(layers)}}
+// motion keeps playing (autosave used to land it 600 ms into the motion). A line
+// that is still being aimed is left out.
+const savedBed=()=>aimedLine?.pre??relief.target??heights;
+const paintedMap=()=>({surfaceMaterials,surfaceCharacter,forest,paintColors,paintAlpha,paint});
+function state({exactHeights=false}={}){const pouredWater=savedPours(),bed=savedBed(),{surfaceMaterials,surfaceCharacter,forest,paintColors,paintAlpha,paint}=aimedLine?.painted??paintedMap(),character=encodeCharacter(surfaceCharacter);return{...encodeProjectMaterials(surfaceMaterials,paint),...(character?{surfaceCharacter:character}:{}),floor:heightFloor,ceiling:heightCeiling,...(springLog.length?{springs:springLog.map(({cell,rate})=>[cell,rate])}:{}),...(pouredWater.length?{pouredWater}:{}),...(waterDrops.length?{waterDrops:structuredClone(waterDrops)}:{}),forest:Array.from(forest,v=>Math.round(v*10000)/10000),routes:structuredClone(routes),...(N===H&&isWorldSize(N)?{size:N}:{version:11,size:N,width:N,height:H}),...(paper!=='square'?{paper}:{}),name:$('worldname').value,heights:exactHeights?Array.from(bed):Array.from(bed,v=>Math.round(v*1000)/1000),paint:Array.from(paint),paintColors:Array.from(paintColors),paintAlpha:Array.from(paintAlpha,v=>Math.round(v*10000)/10000),sea,water,shade,marks:marks.map(m=>({...m})),shapes:structuredClone(drawings),layers:structuredClone(layers)}}
 function persist(){modified=true;thumbDue=true;setSaveStatus('saving');clearTimeout(saveTimer);saveTimer=setTimeout(saveNow,600)}
 function snapshot(record){settleCarving();pushUndo(record??state({exactHeights:true}));}
 function pushUndo(record){
@@ -443,11 +449,11 @@ function historyUI(){
   button.title=label+' ('+shortcut+') · '+stack.length+' '+(stack.length===1?'step':'steps')+' available';
  }
 }
-function restoreHistory(from,to){if(sculptLine||routeDraft){cancelStroke();return;}cancelStroke();if(!from.length)return;to.push(state({exactHeights:true}));load(from.pop(),{keepWater:true});refresh();historyUI();persist()}
+function restoreHistory(from,to){if(aimedLine||routeDraft){cancelStroke();return;}cancelStroke();if(!from.length)return;to.push(state({exactHeights:true}));load(from.pop(),{keepWater:true});refresh();historyUI();persist()}
 function pointer(e){let canvas=workspaceMode==='3d'?mini:map,b=canvas.getBoundingClientRect(),sx=e.clientX-b.left,sy=e.clientY-b.top;
  if(workspaceMode==='3d'){updateSurface();
  if(oceanDirty)redrawWater();
- let hit=pickTerrain(sx,sy,mini.clientWidth,mini.clientHeight,camera,sculptLine?.surface??sculptStroke?.surface??surfaceHeights,sea,false,G);return hit?{...hit,sx,sy,hit:true}:{x:NaN,y:NaN,sx,sy,hit:false};}
+ let hit=pickTerrain(sx,sy,mini.clientWidth,mini.clientHeight,camera,(aimedLine??sculptStroke)?.surface??surfaceHeights,sea,false,G);return hit?{...hit,sx,sy,hit:true}:{x:NaN,y:NaN,sx,sy,hit:false};}
  let t=transform();return{x:(sx-t.x)/t.scale,y:(sy-t.y)/t.scale,sx,sy,hit:true};}
 function gestureTool(e){return tool==='paint'&&e?.shiftKey?'erase':tool;}
 const paintingBiome=()=>tool==='paint'&&biomeBrush;
@@ -466,86 +472,96 @@ function coveGround(){
  for(let i=0;i<ground.length;i++)if(isOpenWater(i))ground[i]=Math.max(ground[i],riverWater[i],heights[i]+field.depth[i]);
  return paintStroke.coveGround=ground;
 }
-function paintBiome(point,radius,alpha,erase){
+// Lays the brush in hand over the map, all the way from one point to another. A
+// cell takes the strongest paint of the whole stroke, so going over it again
+// doesn't make it denser. Return false from act to leave a cell out.
+function cover(from,to,radius,alpha,act){
+ sweep(G,from,to,radius,inHand,(i,w,x,y)=>{
+  if(w*alpha>paintStroke.coverage[i]&&act(i,w*alpha,x,y)!==false)paintStroke.coverage[i]=w*alpha;
+ });
+}
+// Lays or takes away one material, over what was there before the stroke.
+function layMaterial(i,id,weight,erase){
+ paintAlpha[i]=paintStroke.paintAlpha[i];
+ for(let k=0;k<3;k++)paintColors[i*3+k]=paintStroke.paintColors[i*3+k];
+ blendPaint(paintColors,paintAlpha,i,materials[id-1][2],weight,erase);
+ applyMaterialCoverage(surfaceMaterials,i,{id,amount:weight,erase,initial:paintStroke.surfaceMaterials,alpha:paintAlpha[i],channels:MATERIAL_IDS.length});
+ paint[i]=paintAlpha[i]<.001?0:erase?paint[i]:id;
+}
+function paintBiome(from,to,radius,alpha,erase){
  const surface=editable(layers.surface),canopy=editable(layers.forests);
- for(let y=Math.max(0,Math.floor(point.y-radius));y<Math.min(H,point.y+radius);y++){
-  for(let x=Math.max(0,Math.floor(point.x-radius));x<Math.min(N,point.x+radius);x++){
-   const i=y*N+x,height=heights[i];
-   const weight=brushWeight(x,y,point.x,point.y,radius,brushPreset)*alpha;
-   if(weight<=paintStroke.coverage[i])continue;
-   if(!erase&&isOpenWater(i))continue;
-   paintStroke.coverage[i]=weight;
-   const left=heights[x?i-1:i],right=heights[x+1<N?i+1:i];
-   const up=heights[y?i-N:i],below=heights[y+1<H?i+N:i];
-   const slope=Math.min(1,Math.hypot(right-left,below-up)/25);
-   const shelter=Math.max(0,Math.min(1,.45+(left+right+up+below-4*height)*.075));
-   let setting=null,landSlope=slope;
-   if(biomeBrush.key==='cove'){
-    const ground=coveGround();
-    setting=coveSetting(ground,G,x,y,isOpenWater);
-    const gl=ground[x?i-1:i],gr=ground[x+1<N?i+1:i],gu=ground[y?i-N:i],gd=ground[y+1<H?i+N:i];
-    landSlope=Math.min(1,Math.hypot(gr-gl,gd-gu)/25);
-   }
-   const sample=biomeCell(biomeBrush.key,x,y,height,landSlope,shelter,setting);
-   if(surface){
-    paintAlpha[i]=paintStroke.alpha[i];
-    paintColors.set(paintStroke.colors.subarray(i*3,i*3+3),i*3);
-    blendPaint(paintColors,paintAlpha,i,materials[sample.material-1][2],weight,erase);
-    applyMaterialCoverage(surfaceMaterials,i,{id:sample.material,amount:weight,erase,
-      initial:paintStroke.materials,alpha:paintAlpha[i],channels:MATERIAL_IDS.length});
-    applyCharacter(surfaceCharacter,i,{weight,erase:true,initial:paintStroke.character});
-    paint[i]=paintAlpha[i]<.001?0:erase?paint[i]:sample.material;
-   }
-   if(canopy)forest[i]=paintStroke.forest[i]*(1-weight)+(erase?0:sample.density)*weight;
+ cover(from,to,radius,alpha,(i,weight,x,y)=>{
+  if(!erase&&isOpenWater(i))return false;
+  const height=heights[i],left=heights[x?i-1:i],right=heights[x+1<N?i+1:i];
+  const up=heights[y?i-N:i],below=heights[y+1<H?i+N:i];
+  const slope=Math.min(1,Math.hypot(right-left,below-up)/25);
+  const shelter=Math.max(0,Math.min(1,.45+(left+right+up+below-4*height)*.075));
+  let setting=null,landSlope=slope;
+  if(biomeBrush.key==='cove'){
+   const ground=coveGround();
+   setting=coveSetting(ground,G,x,y,isOpenWater);
+   const gl=ground[x?i-1:i],gr=ground[x+1<N?i+1:i],gu=ground[y?i-N:i],gd=ground[y+1<H?i+N:i];
+   landSlope=Math.min(1,Math.hypot(gr-gl,gd-gu)/25);
   }
- }
+  const sample=biomeCell(biomeBrush.key,x,y,height,landSlope,shelter,setting);
+  if(surface){
+   layMaterial(i,sample.material,weight,erase);
+   applyCharacter(surfaceCharacter,i,{weight,erase:true,initial:paintStroke.surfaceCharacter});
+  }
+  if(canopy)forest[i]=paintStroke.forest[i]*(1-weight)+(erase?0:sample.density)*weight;
+ });
 }
 
 function activeLayer(e){if(paintingBiome())return editable(layers.forests)?layers.forests:layers.surface;return layers[gestureTool(e)==='erase'?eraseTarget:tool==='paint'&&material===4?'forests':tool==='path'||tool==='paint'?'surface':tool==='river'?'rivers':'elevation'];}
 function usesOpacity(t=tool){return t==='paint'||t==='path';}
-function opacity(e){return !paintingBiome()&&gestureTool(e)==='erase'&&!['surface','forests'].includes(eraseTarget)?1:usesOpacity()?+$('opacity').value/100:1;}
-function apply(p,e,amount=1,from=p){
+// Shift with Paint can also remove whole things: rivers, and what older projects hold.
+const removesThings=e=>!paintingBiome()&&gestureTool(e)==='erase'&&!['surface','forests'].includes(eraseTarget);
+function opacity(e){return removesThings(e)?1:usesOpacity()?+$('opacity').value/100:1;}
+// Water reacts to any change of the ground under the brush. Terrain tools change
+// the target, and the ground eases toward it. River's bed stays instant.
+function disturb(a,b,r){
+ const x0=Math.min(a.x,b.x)-r,y0=Math.min(a.y,b.y)-r,x1=Math.max(a.x,b.x)+r,y1=Math.max(a.y,b.y)+r;
+ field.wake(x0-1,y0-1,x1+1,y1+1);growSession(x0,y0,x1,y1);
+ if(!sculptsTerrain(tool)||terrainBed()===heights)return;
+ relief.touch(x0-4,y0-4,x1+4,y1+4);requestFrame();
+}
+// One dab of the brush, or for paint a sweep from another point.
+function apply(p,e,from=p){
  if(isRouteTool())return;
  if(!Number.isFinite(p.x)||!Number.isFinite(p.y))return;let action=gestureTool(e),layer=activeLayer(e);if(layer.locked||!layer.visible||!opacity(e))return;
- let r=+$('size').value/2,alpha=opacity(e);
- // water reacts to any change of the ground under the brush
- if(sculptsTerrain(tool)||tool==='river'){const x=Math.min(p.x,from.x)-r,y=Math.min(p.y,from.y)-r,X=Math.max(p.x,from.x)+r,Y=Math.max(p.y,from.y)+r;field.wake(x-1,y-1,X+1,Y+1);growSession(x,y,X,Y);}
- // terrain tools change the target; the ground eases toward it (River stays instant)
- const bed=sculptsTerrain(tool)?terrainBed():heights;if(bed!==heights){relief.touch(Math.min(p.x,from.x)-r-4,Math.min(p.y,from.y)-r-4,Math.max(p.x,from.x)+r+4,Math.max(p.y,from.y)+r+4);requestFrame();}
- if(paintingBiome()){if(paintStroke)paintBiome(p,r,alpha,e.shiftKey);return;}
+ const r=+$('size').value/2,alpha=opacity(e),erasing=action==='erase';
+ if(tool==='land'||tool==='river')disturb(p,p,r);
+ if(paintingBiome()){paintBiome(from,p,r,alpha,e.shiftKey);return;}
  if(action==='erase'&&eraseTarget==='rivers'){routes=routes.filter(r=>r.type!=='river'||!routeTouches(r,p.x,p.y,radiusForErase()));riverWaterDirty=true;return;}
  if(action==='erase'&&eraseTarget==='landmarks'){marks=marks.filter(m=>Math.hypot(m.x-p.x,m.y-p.y)>r+m.size*.6);return;}
  if(action==='erase'&&eraseTarget==='shapes'){drawings=drawings.filter(s=>!touchesShape(s,p.x,p.y,r));return;}
- if((action==='paint'&&material===4)||(action==='erase'&&eraseTarget==='forests')){forestStroke(forest,G,p.x,p.y,r,{preset:brushPreset,opacity:alpha,density:+$('forest-density').value/100,erase:action==='erase'||e.shiftKey,initial:paintStroke?.forest,coverage:paintStroke?.coverage});return;}
+ if(action==='paint'&&material===4||erasing&&eraseTarget==='forests'){
+  const density=erasing?0:+$('forest-density').value/100;
+  cover(from,p,r,alpha,(i,w)=>{const was=paintStroke.forest[i];forest[i]=was+(density-was)*w;});
+  return;
+ }
  if(tool==='river'){if(!wandStroke)return;if(wandStroke.drying){springs=dryArea(field.depth,springs,G,p.x,p.y,r);const far=({cell})=>((cell%N)-p.x)**2+(Math.floor(cell/N)-p.y)**2>r*r;springLog=springLog.filter(far);for(let y=Math.max(0,Math.floor(p.y-r));y<=Math.min(H-1,Math.ceil(p.y+r));y++)for(let x=Math.max(0,Math.floor(p.x-r));x<=Math.min(N-1,Math.ceil(p.x+r));x++)if((x-p.x)**2+(y-p.y)**2<=r*r)pourLog[y*N+x]=0;field.wake(p.x-r,p.y-r,p.x+r,p.y+r);const kept=routes.filter(route=>route.type!=='river'||!routeTouches(route,p.x,p.y,r));if(kept.length!==routes.length){routes=kept;riverWaterDirty=true;}return;}
   // the river goes exactly where the hand draws it
   const q=p;
-  wandDab(heights,field.depth,G,q.x,q.y,r,{depth:+$('wand-depth').value,flow:STROKE_WATER,stroke:wandStroke,floor:heightFloor,ceiling:heightCeiling,preset:brushPreset});
+  wandDab(heights,field.depth,G,q.x,q.y,r,{depth:+$('wand-depth').value,flow:STROKE_WATER,stroke:wandStroke,floor:heightFloor,ceiling:heightCeiling});
   const cell=Math.round(q.y)*N+Math.round(q.x);if(!wandStroke.seen.has(cell)){wandStroke.seen.add(cell);wandStroke.trail.push(cell);}
   return;}
- if(tool==='path'){const mat=+$('path-material').value,color=materials[mat-1][2];
-  for(let y=Math.max(0,Math.floor(p.y-r));y<Math.min(H,p.y+r);y++)for(let x=Math.max(0,Math.floor(p.x-r));x<Math.min(N,p.x+r);x++){
-   let weight=brushWeight(x,y,p.x,p.y,r,brushPreset)*alpha;if(!weight)continue;let i=y*N+x;
-   if(paintStroke){if(weight<=paintStroke.coverage[i])continue;paintStroke.coverage[i]=weight;paintAlpha[i]=paintStroke.alpha[i];for(let k=0;k<3;k++)paintColors[i*3+k]=paintStroke.colors[i*3+k];forest[i]=paintStroke.forest[i];}
-   blendPaint(paintColors,paintAlpha,i,color,weight,false);applyMaterialCoverage(surfaceMaterials,i,{id:mat,amount:weight,erase:false,initial:paintStroke?.materials,alpha:paintAlpha[i],channels:MATERIAL_IDS.length});paint[i]=mat;
-   // roads keep trees off the track
-   forest[i]*=1-weight;}
-  return;}
- // Land cuts or builds to a fixed height with a near-hard edge, so a gap between
- // passes would leave a wall one or two cells thick: knock those down locally.
- if(tool==='land'){coastStroke(bed,G,p.x,p.y,r,sea,alpha,e.shiftKey);removeSpikes(bed,G,{x0:Math.floor(p.x-r-3),y0:Math.floor(p.y-r-3),x1:Math.ceil(p.x+r+3),y1:Math.ceil(p.y+r+3),passes:2});return;}
- if(action==='paint'||(action==='erase'&&eraseTarget==='surface')){
-  for(let y=Math.max(0,Math.floor(p.y-r));y<Math.min(H,p.y+r);y++)for(let x=Math.max(0,Math.floor(p.x-r));x<Math.min(N,p.x+r);x++){
-   let weight=brushWeight(x,y,p.x,p.y,r,brushPreset)*alpha;if(!weight)continue;let i=y*N+x;
-   if(paintStroke){if(weight<=paintStroke.coverage[i])continue;paintStroke.coverage[i]=weight;paintAlpha[i]=paintStroke.alpha[i];for(let k=0;k<3;k++)paintColors[i*3+k]=paintStroke.colors[i*3+k];}
-   let erasing=action==='erase'||e.shiftKey;blendPaint(paintColors,paintAlpha,i,materials[material-1][2],weight,erasing);applyMaterialCoverage(surfaceMaterials,i,{id:material,amount:weight,erase:erasing,initial:paintStroke?.materials,alpha:paintAlpha[i],channels:MATERIAL_IDS.length});if(MATERIAL_CHARACTER[material])applyCharacter(surfaceCharacter,i,{target:characterByte(characterOf(material)),weight,erase:erasing,initial:paintStroke?.character});paint[i]=paintAlpha[i]<.001?0:(erasing?paint[i]:material);
-  }
+ if(tool==='path'){
+  const id=+$('path-material').value;
+  // roads keep trees off the track
+  cover(from,p,r,alpha,(i,w)=>{layMaterial(i,id,w,false);forest[i]=paintStroke.forest[i]*(1-w);});
   return;
  }
- const preset=brushPreset==='line'?'soft':brushPreset;
- let active=tool;if(e.shiftKey){if(tool==='raise')active='lower';else if(tool==='lower')active='raise';}
- if(isHeightTool(active)){if(!sculptStroke)sculptStroke={pre:bed.slice()};strengthStroke(bed,G,p.x,p.y,r,{dir:active==='raise'?1:-1,strength:scaledStrength(+$('strength').value,r,amount),from,pre:sculptStroke.pre,floor:heightFloor,ceiling:heightCeiling,preset});return;}
- stroke(bed,G,p.x,p.y,r,+$('strength').value/100*3*alpha*amount,active,Math.min(heightCeiling,Math.max(heightFloor,+$('target').value)),{preserveBoundary:$('preserve-edges').checked,preset});
+ // Land cuts or builds to a fixed height with a near-hard edge, so a gap between
+ // passes would leave a wall one or two cells thick: knock those down locally.
+ if(tool==='land'){const bed=terrainBed();coastStroke(bed,G,p.x,p.y,r,sea,alpha,e.shiftKey);removeSpikes(bed,G,{x0:Math.floor(p.x-r-3),y0:Math.floor(p.y-r-3),x1:Math.ceil(p.x+r+3),y1:Math.ceil(p.y+r+3),passes:2});return;}
+ if(tool==='paint'){
+  const dial=MATERIAL_CHARACTER[material]?characterByte(characterOf(material)):null;
+  cover(from,p,r,alpha,(i,w)=>{
+   layMaterial(i,material,w,erasing);
+   if(dial!==null)applyCharacter(surfaceCharacter,i,{target:dial,weight:w,erase:erasing,initial:paintStroke.surfaceCharacter});
+  });
+ }
 }
 // Path and River are freehand brushes; the old click-points route drafting is retired.
 function isRouteTool(){return false;}
@@ -650,14 +666,14 @@ function routeOptions(){return{width:+$('route-width').value,depth:+$('river-dep
 function appendRoutePoint(p){if(p.x<0||p.y<0||p.x>N-1||p.y>H-1||!Number.isFinite(p.x)||routeDraft.points.length>=512)return;let lastPoint=routeDraft.points.at(-1);if(!lastPoint||Math.hypot(lastPoint.x-p.x,lastPoint.y-p.y)>.7)routeDraft.points.push({x:p.x,y:p.y});}
 function updateRouteControls(){$('route-bar').hidden=!routeDraft;$('route-draft-label').textContent=routeDraft?`${routeDraft.type==='river'?'River':'Path'} preview · ${routeDraft.points.length} points`:'';let ready=!!routeDraft&&routeDraft.points.length>=2;$('finish-route').disabled=!ready;$('cancel-route').disabled=!routeDraft;}
 function cancelRoute(redraw=true){routeDraft=null;routeHover=null;if($('finish-route'))updateRouteControls();if(redraw)draw();}
-function drawSculptLine(context,project){
- if(!sculptLine)return;
- const {start,end}=sculptLine;
- const count=Math.max(1,Math.ceil(Math.hypot(end.x-start.x,end.y-start.y)/3));
+function drawAimedLine(context,project){
+ if(!aimedLine)return;
+ const {from,to}=aimedLine;
+ const count=Math.max(1,Math.ceil(Math.hypot(to.x-from.x,to.y-from.y)/3));
  context.save();
  context.beginPath();
  for(let i=0;i<=count;i++){
-  const p=project({x:start.x+(end.x-start.x)*i/count,y:start.y+(end.y-start.y)*i/count});
+  const p=project({x:from.x+(to.x-from.x)*i/count,y:from.y+(to.y-from.y)*i/count});
   if(i)context.lineTo(p.x,p.y);else context.moveTo(p.x,p.y);
  }
  context.strokeStyle='#fff2ca';
@@ -670,7 +686,7 @@ function drawRoutePreview(context,project){if(!routeDraft)return;let controls=ro
 function finishRoute(){if(!routeDraft)return;let layer=activeLayer();if(layer.locked||!layer.visible||(tool==='river'&&(layers.elevation.locked||!layers.elevation.visible))){notify('Show and unlock the route and terrain layers first.');return;}let r=makeRoute(routeDraft.type,routeDraft.points,routeOptions(),heights,G);if(!r){notify('Use at least two distinct points; shorten very long or complex routes.');return;}if(routes.length>=MAX_ROUTES||routes.reduce((sum,r)=>sum+r.points.length,0)+r.points.length>MAX_ROUTE_POINTS||routes.reduce((sum,r)=>sum+routeWork(r),0)+routeWork(r)>PROJECT_WORK_LIMIT){notify('Route limit reached.');return;}if(!r.opacity){cancelRoute();return;}snapshot();applyRoute(r,heights,paint,paintColors,paintAlpha,G,surfaceMaterials);routes=[...routes,r];riverWaterDirty=true;cancelRoute(false);down=false;last=null;renderLayers();refresh();persist();notify(r.type==='river'?'River carved. Water toggle reveals the bed.':'Path placed.');}
 $('finish-route').onclick=finishRoute;$('cancel-route').onclick=()=>cancelStroke();
 for(let [id,suffix]of[['route-width',' blocks'],['river-depth',' blocks']])$(id).oninput=()=>{$(id+'out').value=$(id).value+suffix;draw();};
-$('path-material').onchange=()=>draw();$('river-taper').onchange=()=>draw();$('river-meander').oninput=()=>{$('river-meanderout').value=$('river-meander').value+'%';draw();};
+$('path-material').onchange=()=>{updateBrushUI();draw();};$('river-taper').onchange=()=>draw();$('river-meander').oninput=()=>{$('river-meanderout').value=$('river-meander').value+'%';draw();};
 for(let canvas of[map,mini])canvas.ondblclick=e=>{if(isRouteTool()){e.preventDefault();finishRoute();}};
 // Two-finger touch drag pans (2D map or 3D camera). A stroke the first finger started is rolled back.
 const touches=new Map();let touchPan=null,touchTop=null,touchRedo=null;
@@ -680,64 +696,128 @@ function touchMid(){const[a,b]=touches.values();return{x:(a.x+b.x)/2,y:(a.y+b.y)
 function touchDown(e){if(e.pointerType!=='touch')return false;if(e.isPrimary)clearTouches();if(!touches.size){touchTop=undo.at(-1);touchRedo=redo;}touches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(touches.size<2)return!!touchPan;if(!touchPan){if(down)cancelStroke();if(undo.at(-1)!==touchTop){restoreHistory(undo,redo);redo=touchRedo;historyUI();}document.body.classList.add('panning');}touchPan=touchMid();return true;}
 function touchMove(e){if(e.pointerType!=='touch'||!touches.has(e.pointerId))return false;touches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(!touchPan)return false;if(touches.size>=2){const m=touchMid();panBy(m.x-touchPan.x,m.y-touchPan.y);touchPan=m;}return true;}
 function touchUp(e){if(e?.pointerType!=='touch')return false;touches.delete(e.pointerId);if(!touchPan)return false;if(!touches.size){touchPan=null;document.body.classList.remove('panning');}else touchPan=touches.size>=2?touchMid():{x:NaN,y:NaN};return true;}
-const usesSculptLine=t=>['raise','lower','smooth','flatten'].includes(t);
-const squareBrushCursor=()=>tool!=='land'&&!(tool==='river'&&waterTool())&&isSquareBrush(brushPreset);
-function applyBrushBetween(start,end,event){
- const r=+$('size').value/2
- if(isHeightTool(tool)){
-  if(softTip(brushPreset)){
-   sculptStroke??={pre:terrainBed().slice()}
-   sculptStroke.r=r
-   sweepRidge(sculptStroke,start,end,(q,gain,from)=>apply(q,event,gain,from))
-  }else apply(end,event,1,start)
-  return
- }
- if((tool==='smooth'||tool==='flatten')&&brushPreset!=='line'){
-  sampleBlend(start,end,r,(q,amount)=>apply(q,event,amount))
-  return
- }
+const isSculptTool=t=>['raise','lower','smooth','flatten'].includes(t);
+// Tools that can draw a straight line, and those that take the shape of the brush
+// in hand. Land and River have their own.
+const takesLine=t=>isSculptTool(t)||t==='paint'||t==='path',takesBrush=t=>takesLine(t)&&t!=='smooth';
+const drawsLine=e=>takesLine(tool)&&!removesThings(e);
 
+// Raise, Lower, Smooth and Flatten work just as in Pocket (strokes.mjs). Size,
+// strength and target may change in the middle of a stroke.
+const opposite={raise:'lower',lower:'raise'};
+const sculptSettings=shift=>({tool:shift&&opposite[tool]||tool,r:+$('size').value/2,strength:+$('strength').value,
+ floor:heightFloor,ceiling:heightCeiling,target:+$('target').value,edges:$('preserve-edges').checked});
+function beginSculpt(p,shift){
+ // In 3D the pointer is read against the ground as it was, so that a rising hill
+ // doesn't carry the brush along.
+ return {...sculptSettings(shift),shift,brush:inHand,pre:terrainBed().slice(),surface:workspaceMode==='3d'?surfaceHeights.slice():null,
+  q:p,press:p,start:performance.now(),moved:performance.now()};
+}
+// One dab of the stroke or the line in hand, or a sweep from another point.
+function sculptDab(p,amount=1,from=p){
+ const stroke=aimedLine??sculptStroke;
+ disturb(from??p,p,stroke.r);
+ sculpt(terrainBed(),G,stroke,p,amount,from);
+ if(terrainBed()===heights)refresh();
+}
+function moveSculpt(p){
+ const stroke=sculptStroke;
+ if(!stroke.dragged){
+  const small=Math.hypot(p.sx-stroke.press.sx,p.sy-stroke.press.sy)<3;
+  if(small&&feathered(stroke))return;
+  if(!small)stroke.dragged=true;
+ }
+ if(stroke.q)sculptAlong(stroke,stroke.q,p,sculptDab);
+ else if(!feathered(stroke))sculptDab(p);
+ stroke.q=p;stroke.moved=performance.now();
+}
+// What a brush does because it is still down. It keeps the frames coming.
+function workBrush(time){
+ const stroke=aimedLine??sculptStroke;
+ if(!stroke)return;
+ const dt=time-(stroke.seen??time);stroke.seen=time;
+ if(aimedLine){
+  const more=stroke.painted?0:holdAmount(stroke,time,dt),dials=['size','strength','target','opacity','forest-density','character'].map(id=>$(id).value).join();
+  stroke.grown+=more;
+  if(more||stroke.pending||dials!==stroke.dials){stroke.pending=false;stroke.dials=dials;layLine();}
+ }else{
+  Object.assign(stroke,sculptSettings(stroke.shift));
+  keepSculpting(stroke,time,dt,sculptDab);
+ }
+ requestFrame();
+}
+function beginPaint(shift){
+ const stroke={shift,coverage:new Float32Array(N*H)},now=paintedMap();
+ for(const key in now)stroke[key]=now[key].slice();
+ return stroke;
+}
+function restorePaint(){const now=paintedMap();for(const key in now)now[key].set(paintStroke[key]);}
+// Shift turns Raise into Lower and painting into erasing, also halfway and while
+// the brush rests. The stroke then goes on from what is there.
+function turnBrush(shift){
+ if(aimedLine){
+  if(aimedLine.shift!==shift&&drawsLine({shiftKey:shift})){aimedLine.shift=shift;aimedLine.pending=true;}
+ }else if(sculptStroke&&sculptStroke.shift!==shift){
+  sculptStroke.shift=shift;
+  if(opposite[tool])Object.assign(sculptStroke,sculptSettings(shift),{pre:terrainBed().slice(),path:null});
+ }else if(paintStroke&&paintStroke.shift!==shift)paintStroke=beginPaint(shift);
+}
+for(const type of ['keydown','keyup'])document.addEventListener(type,e=>{if(e.key==='Shift')turnBrush(e.shiftKey);});
+// Paint and Path reach from each point to the next. Others dab their way along.
+function applyBrushBetween(start,end,event){
+ if(drawsLine(event)){apply(end,event,start);return;}
  const dx=end.x-start.x,dy=end.y-start.y,steps=Math.max(1,Math.ceil(Math.hypot(dx,dy)/3));
  for(let i=1;i<=steps;i++)apply({x:start.x+dx*i/steps,y:start.y+dy*i/steps},event);
 }
 function linePoint(p){
  return {x:Math.max(0,Math.min(N-1,p.x)),y:Math.max(0,Math.min(H-1,p.y))};
 }
-// Rebuild from the starting bed each frame, so aiming a line never builds
-// up extra strength or leaves a trace from a previous direction.
-function applySculptLine(line){
- const {base,start,end,previous}=line;
- const bed=terrainBed();
- bed.set(base);
- if(previous&&bed!==heights){
-  // A previously settled segment also needs to ease back to the starting bed.
-  const {x,y,margin}=previous;
-  relief.touch(Math.min(start.x,x)-margin,Math.min(start.y,y)-margin,
-               Math.max(start.x,x)+margin,Math.max(start.y,y)+margin);
- }
- line.previous={...end,margin:+$('size').value/2+4};
- sculptStroke={pre:base};
- apply(start,line);
- if(end.x!==start.x||end.y!==start.y)applyBrushBetween(start,end,line);
+function beginLine(p,shift){
+ if(isSculptTool(tool))aimedLine=beginSculpt(p,shift);
+ else aimedLine={painted:paintStroke=beginPaint(shift),shift};
+ Object.assign(aimedLine,{line:true,from:p,to:p,still:p,grown:0,pending:true});
 }
-function cancelSculptLine(){
- relief.flush(heights);
- heights.set(sculptLine.base);
- sculptLine=null;
+function aimLine(p){
+ const line=aimedLine;
+ if(p.hit)line.to=linePoint(p);
+ line.pending=true;
+ // It only grows at rest, and even a hand at rest trembles.
+ if(Math.hypot(p.sx-line.still.sx,p.sy-line.still.sy)<5)return;
+ line.still=p;line.moved=performance.now();line.dragged=true;
+}
+// A line is laid afresh from the untouched map whenever it is aimed or grows, so
+// it leaves no trace of where it was, and aiming never makes it stronger.
+function layLine(){
+ const line=aimedLine,{from,to}=line;
+ if(line.painted){
+  restorePaint();paintStroke.coverage.fill(0);
+  apply(to,{shiftKey:line.shift},from);refresh();
+  return;
+ }
+ Object.assign(line,sculptSettings(line.shift));
+ terrainBed().set(line.pre);
+ // What it raised before has to sink back.
+ if(line.laid)disturb(from,line.laid,line.laid.r);
+ line.laid={...to,r:line.r};
+ sculptDab(to,(1+line.grown)*linePass(line),from);
+}
+function cancelLine(){
+ if(aimedLine.painted)restorePaint();
+ else{relief.flush(heights);heights.set(aimedLine.pre);}
+ aimedLine=paintStroke=null;
  down=false;
  refresh();
 }
-function finishSculptLine(event){
- if(!event||!editable(activeLayer(event))){cancelSculptLine();return;}
- const hit=pointer(event),line=sculptLine;
- if(hit.hit)line.end=linePoint(hit);
- line.shiftKey=event.shiftKey;
- // The saved state still points at the starting bed until this commit.
+function finishLine(event){
+ if(!event||!editable(activeLayer(event))){cancelLine();return;}
+ const hit=pointer(event),line=aimedLine;
+ if(hit.hit)line.to=linePoint(hit);
+ turnBrush(event.shiftKey);
+ // The saved state leaves the line out until this commit.
  pushUndo(state({exactHeights:true}));
- sculptLine=null;
- cutPre=line.base;
- startSession(tool);
- applySculptLine(line);
+ if(!line.painted){cutPre=line.pre;startSession(tool);}
+ layLine();
+ aimedLine=null;
 }
 map.onpointerdown=e=>{
  // Finish the previous River's carving first: settling it can reselect the tool.
@@ -751,45 +831,41 @@ map.onpointerdown=e=>{
  if(fillingBasin()){editBasin(last,e.shiftKey);return;}
  if(droppingWater()){placeWaterDrop(last,e.shiftKey);return;}
  if(isRouteTool()){if(last.x<0||last.y<0||last.x>N-1||last.y>H-1){down=false;last=null;return;}(workspaceMode==='3d'?mini:map).focus({preventScroll:true});if(!routeDraft)routeDraft={type:tool,points:[]};appendRoutePoint(last);routeHover=null;updateRouteControls();draw();return;}
- if(usesSculptLine(tool)&&brushPreset==='line'){
-  if(!last.hit||last.x<0||last.y<0||last.x>=N||last.y>=H){down=false;return;}
-  // Pick against the original surface so the rising ridge cannot move its own endpoint.
-  sculptLine={start:last,end:last,base:heights.slice(),shiftKey:e.shiftKey,pending:true,
-   surface:workspaceMode==='3d'?surfaceHeights.slice():null};
-  refresh();
+ if(straight&&drawsLine(e)){
+  if(!last.hit||last.x<0||last.y<0||last.x>=N||last.y>=H||!opacity(e)){down=false;return;}
+  beginLine(last,e.shiftKey);
+  scheduleFrame();
   return;
  }
- if(opacity(e)){snapshot();cutPre=sculptsTerrain(tool)?heights.slice():null;if(sculptsTerrain(tool)||tool==='river'&&!e.shiftKey)startSession(tool);if(tool==='river'){wandStroke={pre:heights.slice(),reach:new Float32Array(N*H),trail:[],seen:new Set(),drying:e.shiftKey,arc:0,prev:null,dir:null,phase:(Math.round(last.x)*7.13+Math.round(last.y)*3.71)%(Math.PI*2)};lastFlowFrame=null;requestFrame();}if(tool==='paint'||tool==='path')paintStroke={materials:surfaceMaterials.slice(),character:surfaceCharacter.slice(),forest:forest.slice(),colors:paintColors.slice(),alpha:paintAlpha.slice(),coverage:new Float32Array(N*H)};if(isHeightTool(tool)&&softTip(brushPreset)){
- sculptStroke={pre:terrainBed().slice(),surface:workspaceMode==='3d'?surfaceHeights.slice():null,origin:last}
- }else apply(last,e);refresh();}
+ if(opacity(e)){
+  snapshot();cutPre=sculptsTerrain(tool)?heights.slice():null;if(sculptsTerrain(tool)||tool==='river'&&!e.shiftKey)startSession(tool);
+  if(tool==='river'){wandStroke={pre:heights.slice(),reach:new Float32Array(N*H),trail:[],seen:new Set(),drying:e.shiftKey,arc:0,prev:null,dir:null,phase:(Math.round(last.x)*7.13+Math.round(last.y)*3.71)%(Math.PI*2)};lastFlowFrame=null;requestFrame();}
+  if(tool==='paint'||tool==='path')paintStroke=beginPaint(e.shiftKey);
+  if(isSculptTool(tool)){sculptStroke=beginSculpt(last,e.shiftKey);if(!feathered(sculptStroke))sculptDab(last);}
+  else apply(last,e);
+  refresh();
+ }
 };
 map.onpointermove=e=>{
  if(touchMove(e))return;
  let p=pointer(e),t=transform();brushPosition=p;
  $('brush').style.cssText=`display:${workspaceMode==='3d'||isRouteTool()||spacePan||last?.pan?'none':'block'};left:${p.sx}px;top:${p.sy}px;width:${+$('size').value*t.scale}px;height:${+$('size').value*t.scale}px`;
  let x=Math.floor(p.x),y=Math.floor(p.y);if(x>=0&&y>=0&&x<N&&y<H){let i=y*N+x;$('coords').textContent=`X: ${x}   Z: ${y}`;$('heightstatus').textContent=`Height: ${Math.round(heights[i])}`;cursorHeight(p,Math.round(heights[i]));$('terrainstatus').textContent=oceanSurface()&&field.depth[i]>WET?(heights[i]<sea?'Ocean':'Inland water'):oceanSurface()&&riverWater[i]>heights[i]+.01?'Inland water':forest[i]>.01?'Forest':paint[i]?materials[paint[i]-1][0]:'Grassland';}else $('cursor-height').hidden=true;
- if(sculptLine){
-  if(p.hit)sculptLine.end=linePoint(p);
-  sculptLine.shiftKey=e.shiftKey;
-  sculptLine.pending=true;
-  refresh();
-  return;
- }
- if(workspaceMode==='3d'){preview();if(!p.hit){if(sculptStroke){sculptStroke.path=null;sculptStroke.origin=null}last=p;return;}}
+ turnBrush(e.shiftKey);
+ if(aimedLine){aimLine(p);scheduleFrame();return;}
+ if(workspaceMode==='3d'){preview();if(!p.hit){if(sculptStroke)sculptStroke.q=sculptStroke.path=null;last=p;return;}}
  if(pouring){last=p;return;}
  if(isRouteTool()&&routeDraft&&!last?.pan){if(p.hit&&p.x>=0&&p.y>=0&&p.x<N&&p.y<H){routeHover={x:p.x,y:p.y};if(down&&(!routeDraft.points.length||Math.hypot(p.x-routeDraft.points.at(-1).x,p.y-routeDraft.points.at(-1).y)>=2))appendRoutePoint(p);updateRouteControls();draw();}return;}
  if(down){
   if(last.pan){pan.x+=p.sx-last.sx;pan.y+=p.sy-last.sy;p.pan=true;draw();}
-  else{if(sculptStroke?.origin){
-   if(Math.hypot(p.sx-sculptStroke.origin.sx,p.sy-sculptStroke.origin.sy)<3)return
-   sculptStroke.origin=null
-  }if(!last?.hit)last=p;applyBrushBetween(last,p,e);refresh();}
+  else if(sculptStroke){moveSculpt(p);refresh();}
+  else{if(!last?.hit)last=p;applyBrushBetween(last,p,e);refresh();}
   last=p;
  }
 };
-function end(event){if(sculptLine)finishSculptLine(event);pouring=false;document.body.classList.remove('panning');if(isRouteTool()&&routeDraft){down=false;last=null;return;}const finishWoodland=down&&!last?.pan,legacyErase=down&&!last?.pan&&tool==='paint';finishCut();if(down&&!last?.pan)persist();down=false;last=null;paintStroke=null;sculptStroke=null;placeReleasedCreek();releaseSession();if(legacyErase||tool==='paint'&&material===4)renderLayers();if(finishWoodland)refresh();}
-function cancelStroke(){if(sculptLine)cancelSculptLine();pouring=false;document.body.classList.remove('panning');const finishWoodland=down&&!last?.pan,forestEdit=down&&tool==='paint';cancelRoute(false);finishCut();if(down&&!last?.pan)persist();down=false;last=null;paintStroke=null;sculptStroke=null;finishSession();if(forestEdit)renderLayers();if(finishWoodland)refresh();draw();}
-map.onpointerup=e=>{if(!touchUp(e))end(e);};map.onpointercancel=e=>{if(touchUp(e))return;if(down&&!sculptLine)persist();cancelStroke();};map.onpointerleave=()=>{brushPosition=null;$('brush').style.display='none';$('cursor-height').hidden=true;};
+function end(event){if(aimedLine)finishLine(event);pouring=false;document.body.classList.remove('panning');if(isRouteTool()&&routeDraft){down=false;last=null;return;}const finishWoodland=down&&!last?.pan,legacyErase=down&&!last?.pan&&tool==='paint';finishCut();if(down&&!last?.pan)persist();down=false;last=null;paintStroke=null;sculptStroke=null;placeReleasedCreek();releaseSession();if(legacyErase||tool==='paint'&&material===4)renderLayers();if(finishWoodland)refresh();}
+function cancelStroke(){if(aimedLine)cancelLine();pouring=false;document.body.classList.remove('panning');const finishWoodland=down&&!last?.pan,forestEdit=down&&tool==='paint';cancelRoute(false);finishCut();if(down&&!last?.pan)persist();down=false;last=null;paintStroke=null;sculptStroke=null;finishSession();if(forestEdit)renderLayers();if(finishWoodland)refresh();draw();}
+map.onpointerup=e=>{if(!touchUp(e))end(e);};map.onpointercancel=e=>{if(touchUp(e))return;if(down&&!aimedLine)persist();cancelStroke();};map.onpointerleave=()=>{brushPosition=null;$('brush').style.display='none';$('cursor-height').hidden=true;};
 // The height under the cursor, shown beside it while a sculpt tool that cares about height is chosen (v2.19).
 // Flatten adds how far the ground is from its target. Alt + click with Flatten takes the target from the ground.
 const HEIGHT_TOOLS=['raise','lower','flatten'];
@@ -843,7 +919,6 @@ $('minus').onclick=()=>changeZoom(zoom/1.2);
 $('fit').onclick=()=>{zoom=1;pan={x:0,y:0};syncMapBrushSize();draw()};
 let raiseLowerStrength=brushDefaults.strength,blendStrength=brushDefaults.strength,heightFloor=DEFAULT_FLOOR,heightCeiling=DEFAULT_CEILING,sculptStroke=null;
 for(const key of ['size','strength','target'])$(key).value=brushDefaults[key];
-const isHeightTool=t=>t==='raise'||t==='lower';
 // Strength is a percentage for every sculpt tool; Raise/Lower and Smooth/Flatten remember theirs separately.
 function strengthUnits(){const s=$('strength');s.min='1';s.max='100';s.step='1';$('strength-name').textContent='Strength';}
 function strengthText(){return $('strength').value+'%';}
@@ -854,7 +929,7 @@ function selectTool(t){if(!['raise','lower','flatten'].includes(t))$('cursor-hei
  $('erase-description').textContent={forests:'Thin or clear trees without changing the ground. Opacity controls removal.',surface:'Reveal the natural terrain color. Elevation stays intact.',landmarks:'Remove whole legacy landmarks touched by the brush. Undo to restore.',shapes:'Remove whole legacy drawings touched by the brush. Undo to restore.',rivers:'Remove river water along a touched route. The carved channel remains; undo restores the water.'}[eraseTarget];
  // Re-selecting the current tool (layer and palette refreshes do this) must not
  // end a stroke in progress, such as a droplet being held down.
- if(down&&t!==tool)end();if(['raise','lower'].includes(tool))raiseLowerStrength=+$('strength').value;else if(['smooth','flatten'].includes(tool))blendStrength=+$('strength').value;if(['raise','lower','smooth','flatten'].includes(t)){strengthUnits(t);$('strength').value=['raise','lower'].includes(t)?raiseLowerStrength:blendStrength;$('strengthout').value=strengthText(t);}orbitPointer=null;orbitMode=false;$('orbit-toggle').setAttribute('aria-pressed','false');$('orbit-toggle').textContent='Orbit';tool=t;if(brushPreset==='line'&&!usesSculptLine(t))brushPreset='soft';if(isRouteTool())$('brush').style.display='none';updateBrushUI();
+ if(down&&t!==tool)end();if(['raise','lower'].includes(tool))raiseLowerStrength=+$('strength').value;else if(['smooth','flatten'].includes(tool))blendStrength=+$('strength').value;if(['raise','lower','smooth','flatten'].includes(t)){strengthUnits(t);$('strength').value=['raise','lower'].includes(t)?raiseLowerStrength:blendStrength;$('strengthout').value=strengthText(t);}orbitPointer=null;orbitMode=false;$('orbit-toggle').setAttribute('aria-pressed','false');$('orbit-toggle').textContent='Orbit';tool=t;if(isRouteTool())$('brush').style.display='none';updateBrushUI();
  $('erase-settings').hidden=t!=='paint';$('opacity-label').hidden=!usesOpacity(t);$('brush-controls').hidden=t==='river'&&waterTool();$('size-label').hidden=isRouteTool();$('size-shortcuts').hidden=isRouteTool();$('size').disabled=isRouteTool();$('opacity').disabled=t==='river';$('strength-label').hidden=!['raise','lower','smooth','flatten'].includes(t);$('target-label').hidden=t!=='flatten';$('edge-protection-label').hidden=t!=='flatten';
  const strengthKeys=$('strength-keys');
  strengthKeys.textContent=t==='flatten'?'[/]':'D/E';
@@ -872,13 +947,13 @@ function selectTool(t){if(!['raise','lower','flatten'].includes(t))$('cursor-hei
  $('water-depth-title').textContent=fillingBasin()?'Fill depth':droppingWater()?'Pour amount':'Channel depth';
  $('route-width').closest('label').hidden=true;$('wand-controls').hidden=t!=='river'||waterTool();$('wand-depth-label').hidden=t!=='river'||waterTool();$('route-instructions').textContent=t==='river'?'Drag to carve a channel. A little water runs down it so you can see which way it flows. Use the droplet to add more. Go over it again to cut deeper; Shift dries an area.':'Drag to lay a path. It paints the surface and keeps trees off the track.';
  $('route-settings').hidden=!brushRoute(t);$('route-title').textContent=t==='river'?'RIVER':'PATH';$('path-material-label').hidden=t!=='path';$('river-depth-label').hidden=t!=='river'||!waterTool();$('river-taper-label').hidden=true;$('river-meander-label').hidden=true;updateRouteControls();
- $('sculpt-settings').hidden=t!=='flatten';$('brush-settings').hidden=t==='river'&&waterTool();document.querySelectorAll('[data-brush]').forEach(b=>b.disabled=b.dataset.brush==='line'?!usesSculptLine(t):!['raise','lower','smooth','flatten','paint'].includes(t));
- $('forest-settings').hidden=$('forest-note').hidden=!(t==='paint'&&material===4);$('palette-section').hidden=t!=='paint';$('paint-status').textContent=t==='paint'?`${materials[material-1][0]} · ${brushName(brushPreset)} · Shift erases ${$('erase-target').selectedOptions[0]?.textContent||'paint'}`:`${materials[material-1][0]} selected · Use Paint (P) to apply.`;
+ $('sculpt-settings').hidden=t!=='flatten';
+ $('forest-settings').hidden=$('forest-note').hidden=!(t==='paint'&&material===4);$('palette-section').hidden=t!=='paint';$('paint-status').textContent=t==='paint'?`${materials[material-1][0]} · Shift erases ${$('erase-target').selectedOptions[0]?.textContent||'paint'}`:`${materials[material-1][0]} selected · Use Paint (P) to apply.`;
  $('ink-palette').hidden=!isParchment();
  $('ink-palette-label').hidden=!isParchment();
  const paintName=biomeBrush?.name??(isParchment()&&inkSelected?INK_BRUSHES.find(brush=>brush.id===material)?.name:null)??materials[material-1][0];
  if(t==='paint'&&isParchment()){
-  $('paint-status').textContent=paintName+' · '+brushName(brushPreset);
+  $('paint-status').textContent=paintName;
  }
  for(const button of document.querySelectorAll('[data-material]')){
   const active=material===+button.dataset.material&&!biomeBrush&&button.hasAttribute('data-ink')===(isParchment()&&inkSelected);
@@ -893,11 +968,11 @@ function selectTool(t){if(!['raise','lower','flatten'].includes(t))$('cursor-hei
  if(paintingBiome()){
   $('forest-settings').hidden=$('forest-note').hidden=true;
   $('erase-settings').hidden=true;
-  $('paint-status').textContent=biomeBrush.name+' · '+brushName(brushPreset)+' · Shift clears paint and trees';
+  $('paint-status').textContent=biomeBrush.name+' · Shift clears paint and trees';
  }
  syncCharacterDial();
  document.querySelectorAll('[data-tool]').forEach(b=>{b.classList.toggle('selected',b.dataset.tool===t);b.setAttribute('aria-pressed',b.dataset.tool===t);});
- $('toolhint').textContent=fillingBasin()?'Click to fill a basin · Shift-click to drain':droppingWater()?'Click or hold to pour · Shift-click to drain here':{raise:isParchment()?'Raise paper · ink follows the fold':'Raise terrain',lower:isParchment()?'Cut a valley · ink follows the fold':'Lower terrain',smooth:'Smooth terrain',flatten:'Flatten to target height',paint:(isParchment()?'Ink · ':'Paint ')+paintName,land:isParchment()?'Draw the coast · Shift cuts into the paper':'Shape coastline · Shift to remove land',path:'Lay a path · drag to paint the track',river:'Carve a river · drag and watch the water find its way'}[t];$('toolkeys').textContent=fillingBasin()?'Set fill depth in River settings':droppingWater()?'Set pour amount in River settings':isRouteTool()?'W/S route width · Shift + wheel resize · Scroll to zoom':t==='flatten'?'D/E target · [ ] strength · W/S brush size':t==='paint'&&!$('character-label').hidden?'[ ] '+MATERIAL_CHARACTER[material].name.toLowerCase()+' · D/E opacity · W/S brush size':t==='paint'&&!$('forest-settings').hidden?'[ ] density · D/E opacity · W/S brush size':'W/S brush size · Shift + wheel resize · Scroll to zoom';map.style.cursor='crosshair';
+ $('toolhint').textContent=fillingBasin()?'Click to fill a basin · Shift-click to drain':droppingWater()?'Click or hold to pour · Shift-click to drain here':{raise:isParchment()?'Raise paper · ink follows the fold':'Raise terrain',lower:isParchment()?'Cut a valley · ink follows the fold':'Lower terrain',smooth:'Smooth terrain',flatten:'Flatten to target height',paint:(isParchment()?'Ink · ':'Paint ')+paintName,land:isParchment()?'Draw the coast · Shift cuts into the paper':'Shape coastline · Shift to remove land',path:'Lay a path · drag to paint the track',river:'Carve a river · drag and watch the water find its way'}[t];$('toolkeys').textContent=fillingBasin()?'Set fill depth in River settings':droppingWater()?'Set pour amount in River settings':isRouteTool()?'W/S route width · Shift + wheel resize · Scroll to zoom':straight&&takesLine(t)?`Drag to aim · ${isSculptTool(t)?'Hold still for more':'Release to finish'} · Esc cancels`:opposite[t]?`Hold to keep ${t==='raise'?'building':'digging'} · Shift ${opposite[t]}s · W/S brush size`:t==='flatten'?'D/E target · [ ] strength · W/S brush size':t==='paint'&&!$('character-label').hidden?'[ ] '+MATERIAL_CHARACTER[material].name.toLowerCase()+' · D/E opacity · W/S brush size':t==='paint'&&!$('forest-settings').hidden?'[ ] density · D/E opacity · W/S brush size':'W/S brush size · Shift + wheel resize · Scroll to zoom';map.style.cursor='crosshair';
 }
 $('tools').onclick=e=>{let b=e.target.closest('[data-tool]');if(b)selectTool(b.dataset.tool)};function selectMaterialFrom(e){
  const button=e.target.closest('[data-material]');
@@ -931,7 +1006,6 @@ $('ink-palette').onclick=e=>{
 $('palette').onclick=e=>{if(!selectBiomeFrom(e))selectMaterialFrom(e);};
 for(let id of['size','strength','target'])$(id).oninput=()=>{
  $(id+'out').value=id==='strength'?strengthText(tool):$(id).value+(id==='size'?' blocks':'');
- if(sculptLine){sculptLine.pending=true;refresh();}
  if(id==='target'&&brushPosition?.hit&&!$('cursor-height').hidden){
   cursorHeight(brushPosition,Number($('cursor-height').querySelector('b').textContent));
  }
@@ -1065,20 +1139,36 @@ $('opacity').oninput=()=>{$('opacityout').value=$('opacity').value+'%';};
 function composeMap(resolution){flushTexture();const rows=Math.round(resolution*H/N);let c=document.createElement('canvas');c.width=resolution;c.height=rows;let cx=c.getContext('2d');cx.drawImage(groundMap,0,0,resolution,rows);if(oceanSurface()){redrawWater();if(oceanVisible)cx.drawImage(oceanMap,0,0,resolution,rows);}if(visibleForest())cx.drawImage(forestMap,0,0,resolution,rows);cx.scale(resolution/N,resolution/N);if(layers.shapes.visible&&view!=='height')for(let s of drawings)drawShape(cx,s);if(layers.landmarks.visible&&view!=='height')for(let m of marks)drawLandmark(cx,m);return c;}
 
 $('erase-target').onchange=()=>{eraseTarget=$('erase-target').value;$('erase-description').textContent={forests:'Thin or clear trees without changing the ground. Opacity controls removal.',surface:'Reveal the natural terrain color. Elevation stays intact.',landmarks:'Remove whole landmarks touched by the brush. Undo to restore.',shapes:'Remove whole drawings touched by the brush. Undo to restore.'}[eraseTarget];selectTool(tool);};
-function brushName(preset){return{coast:'Coastline',hard:'Hard Round','hard-square':'Hard Square','soft-square':'Soft Square',line:'Line',grain:'Grain'}[preset]||'Soft Round';}
-function updateBrushUI(){
- $('brush').classList.toggle('square',squareBrushCursor());
- $('brush-name').textContent=brushName(brushPreset);
- document.querySelectorAll('[data-brush]').forEach(b=>{b.classList.toggle('selected',b.dataset.brush===brushPreset);b.setAttribute('aria-pressed',b.dataset.brush===brushPreset);});
- $('brush-description').textContent={soft:'Drag to shape a broad stroke with softly fading edges.',coast:'Irregular footprint for rugged painted edges. Use Land to add or remove terrain.',hard:'Solid circular coverage with crisp edges. Useful for fills and clean boundaries.', 'hard-square':'Full strength inside a square with crisp edges.',
- 'soft-square':'Square coverage that fades toward the sides.',
- line:'Drag to preview a straight Soft Round stroke. Release to apply, or press Esc to cancel.',
- grain:'Scattered coverage with soft edges. Works with any material; its terrain texture stays intact.'}[brushPreset];
+// The brushes, each with a picture of what it does with the tool in hand.
+const BRUSH_TIPS={soft:'Fades out toward the edge',sharp:'Full strength right up to the edge',rough:'Ragged edges, as nature makes them',scattered:'Loose patches with gaps between them'};
+for(const [kind,name] of BRUSHES){
+ const button=document.createElement('button');
+ button.type='button';button.dataset.brush=kind;button.title=BRUSH_TIPS[kind];
+ button.innerHTML='<canvas aria-hidden="true"></canvas>'+name;
+ button.onclick=()=>chooseBrush({...inHand,kind});
+ $('brush-presets').append(button);
 }
-function chooseBrush(preset){
- if(sculptLine)cancelStroke();
- brushPreset=preset;
+$('square').onclick=()=>chooseBrush({...inHand,square:!inHand.square});
+$('straight').onclick=()=>{straight=!straight;chooseBrush(inHand);};
+function chooseBrush(brush){
+ if(aimedLine)cancelStroke();
+ inHand=brush;
  selectTool(tool);
+}
+const showPictures=brushPictures([...$('brush-presets').querySelectorAll('canvas')]);
+const BIOME_COLORS={jungle:[18,130,93],volcanic:[186,70,51],alpine:[168,205,221],cove:[101,154,123]};
+function updateBrushUI(){
+ $('brush').classList.toggle('square',takesBrush(tool)&&inHand.square);
+ $('brush-settings').hidden=!takesLine(tool);
+ $('brush-presets').hidden=$('square').hidden=!takesBrush(tool);
+ for(const button of $('brush-presets').children){
+  const on=button.dataset.brush===inHand.kind;
+  button.classList.toggle('selected',on);button.setAttribute('aria-pressed',String(on));
+ }
+ for(const [id,on] of [['square',inHand.square],['straight',straight]]){$(id).classList.toggle('selected',on);$(id).setAttribute('aria-pressed',String(on));}
+ if(!takesBrush(tool))return;
+ const color=isSculptTool(tool)?null:tool==='path'?materials[+$('path-material').value-1][2]:biomeBrush?BIOME_COLORS[biomeBrush.key]:materials[material-1][2];
+ showPictures({tool,square:inHand.square,color});
 }
 // Strength moves 1% below 10% and 5% above; other sliders one step. Shift takes four steps.
 function nudgeSlider(id,dir,big){const el=$(id),v=+el.value,step=id==='strength'?((dir<0?v<=10:v<10)?1:5):+el.step||1,next=+el.value+dir*step*(big?4:1);el.value=String(Math.max(+el.min,Math.min(+el.max,Math.round(next/(+el.step||1))*(+el.step||1))));el.dispatchEvent(new el.ownerDocument.defaultView.Event('input'));}
@@ -1097,7 +1187,6 @@ $('drain-floodwater').onclick=()=>{
  notify('Flowing and poured water cleared. Use Undo to restore it.');
 };
 $('wand-depth').oninput=()=>{$('wand-depthout').value=$('wand-depth').value+' blocks';};
-$('brush-presets').onclick=e=>{let b=e.target.closest('[data-brush]');if(b)chooseBrush(b.dataset.brush);};
 function setMode(mode){
  $('cursor-height').hidden=true;
  cancelRoute(false); if(down)end();orbitPointer=null;rendererOceanReady=false;workspaceMode=mode;$('map').hidden=mode==='3d';mini.hidden=mode!=='3d';glCanvas.hidden=mode!=='3d'||!gpu;$('orbit-controls').hidden=mode!=='3d';$('brush').style.display='none';brushPosition=null;document.querySelector('.workspace').classList.toggle('in-3d',mode==='3d');
@@ -1247,7 +1336,7 @@ async function downloadArtwork(id,kind,resolution){
   const name=slug(project?project.name:$('worldname').value);
   if(kind==='height'||kind==='height16'){
    const precise=kind==='height16';
-   const source=project??{width:N,height:H,heights:sculptLine?.base??relief.target??heights};
+   const source=project??{width:N,height:H,heights:savedBed()};
    const blob=precise?await encodeHeightmap16(source):await canvasBlob(heightmapCanvas(source));
    download(blob,name+(precise?'-heightmap-16bit.png':'-heightmap.png'));
    notify((source.width??source.size)+' × '+(source.height??source.size)+(precise?' · 16-bit':' · 8-bit')+' heightmap downloaded.');
