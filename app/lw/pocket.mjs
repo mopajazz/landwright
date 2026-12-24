@@ -1300,6 +1300,7 @@ const pick=p=>{
 }
 // Past the end of the map there is only sea.
 function beyond(p){return pickAround(p.x,p.y,W,H,cam,()=>sea,sea,sea)}
+function atTheEnd(){say('That’s as far as this map goes');rimUntil=performance.now()+1900}
 const onMap=q=>q.x>=0&&q.y>=0&&q.x<=N-1&&q.y<=N-1
 // A brush may hang over the end, as long as part of it still reaches the map.
 function reaching(q){
@@ -1350,7 +1351,7 @@ function followUp(){
  if(!stroke?.fresh)return
  const ink=stroke.layer==='Paint',area=wider(stroke.fresh,2)
  stroke.fresh=null
- if(!ink)keepShore(bed,area,sea)
+ if(!ink&&keepShore(bed,area,sea,kept.bed))stroke.held=true
  mark(marks,area);disturb(area,ink);stroke.laid=area
 }
 function stamp(p,amount=1,from=p){
@@ -1446,7 +1447,7 @@ canvas.onpointerdown=e=>{
  if(e.button!==0||e.shiftKey){orbit={p,target:anchor(p),base:{...cam},pan:e.button===1};return}
  // The brush lands exactly where the finger does, never above it.
  const inside=pick(p),q=inside||!sampling&&reaching(beyond(p))
- if(!q){say('That’s as far as this map goes');rimUntil=performance.now()+1900;return}
+ if(!q){atTheEnd();return}
  if(sampling){
   const el=$('#target');el.value=Math.round(meshStep()===1?sampleTerrain(q.x*2,q.y*2,fine,sea,false,side):sampleTerrain(q.x,q.y,bed,sea,false,N));el.oninput();remember();cancelPick();panel(true);say('Target height · '+el.value,900);return
  }
@@ -1527,7 +1528,7 @@ function end(e){
   if(change){
    pendingTap=document.body.classList.contains("clean")&&performance.now()-stroke.start<250&&Math.hypot(e.clientX-stroke.p.x,e.clientY-stroke.p.y)<6?change:null
    keep(change)
-  }
+  }else if(stroke.held)atTheEnd()
  }
  }
  const stay=e.type==='pointerup'&&e.pointerType!=='touch'&&stroke

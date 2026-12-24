@@ -26,19 +26,30 @@ export function startHeights(kind){
  return out
 }
 
-// Near the end of the map land falls away to a shore, and trenches rise to the
-// open sea floor. Nothing has to be cut off, so there are no walls.
-const BAND=76,SHORE=26
-export function keepShore(a,{x0,y0,x1,y1},sea){
+// Near the end of the map land falls away to a shore with bays and headlands, and
+// trenches rise to the open sea floor. Nothing has to be cut off, so there are no
+// walls. Land in `was`, the ground before the stroke, stays as high as it was.
+// Returns whether any land was held back.
+const NEAREST=26,BAYS=56,COVES=22,CORNER=250,FARTHEST=NEAREST+BAYS+COVES+11
+const most=(s,sea)=>s>0?sea+rise(s)+Math.max(0,s-5)**1.2:sea-Math.min(SEA_DROP,drop(-s))
+export function keepShore(a,{x0,y0,x1,y1},sea,was){
  const open=sea-SEA_DROP
+ let held=false
  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
-  const d=Math.min(x,y,N-1-x,N-1-y)
-  if(d>=BAND){x=Math.min(x1,N-1-BAND);continue}
-  const i=y*N+x,s=d-SHORE+((noise(x/17+5,y/17+60)-.5)*17+(noise(x/6+80,y/6)-.5)*5)*Math.min(1,d/SHORE)
-  const most=s>0?sea+rise(s)+1.3*Math.max(0,s-5)**1.3:sea-Math.min(SEA_DROP,drop(-s)),least=open-1.5*Math.max(0,d-3)
-  if(a[i]>most)a[i]=d<3?open:most
+  const u=Math.min(x,N-1-x),v=Math.min(y,N-1-y),i=y*N+x
+  if(a[i]===open||was&&a[i]===was[i])continue
+  const d=u<CORNER&&v<CORNER?CORNER-Math.sqrt((CORNER-u)**2+(CORNER-v)**2):Math.min(u,v)
+  // Low enough for the farthest shore there can be: nothing to work out.
+  if(d>FARTHEST&&a[i]<=most(d-FARTHEST,sea)&&a[i]>=open-1.5*(d-3))continue
+  const shore=NEAREST+BAYS*noise(x/74+31,y/74+7)+COVES*noise(x/29+12,y/29+44)
+  const s=d-shore+((noise(x/17+5,y/17+60)-.5)*17+(noise(x/6+80,y/6)-.5)*5)*Math.max(0,Math.min(1,d/NEAREST))
+  let top=most(s,sea)
+  if(was)top=Math.max(top,Math.min(a[i],was[i]))
+  const least=open-1.5*Math.max(0,d-3)
+  if(a[i]>top){held||=a[i]>sea;a[i]=d<3?open:top}
   else if(a[i]<least)a[i]=least
  }
+ return held
 }
 
 // The map is kept in blocks. The last row and column are always open sea.

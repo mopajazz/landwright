@@ -20,9 +20,9 @@ test('a new map is open sea, or one large natural island in the middle of it',()
 });
 test('land that comes near the end of the map gets a shore, and the last of it is always open sea',()=>{
   const world=createWorld(),coast=coastStroke(world.bed.slice(),N,SEA);
-  coast.add({x:700,y:300},{x:768,y:420},40);coast.apply(world.bed);keepShore(world.bed,coast.written,SEA);
+  coast.add({x:660,y:300},{x:768,y:420},60);coast.apply(world.bed);keepShore(world.bed,coast.written,SEA);
   for(let t=0;t<N;t++)for(const i of [at(t,0),at(0,t),at(t,N-1),at(N-1,t)])assert.equal(world.bed[i],OPEN);
-  const row=Array.from({length:90},(_,k)=>world.bed[at(N-1-k,370)]);
+  const row=Array.from({length:120},(_,k)=>world.bed[at(N-1-k,370)]);
   assert.ok(row.some(h=>h>SEA+8),'there is land');
   for(let k=1;k<row.length;k++)assert.ok(Math.abs(row[k]-row[k-1])<6,`no wall ${k} cells in: ${row[k-1]} to ${row[k]}`);
   // Not a straight line along the edge.
@@ -32,11 +32,32 @@ test('land that comes near the end of the map gets a shore, and the last of it i
 test('mountains and trenches near the end ease off too, and the middle is never touched',()=>{
   const world=createWorld(),pre=world.bed.slice();
   world.bed.fill(190);keepShore(world.bed,all,SEA);
-  assert.equal(world.bed[at(120,384)],190);assert.equal(world.bed[at(0,384)],OPEN);
-  for(let x=1;x<120;x++)assert.ok(Math.abs(world.bed[at(x,384)]-world.bed[at(x-1,384)])<8);
+  assert.equal(world.bed[at(240,384)],190);assert.equal(world.bed[at(0,384)],OPEN);
+  for(let x=1;x<240;x++)assert.ok(Math.abs(world.bed[at(x,384)]-world.bed[at(x-1,384)])<8);
   world.bed.fill(20);keepShore(world.bed,all,SEA);
-  assert.equal(world.bed[at(120,384)],20);assert.equal(world.bed[at(384,N-1)],OPEN);
+  assert.equal(world.bed[at(240,384)],20);assert.equal(world.bed[at(384,N-1)],OPEN);
   world.bed.set(pre);keepShore(world.bed,all,SEA);assert.deepEqual(world.bed,pre,'open sea stays as it is');
+});
+test('a world drawn right up to the end has bays and rounded corners there, seen from afar too',()=>{
+  const world=createWorld();world.bed.fill(LAND_HEIGHT);keepShore(world.bed,all,SEA);
+  const land=(x,y)=>world.bed[at(x,y)]>SEA,sides=[(d,t)=>land(t,d),(d,t)=>land(d,t),(d,t)=>land(t,N-1-d),(d,t)=>land(N-1-d,t)];
+  for(const [k,side] of sides.entries()){
+    const shore=[];for(let t=190;t<579;t++){let d=0;while(!side(d,t))d++;shore.push(d)}
+    const spread=a=>Math.max(...a)-Math.min(...a);
+    assert.ok(spread(shore)>=26,`side ${k} moves in and out by ${spread(shore)}`);
+    for(let t=0;t+110<=shore.length;t+=10)assert.ok(spread(shore.slice(t,t+110))>=10,`side ${k} is straight from ${190+t}`);
+    assert.ok(Math.max(...shore)<110,`side ${k} leaves room to draw`);
+  }
+  for(const [x,y] of [[70,70],[N-71,70],[70,N-71],[N-71,N-71]])assert.ok(!land(x,y),`corner ${x},${y}`);
+});
+test('land that was there before a stroke is never cut away near the end',()=>{
+  const world=createWorld(),was=world.bed.slice();
+  for(let y=300;y<360;y++)for(let x=20;x<80;x++)was[at(x,y)]=90;
+  world.bed.set(was);assert.equal(keepShore(world.bed,all,SEA,was),false);assert.deepEqual(world.bed,was);
+  for(let y=300;y<360;y++)for(let x=20;x<80;x++)world.bed[at(x,y)]=130;
+  assert.equal(keepShore(world.bed,all,SEA,was),true,'says that something was held back');
+  assert.equal(world.bed[at(25,330)],90);
+  world.bed.set(was);world.bed[at(25,330)]=80;keepShore(world.bed,all,SEA,was);assert.equal(world.bed[at(25,330)],80,'lowering it is fine');
 });
 test('undo keeps only what a stroke changed, and goes both ways',()=>{
   const now=createWorld(),kept=createWorld(),marks=new Uint8Array(BLOCKS**2);

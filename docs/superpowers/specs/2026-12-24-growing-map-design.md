@@ -7,7 +7,7 @@
 - The sea is theirs. Touch it anywhere and draw. Nothing asks for a size, and nothing says the map got bigger.
 - **Zoom is the scale.** The brush stays the same size under the finger. Zoomed out, one drag draws a continent. Zoomed in, the same drag draws a cove. At the opening view every brush is exactly as big as it was before. From afar brushes are also somewhat stronger, or mountains would take too long.
 - Zoomed out it reads as a world: single trees blend into forest and beaches become thin lines. Zoomed in it reads as a region.
-- There is a limit, three times as far each way as the old map (nine times the room). Land that comes near it ends in a natural coast. A touch beyond it says "That's as far as this map goes".
+- There is a limit, three times as far each way as the old map. Land that comes near it ends in a natural coast with bays and rounded corners, which leaves about six times the old room for land. Ground that was already there is never cut. A touch beyond it, or a stroke that has nowhere to go, says "That's as far as this map goes".
 - The compass button brings all of the land into view.
 - Old maps open looking the way they did. The coast that used to be made up around them is now real land that can be edited.
 
