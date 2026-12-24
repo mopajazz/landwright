@@ -1,6 +1,6 @@
 import {holdAmount,brushDefaults,softTip,scaledStrength,sampleBlend,sweepRidge} from 'lw/sculpt.mjs'
 import {brushWeight,noise as noiseAt,strengthStroke,stroke as studioStroke} from 'lw/sculpt.mjs'
-import {terrainScale,pickTerrain,projectTerrain,sampleTerrain} from 'lw/pocket-camera.mjs'
+import {terrainScale,pickTerrain,pickAround,projectTerrain,sampleTerrain} from 'lw/pocket-camera.mjs'
 const $=s=>document.querySelector(s), canvas=$('canvas'), msg=$('#msg')
 let timer
 function say(t,ms=2300){msg.textContent=t;msg.style.opacity=1;clearTimeout(timer);timer=setTimeout(()=>msg.style.opacity=0,ms)}
@@ -12,7 +12,10 @@ function rand(){seed=seed*16807%2147483647;return seed/2147483647}
 const field=Float32Array.from({length:65536},rand)
 function noise(x,y){let i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j;u*=u*(3-2*u);v*=v*(3-2*v);let a=(i+j*256)&65535;return mix(mix(field[a],field[a+1&65535],u),mix(field[a+256&65535],field[a+257&65535],u),v)}
 import {biomeCell,coveSetting} from 'lw/biome-paint.mjs'
-import {coastStroke} from 'lw/pocket-coast.mjs'
+import {coastStroke,SEA_DROP} from 'lw/pocket-coast.mjs'
+import {createSurround,ringMesh} from 'lw/pocket-surround.mjs'
+import {createCrowns,FIR_FOOT} from 'lw/pocket-crowns.mjs'
+import {createForest,mapBeds,outerBeds,PLANT,MARGIN,DETAIL,SUN} from 'lw/pocket-forest.mjs'
 import {mapStore,startHeights} from 'lw/pocket-maps.mjs'
 let viewID=0
 let extraCoats=new Map()
@@ -107,114 +110,106 @@ function save(){
 }
 const g=canvas.getContext('webgl2',{alpha:false,antialias:true})
 if(!g){say('Enable WebGL 2 to sculpt this landscape',1e8);throw Error('WebGL2 required')}
+// Shared by the ground and the plants.
+const noiseCode=`
+float hash(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}`
+const brushCode=`
+uniform vec3 brush;
+uniform int tipKind;
+// The brush's outline and footprint over whatever stands at p.
+vec3 marked(vec3 col,vec2 p){
+ if(brush.z<=0.)return col;
+ vec2 delta=p-brush.xy;
+ float d=length(delta)-brush.z;
+ if(tipKind==2||tipKind==3)d=max(abs(delta.x),abs(delta.y))-brush.z;
+ if(tipKind==5){float theta=atan(delta.y,delta.x);d=length(delta)-brush.z*(.88+.08*sin(7.*theta)+.06*sin(13.*theta));}
+ float w=max(.02,fwidth(d));
+ float fill=1.-smoothstep(-w,w,d);
+ if(tipKind==0||tipKind==2||tipKind==6){
+  float u=clamp(1.+d/brush.z,0.,1.);
+  float detail=(1.-u*u)*(1.-u*u);
+  float broad=(1.-.10*u*u)*(1.-smoothstep(.70,1.,u));
+  fill=mix(detail,broad,clamp((brush.z-3.)/9.,0.,1.));
+ }
+ return mix(col,vec3(1.,.91,.65),.15*fill+.85*(1.-smoothstep(.45*w,1.6*w,abs(d))));
+}`
+const ring=ringMesh(N),outskirts=createSurround(N)
 const vs=`#version 300 es
 precision highp float;
 uniform highp sampler2D map;
 uniform highp sampler2D relief;
-uniform highp sampler2D cover;
+uniform highp sampler2D around;
 uniform vec4 view;
 uniform vec4 screen;
 uniform float scale;
 uniform int stride;
-uniform float clock;
+uniform int part; // 0 the map, 1 the coast around it, 2 the open sea beyond
 uniform float seaLevel;
-out vec2 bend;
-uniform bool trees;
 out vec3 pt;
 out vec3 data;
 out float fog;
-// Independent, stable choices for placement, survival and maturity.
-float randomAt(uint x){
- x^=x>>16u;x*=0x7feb352du;x^=x>>15u;x*=0x846ca68bu;x^=x>>16u;
- return float(x>>8u)/16777216.;
+// Height, light, growth and slope at half a cell's precision.
+vec4 onMap(ivec2 grid){
+ if(stride==2)return texelFetch(map,grid/2,0);
+ ivec2 lo=grid/2,hi=min(lo+1,ivec2(255));
+ vec2 f=fract(vec2(grid)*.5);
+ vec4 a=mix(mix(texelFetch(map,lo,0),texelFetch(map,ivec2(hi.x,lo.y),0),f.x),
+            mix(texelFetch(map,ivec2(lo.x,hi.y),0),texelFetch(map,hi,0),f.x),f.y);
+ a.x=texelFetch(relief,grid,0).x;
+ return a;
 }
-float ground(ivec2 p){return stride==2?texelFetch(map,p/2,0).x:texelFetch(relief,p,0).x;}
 void main(){
- bend=vec2(0.);
- int i=gl_VertexID;vec2 p=vec2(i%256,i/256);
- vec4 a;
- if(trees)a=texelFetch(map,ivec2(p),0);
- else{
-  ivec2 grid=ivec2(i%511,i/511);
-  p=vec2(grid)*.5;
-  if(stride==2)a=texelFetch(map,grid/2,0);
-  else{
-  ivec2 lo=grid/2,hi=min(lo+1,ivec2(255));
-  vec2 f=fract(p);
-  a=mix(mix(texelFetch(map,lo,0),texelFetch(map,ivec2(hi.x,lo.y),0),f.x),
-        mix(texelFetch(map,ivec2(lo.x,hi.y),0),texelFetch(map,hi,0),f.x),f.y);
-  a.x=ground(grid);
-  }
+ int i=gl_VertexID;
+ mat2 turn=mat2(view.x,view.y,-view.y,view.x);
+ if(part==2){
+  // One triangle covers the whole screen and lies flat on the water.
+  vec2 s=vec2(i==1?3.:-1.,i==2?3.:-1.);
+  vec2 q=(s*screen.xy*vec2(.5,-.5)-screen.zw)/scale;
+  q.y=(q.y+(seaLevel-62.)*.325*view.w)/view.z;
+  pt=vec3(q*turn+128.,seaLevel-${SEA_DROP.toFixed(1)});data=vec3(.916,0.,0.);
+  fog=.045-q.y*.0024;
+  gl_Position=vec4(s,.99999,1.);
+  return;
  }
- float h=max(seaLevel,a.x);
- if(trees){
- uint seed=uint(i)*5u+1u;
- float k=randomAt(seed);
- bool tuft=a.z<0.;
- float size;
- if(tuft){
-  float growth=-a.z-1.;
-  if(h<seaLevel+2.||growth<.1||k>.15+.83*growth){gl_Position=vec4(3,3,3,1);return;}
-  p+=vec2(randomAt(seed+1u),randomAt(seed+2u))-.5;
-  size=(.44+growth*1.28)*(.8+randomAt(seed+3u)*.6);
-  h+=size*.68;
+ vec2 p;vec4 a;
+ if(part==0){ivec2 grid=ivec2(i%511,i/511);p=vec2(grid)*.5;a=onMap(grid);}
+ else if(i<${outskirts.size**2}){
+  // The grid of the ring, numbered as in pocket-surround.
+  ivec2 k=ivec2(i%${outskirts.size},i/${outskirts.size});
+  ivec2 cell=2*k-64-ivec2(greaterThanEqual(k,ivec2(${outskirts.last})));
+  p=vec2(cell);
+  bool edge=all(greaterThanEqual(cell,ivec2(0)))&&all(lessThanEqual(cell,ivec2(255)));
+  a=edge?onMap(cell*2):texelFetch(around,k,0);
  }else{
-  // Scatter across neighbouring cells, then query the actual planting site.
-  p+=(vec2(randomAt(seed+1u),randomAt(seed+2u))-.5)*3.6;
-  if(any(lessThan(p,vec2(0.)))||any(greaterThanEqual(p,vec2(255.)))){
-   gl_Position=vec4(3,3,3,1);return;
-  }
-  a=texelFetch(map,ivec2(floor(p+.5)),0);
-  if(k>=a.z){gl_Position=vec4(3,3,3,1);return;}
-  // Interpolate the same diagonal as the two mesh triangles in each cell.
-  ivec2 cell=ivec2(p*(2./float(stride)))*stride;
-  vec2 f=fract(p*(2./float(stride)));
-  float lo=ground(cell),hi=ground(cell+ivec2(stride));
-  float mid=ground(cell+(f.x>=f.y?ivec2(stride,0):ivec2(0,stride)));
-  h=lo*(1.-max(f.x,f.y))+mid*abs(f.x-f.y)+hi*min(f.x,f.y);
-  if(h<=seaLevel+.35){gl_Position=vec4(3,3,3,1);return;}
-  float vigor=texelFetch(cover,ivec2(floor(p+.5)),0).a;
-  float maturity=randomAt(seed+3u);
-  size=(.73+1.95*maturity*maturity)*(.74+.55*vigor);
-  h+=size*1.32;
-  // Wind moves across the map. Individual crowns lag behind the gust.
-  float along=dot(p,vec2(.91,.414));
-  float phase=randomAt(seed+4u)*6.283;
-  float gust=sin(along*.175-clock*1.24+.55*sin(p.y*.21-clock*.49));
-  float sway=.019+.054*gust+.022*sin(along*.31-clock*2.15+phase*.4)
-             +.009*sin(phase+clock*3.4);
-  vec2 dir=mat2(view.x,view.y,-view.y,view.x)*vec2(.91,.414);
-  bend=vec2(dir.x,dir.y*view.z*.64)*sway*(.78+.4*maturity);
+  // The rim of the map itself, read from the map so the two always meet.
+  int e=i-${outskirts.size**2},side=e/511,t=e%511;
+  ivec2 grid=side==0?ivec2(t,0):side==1?ivec2(510,t):side==2?ivec2(t,510):ivec2(0,t);
+  p=vec2(grid)*.5;a=onMap(grid);
  }
- gl_PointSize=scale*size;
- }
+ float z=(max(seaLevel,a.x)-62.)*.325;
  pt=vec3(p,a.x);data=a.yzw;
- vec2 q=mat2(view.x,view.y,-view.y,view.x)*(p-128.);
- float z=(h-62.)*.325;
- float depth=q.y*view.w+z*view.z;
+ vec2 q=turn*(p-128.);
  vec2 xy=vec2(q.x,q.y*view.z-z*view.w)*scale+screen.zw;
- gl_Position=vec4(xy/screen.xy*vec2(2,-2),-depth/290.,1);
- fog=clamp(.045-q.y*.0024,0.,.46);
+ gl_Position=vec4(xy/screen.xy*vec2(2,-2),-(q.y*view.w+z*view.z)/400.,1);
+ fog=.045-q.y*.0024;
 }`
 const fs=`#version 300 es
 precision highp float;
 in vec3 pt;
 in vec3 data;
 in float fog;
-in vec2 bend;
-uniform bool trees;
-uniform vec3 brush;
-uniform int tipKind;
 uniform int styleID;
-uniform highp sampler2DArray crowns;
 uniform highp sampler2DArray layers;
 uniform highp sampler2D cover;
+uniform highp sampler2D shade; // beneath plants: sunlight lost, forest floor
+uniform bool wooded;
+uniform float rim; // how strongly to show the edge of the map
 uniform float clock;
 uniform float seaLevel;
-uniform bool msaa;
 out vec4 color;
-float hash(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
-float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
+${noiseCode}
+${brushCode}
 // One layer of waves: returns its height and adds its slope to tilt.
 float wave(vec2 p,mat2 m,vec2 drift,float amount,inout vec2 tilt){
  vec2 q=m*p+drift*clock,i=floor(q),f=fract(q),u=f*f*(3.-2.*f);
@@ -244,42 +239,12 @@ vec3 region(ivec2 cell,float h){
 void main(){
  vec2 p=pt.xy;
  float h=pt.z-seaLevel;
- float alpha=1.;
  float pixel=max(.001,fwidth(h));
  float footprint=length(fwidth(p));
  // Skip any detail too fine to see at this zoom.
- float a=n(p*1.7),b=trees||styleID>2||footprint<.34?n(p*5.):.5,c=trees||styleID>2||footprint<.11?n(p*16.):.5;
+ float a=n(p*1.7),b=styleID>2||footprint<.34?n(p*5.):.5,c=styleID>2||footprint<.11?n(p*16.):.5;
  float gr=(a-.5)*.18*(1.-smoothstep(.3,.9,footprint))+(b-.5)*.14*(1.-smoothstep(.1,.34,footprint))+(c-.5)*.1*(1.-smoothstep(.03,.11,footprint));
  vec3 col;
- if(trees){
- vec2 t=gl_PointCoord;
- if(data.y<0.){
-  float growth=-data.y-1.;
-  float lean=.13*sin(clock*1.8+p.x*.29+p.y*.23)*growth;
-  float blade=(t.x-.5+lean*(1.-t.y))/(.85-.55*t.y)*7.;
-  float tip=.12+.44*hash(floor(blade)+p);
-  float edge=min(min(t.y-tip,.92-t.y),(.08+.4*(t.y-tip)-abs(fract(blade)-.5))*.1);
-  float width=max(.001,fwidth(t.y)*.55);
-  alpha=smoothstep(-width,width,edge);
-  if(alpha<(msaa?.01:.5))discard;
-  col=mix(vec3(.74,.79,.34),vec3(.95,.76,.34),growth*hash(p))*max(.55,data.x)*(1.13-.67*t.y);
- }else{
- float variety=hash(p+8.);
- bool narrow=variety<min(.48,.14+.26*data.z);
- float layer=narrow?32.+floor(hash(p+27.)*16.):floor(hash(p+11.)*32.);
- // Pin the trunk and ease the bend towards the tip. Leave room at sprite edges.
- float flex=1.-smoothstep(.04,.96,t.y);
- vec2 uv=t-(narrow?1.08:.92)*bend*flex;
- uv.x=.5+(uv.x-.5)*1.13;
- vec4 leaf=texture(crowns,vec3(clamp(uv,0.,1.),layer));
- alpha=smoothstep(.14,.7,leaf.a);
- if(alpha<(msaa?.01:.46))discard;
- float sun=leaf.r/leaf.a*(1.+flex*dot(bend,vec2(.85,.6)));
- vec3 tipColor=mix(vec3(.28,.49,.24),vec3(.64,.68,.29),narrow?.08+.2*c:b);
- col=mix(vec3(.034,.094,.074),tipColor,sun)*(.24+.86*data.x)+gr*.19;
- if(leaf.g>.53*leaf.a)col=vec3(.21,.155,.09)*data.x;
- }
- }else{
  float shore=max(.42,pixel*.85);
  float wetted=h+(abs(h)<shore+2.?(n(p*1.17)-.5)*.52:0.)+gr*.7;
  vec3 water=vec3(0.);
@@ -344,11 +309,15 @@ void main(){
  vec2 shift=vec2(n(face*1.08),n(face*1.13+23.))-.5;
  vec2 uv=(p+.5+shift*.47+vec2(b-.5,c-.5)*.14)/256.;
  vec4 w=texture(layers,vec3(uv,0.)),e=texture(layers,vec3(uv,1.)),r=texture(layers,vec3(uv,2.));
- float amount=dot(w+e+r,vec4(1.));
+ // Past the edge of the map its paint is mirrored, and gives way to the beach.
+ float past=max(max(-p.x,p.x-255.),max(-p.y,p.y-255.));
+ float keep=past>0.?smoothstep(1.5,6.,h+gr*8.)*(1.-smoothstep(9.,30.,past)):1.;
+ float amount=keep*dot(w+e+r,vec4(1.));
  if(amount>.001){
   vec4 g1=texture(layers,vec3(uv,3.))/max(w,vec4(.00392));
   vec4 g2=texture(layers,vec3(uv,4.))/max(e,vec4(.00392));
   vec4 g3=texture(layers,vec3(uv,5.))/max(r,vec4(.00392));
+  w*=keep;e*=keep;r*=keep;
   float patchiness=clamp(.15+.7*lush+.22*dot(lean,vec2(-.74,-.67)),0.,1.);
   vec3 clipped=vec3(.42,.66,.28)+.09*patchiness;
   vec3 wild=mix(vec3(.18,.36,.12),vec3(.94,.73,.32),smoothstep(.22,.85,patchiness+gr));
@@ -380,11 +349,28 @@ void main(){
   float veinlet=1.-smoothstep(.0,.07,abs(speck-.5));
   col+=detail*((speck-.5)*.085+.045*(.18-veinlet)*rock);
  }
- col=(col+gr)*vec3(1.05,1.,.91)*data.x+vec3(.04,.08,.115)*(1.-data.x);
+ float light=data.x;
+ if(wooded&&styleID<2){
+  // Beneath trees the ground is darker, and leaves break up the sunlight.
+  vec2 under=texture(shade,(p+${MARGIN+.5})/${N+2*MARGIN}.).rg;
+  if(under.r+under.g>.004){
+   // Low plants grow there in clumps, lit from the side like the crowns above.
+   // Towards open ground they get sparser, so a wood has no outline.
+   vec2 tilt=vec2(0.);
+   float big=wave(p+5.,mat2(.79,-.61,.61,.79)*1.7,vec2(0.),.30,tilt),mid=.5,fine=.5;
+   if(footprint<.26)mid=wave(p+37.,mat2(.42,.91,-.91,.42)*4.7,vec2(0.),.42*(1.-smoothstep(.09,.26,footprint)),tilt);
+   if(footprint<.11)fine=wave(p+11.,mat2(.93,.37,-.37,.93)*11.3,vec2(0.),.42*(1.-smoothstep(.035,.11,footprint)),tilt);
+   float sunny=clamp(dot(tilt,vec2(-.74,-.67)),-1.,1.);
+   float low=smoothstep(0.,.62,1.55*under.g-.26*big-.36*mid-.38*fine);
+   vec3 leafy=mix(vec3(.86,.92,.76),vec3(.54,.64,.48),smoothstep(.25,.95,under.g));
+   col=mix(col,col*leafy*(1.+.62*sunny+.35*(mid-.5)+.3*(fine-.5)),low);
+   light*=1.-.40*under.r*(1.-.55*smoothstep(.42,.66,.5*big+.5*mid));
+  }
+ }
+ col=(col+gr)*vec3(1.05,1.,.91)*light+vec3(.04,.08,.115)*(1.-light);
  col=mix(water,col,smoothstep(-shore,shore,wetted));
  }
- }
- if(styleID==0)col=mix(col,vec3(.72,.82,.86),fog);
+ if(styleID==0)col=mix(col,vec3(.72,.82,.86),clamp(fog,0.,.46));
  if(styleID==2)col=vec3(pt.z/255.);
  if(styleID==3){
   float grain=.08*(c-.5)+.045*(a-.5)+.06*(n(p*.08)-.5);
@@ -399,7 +385,7 @@ void main(){
   col=mix(col,pen,.8*edge);
  }
  if(styleID==4){
-  vec2 q=clamp(p+vec2(a-.5,b-.5)*.21,vec2(0.),vec2(254.9999));
+  vec2 q=clamp(255.-abs(255.-abs(p))+vec2(a-.5,b-.5)*.21,vec2(0.),vec2(254.9999));
   ivec2 k=ivec2(q);
   vec2 f=smoothstep(vec2(0.),vec2(1.),fract(q));
   col=mix(mix(region(k,h),region(k+ivec2(1,0),h),f.x),
@@ -408,27 +394,157 @@ void main(){
   col*=.84+.16*data.x;
  }
 
- if(brush.z>0.){
- vec2 delta=p-brush.xy;
- float d=length(delta)-brush.z;
- if(tipKind==2||tipKind==3)d=max(abs(delta.x),abs(delta.y))-brush.z;
- if(tipKind==5){float theta=atan(delta.y,delta.x);d=length(delta)-brush.z*(.88+.08*sin(7.*theta)+.06*sin(13.*theta));}
- float w=max(.02,fwidth(d));
- float fill=1.-smoothstep(-w,w,d);
- if(tipKind==0||tipKind==2||tipKind==6){
-  float u=clamp(1.+d/brush.z,0.,1.);
-  float detail=(1.-u*u)*(1.-u*u);
-  float broad=(1.-.10*u*u)*(1.-smoothstep(.70,1.,u));
-  fill=mix(detail,broad,clamp((brush.z-3.)/9.,0.,1.));
+ col=marked(col,p);
+ if(rim>0.){
+  // Dim what lies past the edge, and draw a line along it.
+  float e=max(abs(p.x-127.5),abs(p.y-127.5))-127.5,w=max(.001,fwidth(e));
+  col*=1.-.5*rim*smoothstep(-w,w,e);
+  col=mix(col,vec3(1.,.94,.74),rim*(1.-smoothstep(1.,2.4,abs(e)/w)));
  }
- col=mix(col,vec3(1.,.91,.65),.15*fill+.85*(1.-smoothstep(.45*w,1.6*w,abs(d))));
- }
- color=vec4(col,msaa?alpha:1.);
+ color=vec4(col,1.);
 }`
-const program=g.createProgram()
-for(let [type,src] of [[g.VERTEX_SHADER,vs],[g.FRAGMENT_SHADER,fs]]){
- let s=g.createShader(type);g.shaderSource(s,src);g.compileShader(s);if(!g.getShaderParameter(s,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(s));g.attachShader(program,s)}
-g.linkProgram(program);if(!g.getProgramParameter(program,g.LINK_STATUS))throw Error(g.getProgramInfoLog(program));g.useProgram(program)
+// Every plant is a small picture that faces the camera and is rooted in the
+// ground: what shows of it follows from how steeply the camera looks down.
+const plantVs=`#version 300 es
+precision highp float;
+layout(location=0) in vec4 spot;  // x, y, size, height of the ground (-1: ask the map)
+layout(location=1) in uvec4 look; // picture, kind, tint, how deep in the wood
+uniform highp sampler2D map;
+uniform highp sampler2D relief;
+uniform vec4 view;
+uniform vec4 screen;
+uniform float scale;
+uniform int stride;
+uniform float clock;
+out vec2 at;
+out vec2 over; // the point on the map behind this part of the plant
+flat out vec2 root;
+flat out vec4 looks;
+flat out vec2 air; // light on the ground here, haze
+flat out int kind;
+float ground(ivec2 p){return stride==2?texelFetch(map,p/2,0).x:texelFetch(relief,p,0).x;}
+void main(){
+ vec2 p=spot.xy;
+ float size=spot.z,h=spot.w,light=.9;
+ if(h<0.){
+  // Interpolate the same diagonal as the two mesh triangles in each cell.
+  ivec2 cell=ivec2(p*(2./float(stride)))*stride;
+  vec2 f=fract(p*(2./float(stride)));
+  float lo=ground(cell),hi=ground(cell+ivec2(stride));
+  float mid=ground(cell+(f.x>=f.y?ivec2(stride,0):ivec2(0,stride)));
+  h=lo*(1.-max(f.x,f.y))+mid*abs(f.x-f.y)+hi*min(f.x,f.y);
+  light=texelFetch(map,ivec2(p+.5),0).y;
+ }
+ mat2 turn=mat2(view.x,view.y,-view.y,view.x);
+ kind=int(look.y);root=p;at=vec2(gl_VertexID&1,gl_VertexID>>1);
+ // Leave out the empty margins of tree pictures.
+ if(kind==1)at.x=mix(.15,.85,at.x);
+ else if(kind<3)at=mix(vec2(.03,.04),vec2(.97,.92),at);
+ looks=vec4(float(look.x&127u),float(look.x>>7u),vec2(look.zw)/255.);
+ vec2 o=at-.5;
+ // How far the picture stands above its root on screen, and how far its face
+ // is in front of it.
+ float up=.221*view.w,front=.221*view.z;
+ if(kind==0){up=.47*view.w;front=.47*view.z;}
+ if(kind==1){
+  // Looking down shortens a fir; its lowest branches spread around the root.
+  float tall=max(.62,(.98*view.w+.28*view.z)/.857);
+  o.y*=tall;up=${(FIR_FOOT-.5).toFixed(3)}*tall;front=max(.40*view.z,.30*view.w);
+ }
+ if(kind==2){
+  // Undergrowth is a dome sunk in the ground.
+  o*=vec2(1.2,.9);
+  if(o.y>0.)o.y*=view.z;
+  up=.02*view.w;front=.45;
+ }
+ vec2 d=vec2(o.x,o.y-up);
+ if(kind<2){
+  // Wind moves across the map. Each tree answers a little late.
+  float along=dot(p,vec2(.91,.414)),phase=hash(p)*6.283;
+  float gust=sin(along*.175-clock*1.24+.55*sin(p.y*.21-clock*.49));
+  float sway=.019+.054*gust+.022*sin(along*.31-clock*2.15+phase*.4)+.009*sin(phase+clock*3.4);
+  vec2 wind=turn*vec2(.91,.414);
+  d+=vec2(wind.x,wind.y*view.z*.64)*sway*(kind==0?.62-.5*o.y:clamp(.55-o.y,0.,1.));
+ }
+ float z=(h-62.)*.325;
+ vec2 q=turn*(p-128.);
+ vec2 xy=(vec2(q.x,q.y*view.z-z*view.w)+size*d)*scale+screen.zw;
+ gl_Position=vec4(xy/screen.xy*vec2(2,-2),-(q.y*view.w+z*view.z+size*front)/400.,1);
+ float middle=kind==1?.35:kind==0?.47:0.;
+ over=p+size*vec2(d.x,(d.y+middle*view.w)/view.z)*turn;
+ air=vec2(light,clamp(.045-q.y*.0024,0.,.46));
+}`.replace('void main',noiseCode+'\nvoid main')
+const plantFs=`#version 300 es
+precision highp float;
+in vec2 at;
+in vec2 over;
+flat in vec2 root;
+flat in vec4 looks;
+flat in vec2 air;
+flat in int kind;
+uniform highp sampler2DArray crowns;
+uniform vec4 view;
+uniform vec3 sun; // towards the sun, as the camera sees it
+uniform float clock;
+uniform int styleID;
+uniform float rim;
+uniform bool msaa;
+out vec4 color;
+${noiseCode}
+${brushCode}
+void main(){
+ vec3 col;
+ float alpha,tint=looks.z,deep=looks.w;
+ if(kind==3){
+  // Painted grass: a fan of blades, taller the more it is grown.
+  float lean=.13*sin(clock*1.8+root.x*.29+root.y*.23)*deep;
+  float blade=(at.x-.5+lean*(1.-at.y))/(.85-.55*at.y)*7.;
+  float tip=.12+.44*hash(floor(blade)+root);
+  float edge=min(min(at.y-tip,.92-at.y),(.08+.4*(at.y-tip)-abs(fract(blade)-.5))*.1);
+  float width=max(.001,fwidth(at.y)*.55);
+  alpha=smoothstep(-width,width,edge);
+  col=mix(vec3(.74,.79,.34),vec3(.95,.76,.34),deep*hash(root))*max(.55,air.x)*(1.13-.67*at.y);
+ }else{
+  // Once a picture is larger on screen than it was drawn, add the single
+  // leaves it has no room for: they break up every edge and catch the light.
+  float near=1.-smoothstep(.30,1.,fwidth(at.y)*128.);
+  vec3 bits=vec3(0.);
+  if(near>0.){
+   vec2 g=at*58.+fract(root)*90.;
+   bits=near*(vec3(n(g),n(g+31.),n(at*131.+root))-.5);
+  }
+  vec2 uv=at+bits.xy*(kind==1?.012:.030);
+  vec4 leaf=texture(crowns,vec3(looks.y>.5?1.-uv.x:uv.x,uv.y,looks.x));
+  alpha=smoothstep(.18,.72,leaf.a+.7*bits.z*leaf.a);
+  vec3 shape=leaf.rgb/max(.004,leaf.a);
+  vec2 face=shape.rg*2.-1.;
+  if(looks.y>.5)face.x=-face.x;
+  float facing=dot(vec3(face,sqrt(max(0.,1.-dot(face,face)))),sun);
+  float lit=max(0.,(facing+.32)/1.32)*(1.+.7*bits.x+.95*bits.z);
+  // Low branches stand in the shade of the wood around them.
+  float low=smoothstep(.30,.95,at.y);
+  vec3 leaves=kind==1?mix(vec3(.17,.27,.19),vec3(.26,.35,.20),tint):mix(vec3(.23,.34,.17),vec3(.42,.45,.21),tint);
+  if(kind==2)leaves=mix(leaves,vec3(.33,.40,.19),.6);
+  col=leaves*(.30+.85*shape.b)*(.50+1.25*lit)*(1.-low*(.18+.26*deep))*(.24+.86*air.x);
+  col+=vec3(.018,.034,.036)*(1.-lit);
+ }
+ if(alpha<(msaa?.01:.5))discard;
+ if(styleID==0)col=mix(col,vec3(.72,.82,.86),air.y);
+ col*=1.-.5*rim*step(127.5,max(abs(root.x-127.5),abs(root.y-127.5)));
+ color=vec4(marked(col,over),msaa?alpha:1.);
+}`
+function compile(...sources){
+ const made=g.createProgram()
+ sources.forEach((source,k)=>{
+  const shader=g.createShader(k?g.FRAGMENT_SHADER:g.VERTEX_SHADER);g.shaderSource(shader,source);g.compileShader(shader)
+  if(!g.getShaderParameter(shader,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(shader))
+  g.attachShader(made,shader)
+ })
+ g.linkProgram(made);if(!g.getProgramParameter(made,g.LINK_STATUS))throw Error(g.getProgramInfoLog(made))
+ const places={}
+ return {use:()=>g.useProgram(made),at:name=>places[name]??=g.getUniformLocation(made,name)}
+}
+const land=compile(vs,fs),plants=compile(plantVs,plantFs),U=land.at,V=plants.at
 // Bounded cubic subdivision, shared by the renderer and pointer picking.
 const side=2*N-1
 const fine=new Float32Array(side*side),surface={level:2,x:0,y:0,cols:side,rows:side,z:new Float32Array(side*side)}
@@ -455,10 +571,10 @@ function refine(){
 }
 // Group each resolution by tile, so one indexed call draws a visible run.
 // Both meshes reference the same height samples at integer coordinates.
-const indices=new Uint32Array((N-1)**2*30+L)
-const tiles=[],runs=[]
+const indices=new Uint32Array((N-1)**2*30+ring.indices.length)
+const tiles=[]
 let cursor=0
-for(let y=0;y<255;y+=17)for(let x=0;x<255;x+=17)tiles.push({x,y,lo:sea,hi:255})
+for(let y=0;y<255;y+=17)for(let x=0;x<255;x+=17)tiles.push({x,y,w:17,h:17,lo:sea,hi:255})
 for(const step of [1,2])for(const tile of tiles){
  tile[step]=cursor
  for(let y=tile.y*2;y<(tile.y+17)*2;y+=step)for(let x=tile.x*2;x<(tile.x+17)*2;x+=step){
@@ -467,11 +583,10 @@ for(const step of [1,2])for(const tile of tiles){
   indices[cursor++]=i;indices[cursor++]=j+step;indices[cursor++]=j
  }
 }
-for(const tile of tiles){
- tile.trees=cursor
- for(let y=tile.y;y<tile.y+17+(tile.y===238);y++)for(let x=tile.x;x<tile.x+17+(tile.x===238);x++)indices[cursor++]=x+y*N
- tile.end=cursor
-}
+indices.set(ring.indices,cursor)
+for(const block of ring.blocks)for(const step of [1,2])block[step]+=cursor
+// Plants past the edge of the map are kept in blocks of their own.
+const forest=createForest([...mapBeds(N),...outerBeds(N)]),fringe=outerBeds(N).map(b=>({x:b.x0,y:b.y0,w:b.x1-b.x0+1,h:b.y1-b.y0+1}))
 function elevations(){
  for(const t of tiles){
   let low=255,high=sea
@@ -484,120 +599,92 @@ function elevations(){
   t.lo=Math.max(low,sea);t.hi=high
  }
 }
-let submitted=0,plants=0
-function visibleRuns(scale){
- const cos=Math.cos(cam.yaw),sin=Math.sin(cam.yaw),sp=Math.sin(cam.pitch),cp=Math.cos(cam.pitch)
- const span=8.5*(Math.abs(cos)+Math.abs(sin))
- runs.length=0
+let submitted=0
+// Which pieces of ground are on screen. Neighbours are merged, so that one call
+// draws each run of them.
+function visibleRuns(pieces,scale){
+ const cos=Math.cos(cam.yaw),sin=Math.sin(cam.yaw),sp=Math.sin(cam.pitch),cp=Math.cos(cam.pitch),runs=[]
  let run=null
- for(const tile of tiles){
-  const u=tile.x+8.5-128,v=tile.y+8.5-128
+ pieces.forEach((piece,k)=>{
+  const u=piece.x+piece.w/2-128,v=piece.y+piece.h/2-128
+  const wide=.5*(piece.w*Math.abs(cos)+piece.h*Math.abs(sin)),deep=.5*(piece.w*Math.abs(sin)+piece.h*Math.abs(cos))
   const x=u*cos-v*sin+cam.panX/scale,y=(u*sin+v*cos)*sp+(cam.panY+H*.07)/scale
   // Include displaced roots, crowns, grass and the full local height range.
-  if(Math.abs(x)>W*.5/scale+span+6||y-span*sp-(tile.hi-sea)*.325*cp>H*.5/scale+7||
-     y+span*sp-(tile.lo-sea)*.325*cp< -H*.5/scale-7){run=null;continue}
-  if(!run){run={first:tile,last:tile};runs.push(run)}
-  run.last=tile
- }
+  if(Math.abs(x)>W*.5/scale+wide+6||y-deep*sp-(piece.hi-sea)*.325*cp>H*.5/scale+7||
+     y+deep*sp-(piece.lo-sea)*.325*cp< -H*.5/scale-7){run=null;return}
+  if(run)run.last=k;else runs.push(run={first:k,last:k})
+ })
+ return runs
 }
-function drawRuns(vegetation,step){
+function drawGround(pieces,runs,length){
  for(const {first,last} of runs){
-  const start=vegetation?first.trees:first[step]
-  const count=(vegetation?last.end:last[step]+6*(34/step)**2)-start
-  g.drawElements(vegetation?g.POINTS:g.TRIANGLES,count,g.UNSIGNED_INT,4*start)
-  if(vegetation)plants+=count
-  else submitted+=count/3
+  const start=pieces[first][step],count=pieces[last][step]+length(pieces[last])-start
+  g.drawElements(g.TRIANGLES,count,g.UNSIGNED_INT,4*start)
+  submitted+=count/3
  }
 }
 g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ELEMENT_ARRAY_BUFFER,indices,g.STATIC_DRAW)
 g.enable(g.DEPTH_TEST);g.bindTexture(g.TEXTURE_2D,g.createTexture())
 for(let a of [g.TEXTURE_MIN_FILTER,g.TEXTURE_MAG_FILTER])g.texParameteri(g.TEXTURE_2D,a,g.NEAREST)
-const tex=new Float32Array(L*4),U=s=>g.getUniformLocation(program,s)
+const tex=new Float32Array(L*4)
+land.use()
 g.activeTexture(g.TEXTURE4);g.bindTexture(g.TEXTURE_2D,g.createTexture())
 g.texStorage2D(g.TEXTURE_2D,1,g.R32F,side,side)
 for(const a of [g.TEXTURE_MIN_FILTER,g.TEXTURE_MAG_FILTER])g.texParameteri(g.TEXTURE_2D,a,g.NEAREST)
 g.uniform1i(U('relief'),4)
 const multisample=g.getParameter(g.SAMPLES)>1
-g.uniform1i(U('msaa'),multisample?1:0)
 const cover=new Uint8Array(L*4)
 g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_2D,g.createTexture())
 for(const a of [g.TEXTURE_MIN_FILTER,g.TEXTURE_MAG_FILTER])g.texParameteri(g.TEXTURE_2D,a,g.NEAREST)
 g.uniform1i(U('cover'),1);g.activeTexture(g.TEXTURE0)
-// Bake irregular branch clusters once. Each layer gets independent mipmaps
-// so a distant crown never borrows leaves from a neighbouring tree.
-function makeCrowns(){
- const side=96,count=48,pixels=new Uint8Array(side*side*count*4)
- let state=47983
- const random=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296)
- for(let layer=0;layer<count;layer++){
-  const offset=side*side*layer
-  function dab(x,y,r,light,wood=false){
-   for(let j=Math.max(1,Math.floor(y-r));j<=Math.min(94,y+r);j++){
-    for(let i=Math.max(1,Math.floor(x-r));i<=Math.min(94,x+r);i++){
-     let dx=(i-x)/r,dy=(j-y)/r,d=dx*dx+dy*dy
-     if(d>1)continue
-     const k=(offset+j*side+i)*4
-     pixels[k]=wood?0:255*clamp(light-.11*dx-.14*dy-.12*d+.17*(random()-.5))
-     pixels[k+1]=wood?255:0
-     pixels[k+3]=255
-    }
-   }
-  }
-  function limb(x,y,u,v,width){
-   const steps=Math.ceil(Math.hypot(x-u,y-v))
-   for(let j=0;j<=steps;j++){
-    const t=j/steps
-    dab(mix(x,u,t),mix(y,v,t),Math.max(.85,width*(1-.73*t)),0,true)
-   }
-  }
-  const narrow=layer>=32,spread=narrow?12+random()*9:18+random()*10
-  const lean=(random()-.5)*16, fork=56+random()*18
-  const axis=y=>48+lean*(1-y/91)+1.7*Math.sin(y*.11+layer)
-  limb(48,92,axis(fork),fork,2.3)
-  limb(axis(fork),fork,axis(19),19,1.7)
-  const branches=[]
-  for(let j=0;j<12;j++){
-   const y=18+j*4.55+random()*6
-   const side=j%2?1:-1
-   const x=axis(y)+side*spread*(.28+.8*random())*Math.min(1,(y+12)/45)
-   const r=(narrow?7:10)+random()*6
-   const start=Math.min(fork,y+9+random()*16)
-   limb(axis(start),start,x,y,1.3)
-   branches.push([clamp(x,r+4,91-r),y,r])
-  }
-  branches.push([axis(18),17,10],[axis(41),40,14],[axis(59),58,12])
-  branches.sort((a,b)=>b[1]-a[1])
-  for(const [x,y,r] of branches){
-   const sun=.46+(70-y)*.004+(48-x)*.004+random()*.19
-   dab(x,y,r*.7,sun-.19)
-   for(let j=0;j<15;j++){
-    const angle=random()*Math.PI*2,reach=Math.sqrt(random())*r*.91
-    const u=Math.cos(angle)*reach,v=Math.sin(angle)*reach
-    const light=sun-(u*.14+v*.21)/r+random()*.22-.13
-    dab(x+u,y+v,r*(.22+random()*.28),light)
-    for(let leaf=0;leaf<8;leaf++){
-     dab(x+u+(random()-.5)*r*.92,y+v+(random()-.5)*r*.87,.83+random()*1.55,light+random()*.32-.13)
-    }
-   }
-  }
- }
+// Beneath the plants: how much sunlight they take, and the forest floor.
+g.activeTexture(g.TEXTURE5);g.bindTexture(g.TEXTURE_2D,g.createTexture())
+g.texStorage2D(g.TEXTURE_2D,1,g.RG8,forest.wide,forest.wide)
+for(const a of [g.TEXTURE_MIN_FILTER,g.TEXTURE_MAG_FILTER])g.texParameteri(g.TEXTURE_2D,a,g.LINEAR)
+for(const a of [g.TEXTURE_WRAP_S,g.TEXTURE_WRAP_T])g.texParameteri(g.TEXTURE_2D,a,g.CLAMP_TO_EDGE)
+g.uniform1i(U('shade'),5)
+// The coast around the map.
+g.activeTexture(g.TEXTURE6);g.bindTexture(g.TEXTURE_2D,g.createTexture())
+g.texStorage2D(g.TEXTURE_2D,1,g.RGBA32F,outskirts.size,outskirts.size)
+for(const a of [g.TEXTURE_MIN_FILTER,g.TEXTURE_MAG_FILTER])g.texParameteri(g.TEXTURE_2D,a,g.NEAREST)
+g.uniform1i(U('around'),6);g.activeTexture(g.TEXTURE0)
+plants.use();g.uniform1i(V('relief'),4);g.uniform1i(V('crowns'),2);g.uniform1i(V('msaa'),multisample?1:0);land.use()
+const plantData=g.createBuffer(),plantState=g.createVertexArray()
+g.bindVertexArray(plantState)
+for(const k of [0,1]){g.enableVertexAttribArray(k);g.vertexAttribDivisor(k,1)}
+g.bindVertexArray(null)
+function drawPlants(from,to){
+ if(to<=from)return
+ g.vertexAttribPointer(0,4,g.FLOAT,false,4*PLANT,4*PLANT*from)
+ g.vertexAttribIPointer(1,4,g.UNSIGNED_BYTE,4*PLANT,4*PLANT*from+16)
+ g.drawArraysInstanced(g.TRIANGLE_STRIP,0,4,to-from)
+}
+// Tree pictures are drawn one by one once the page is up, so opening it stays
+// quick. If there are trees to show sooner, the rest are drawn at once.
+const crowns=createCrowns()
+let crownsDrawn=0
+function prepareCrowns(all){
+ if(crownsDrawn===crowns.count)return
+ do crowns.draw(crownsDrawn++);while(all===true&&crownsDrawn<crowns.count)
+ if(crownsDrawn<crowns.count){setTimeout(prepareCrowns,12);return}
  g.activeTexture(g.TEXTURE2)
  g.bindTexture(g.TEXTURE_2D_ARRAY,g.createTexture())
- g.texImage3D(g.TEXTURE_2D_ARRAY,0,g.RGBA8,side,side,count,0,g.RGBA,g.UNSIGNED_BYTE,pixels)
+ g.texImage3D(g.TEXTURE_2D_ARRAY,0,g.RGBA8,crowns.side,crowns.side,crowns.count,0,g.RGBA,g.UNSIGNED_BYTE,crowns.pixels)
  g.texParameteri(g.TEXTURE_2D_ARRAY,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR)
- g.texParameteri(g.TEXTURE_2D_ARRAY,g.TEXTURE_MAX_LEVEL,5)
+ for(const a of [g.TEXTURE_WRAP_S,g.TEXTURE_WRAP_T])g.texParameteri(g.TEXTURE_2D_ARRAY,a,g.CLAMP_TO_EDGE)
  g.generateMipmap(g.TEXTURE_2D_ARRAY)
- g.uniform1i(U('crowns'),2)
  g.activeTexture(g.TEXTURE0)
+ prepareSeeds()
 }
-makeCrowns()
+function prepareSeeds(){if(!forest.sow(32))setTimeout(prepareSeeds,12)}
+setTimeout(prepareCrowns,300)
 // Three RGBA planes hold twelve weights. Three more hold premultiplied
 // variant values. Hardware filtering blends weights, never material IDs.
 const layers=new Uint8Array(6*4*L)
 g.activeTexture(g.TEXTURE3)
 g.bindTexture(g.TEXTURE_2D_ARRAY,g.createTexture())
 g.texStorage3D(g.TEXTURE_2D_ARRAY,1,g.RGBA8,N,N,6)
-for(const axis of [g.TEXTURE_WRAP_S,g.TEXTURE_WRAP_T])g.texParameteri(g.TEXTURE_2D_ARRAY,axis,g.CLAMP_TO_EDGE)
+for(const axis of [g.TEXTURE_WRAP_S,g.TEXTURE_WRAP_T])g.texParameteri(g.TEXTURE_2D_ARRAY,axis,g.MIRRORED_REPEAT)
 g.texParameteri(g.TEXTURE_2D_ARRAY,g.TEXTURE_MIN_FILTER,g.LINEAR)
 g.uniform1i(U('layers'),3)
 g.activeTexture(g.TEXTURE0)
@@ -626,6 +713,35 @@ function sendRelief(left,topRow,width,height){
  g.activeTexture(g.TEXTURE0)
  reliefPending=false
 }
+// Cells whose change matters to plants or to the coast past the edge.
+let touched=null,restUntil=0,settledSea=sea
+// Plants, their shade and the coast around the map follow the ground. While a
+// brush is down they may trail it by a moment, so that the brush stays quick.
+function settle(){
+ const begin=performance.now()
+ if(sea!==settledSea)touched={x0:0,y0:0,x1:N-1,y1:N-1}
+ if(!touched||stroke&&begin<restUntil)return
+ settledSea=sea
+ const moved=outskirts.update(tex,sea)
+ if(moved){
+  g.activeTexture(g.TEXTURE6)
+  g.texSubImage2D(g.TEXTURE_2D,0,0,0,outskirts.size,outskirts.size,g.RGBA,g.FLOAT,outskirts.data)
+  for(const piece of [...ring.blocks,...fringe]){piece.lo=sea;piece.hi=Math.max(sea,outskirts.top)}
+ }
+ const area=forest.grow(tex,cover,sea,touched,outskirts,moved)
+ if(area){
+  g.bindBuffer(g.ARRAY_BUFFER,plantData)
+  g.bufferData(g.ARRAY_BUFFER,forest.data.subarray(0,forest.count*PLANT),g.DYNAMIC_DRAW)
+  const x=(area.x0+MARGIN)*DETAIL,y=(area.y0+MARGIN)*DETAIL,wide=forest.wide
+  g.activeTexture(g.TEXTURE5);g.pixelStorei(g.UNPACK_ROW_LENGTH,wide)
+  g.texSubImage2D(g.TEXTURE_2D,0,x,y,(area.x1-area.x0+1)*DETAIL,(area.y1-area.y0+1)*DETAIL,g.RG,g.UNSIGNED_BYTE,forest.shade,2*(y*wide+x))
+  g.pixelStorei(g.UNPACK_ROW_LENGTH,0)
+ }
+ g.activeTexture(g.TEXTURE0)
+ touched=null
+ const end=performance.now()
+ restUntil=end+4*(end-begin)
+}
 function upload(){
  // Comparing with the previous height texture also catches cancelled and
  // redirected strokes. Include the shadow ray and woodland neighbourhood.
@@ -651,6 +767,7 @@ function upload(){
  let slope=Math.sqrt(dx*dx+dy*dy),light=.46+.76*Math.max(0,(.74*dx+.32*dy+.6)/Math.sqrt(1+slope*slope))
  let shade=0
  for(let k=2;k<=Math.min(x,y*2,46);k+=2)shade=Math.max(shade,(bed[i-k*129]-h)*.325/k-.72)
+ const before=[tex[i*4],tex[i*4+2],cover[i*4+2],cover[i*4+3]]
  tex[i*4]=h;tex[i*4+1]=light*(1-.46*clamp(shade*3))
  const code=paint[i],m=(code>>8)&255,v=(code&255)/255,zone=(code>>16)&15
  const under=baseCoat[i],lower=under&0xffffff,top=code?coverage[i]:0,bottom=under>>>24
@@ -678,6 +795,13 @@ function upload(){
  const spacing=clamp(.48+.76*grove+.22*hollow)*clamp(1.21-.65*slope)
  tex[i*4+2]=h<sea?0:density>.01?density*spacing:m===1?-1-v*top/255:0
  tex[i*4+3]=slope
+ if(tex[i*4]!==before[0]||tex[i*4+2]!==before[1]||cover[i*4+2]!==before[2]||cover[i*4+3]!==before[3]){
+  touched??={x0:N,y0:N,x1:0,y1:0}
+  if(x<touched.x0)touched.x0=x
+  if(x>touched.x1)touched.x1=x
+  if(y<touched.y0)touched.y0=y
+  if(y>touched.y1)touched.y1=y
+ }
  }
  if(refreshMaterials){
   g.activeTexture(g.TEXTURE3)
@@ -711,7 +835,7 @@ function adapt(t){
  if(fast>=100&&quality<3){quality++;resolution();fast=slow=0}
 }
 // Keep the same surface beneath a stationary brush across pointer-up.
-let lockedScale=0,lockedStep=0
+let lockedScale=0,lockedStep=0,rimUntil=0
 function meshStep(){
  const scale=terrainScale(W,H,cam)
  if(lockedScale===scale)return lockedStep
@@ -723,26 +847,48 @@ function meshStep(){
 onresize=resize;resize()
 const still=matchMedia('(prefers-reduced-motion: reduce)')
 still.addEventListener('change',()=>{redraw=true})
+// The camera and brush, which the ground and the plants share.
+function aimAt(place,t){
+ const {yaw,pitch,panX,panY}=cam
+ g.uniform4f(place('view'),Math.cos(yaw),Math.sin(yaw),Math.sin(pitch),Math.cos(pitch))
+ g.uniform4f(place('screen'),W*D,H*D,panX*D,(panY+H*.07)*D)
+ g.uniform1f(place('scale'),terrainScale(W,H,cam)*D);g.uniform1f(place('clock'),still.matches?0:t/1000)
+ g.uniform1i(place('stride'),step);g.uniform1i(place('styleID'),viewID)
+ g.uniform1i(place('tipKind'),tipOptions.indexOf(tip()))
+ g.uniform1f(place('rim'),clamp((rimUntil-t)/500))
+ g.uniform3f(place('brush'),hover?.x||0,hover?.y||0,hover?radius:0)
+}
 function render(t){
  step=stroke?.mesh??meshStep()
  if(dirty){upload();dirty=false}
+ settle()
  if(step===1&&reliefPending)sendRelief(0,0,N,N)
+ if(forest.count)prepareCrowns(true)
  g.clearColor(.64,.77,.79,1);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT)
- let {yaw,pitch,panX,panY}=cam
- g.uniform4f(U('view'),Math.cos(yaw),Math.sin(yaw),Math.sin(pitch),Math.cos(pitch))
- g.uniform4f(U('screen'),W*D,H*D,panX*D,(panY+H*.07)*D)
- g.uniform1f(U('seaLevel'),sea);g.uniform1f(U('scale'),terrainScale(W,H,cam)*D);g.uniform1f(U('clock'),still.matches?0:t/1000)
- g.uniform1i(U('styleID'),viewID)
- g.uniform1i(U('tipKind'),tipOptions.indexOf(tip()))
- g.uniform3f(U('brush'),hover?.x||0,hover?.y||0,hover?radius:0)
- submitted=plants=0
- visibleRuns(terrainScale(W,H,cam))
- g.uniform1i(U('stride'),step)
- g.uniform1i(U('trees'),0);drawRuns(false,step)
- if(viewID<2){
+ submitted=0
+ const scale=terrainScale(W,H,cam),seen=visibleRuns(tiles,scale)
+ // Plants come first: ground hidden beneath a canopy is then never shaded.
+ if(viewID<2&&forest.count){
+  const [x,y,z]=SUN,{yaw,pitch}=cam,u=x*Math.cos(yaw)-y*Math.sin(yaw),v=x*Math.sin(yaw)+y*Math.cos(yaw),long=Math.hypot(x,y,z)
+  plants.use();aimAt(V,t)
+  g.uniform3f(V('sun'),u/long,(z*Math.cos(pitch)-v*Math.sin(pitch))/long,(v*Math.cos(pitch)+z*Math.sin(pitch))/long)
+  g.bindVertexArray(plantState);g.bindBuffer(g.ARRAY_BUFFER,plantData)
   if(multisample)g.enable(g.SAMPLE_ALPHA_TO_COVERAGE)
-  g.uniform1i(U('trees'),1);drawRuns(true,step)
+  for(const {first,last} of seen)drawPlants(forest.start[first],forest.end[last])
+  if(outskirts.wooded)for(const {first,last} of visibleRuns(fringe,scale))drawPlants(forest.start[tiles.length+first],forest.end[tiles.length+last])
   if(multisample)g.disable(g.SAMPLE_ALPHA_TO_COVERAGE)
+  g.bindVertexArray(null)
+ }
+ land.use();aimAt(U,t)
+ g.uniform1f(U('seaLevel'),sea);g.uniform1i(U('wooded'),forest.count?1:0)
+ g.uniform1i(U('part'),0);drawGround(tiles,seen,()=>6*(34/step)**2)
+ if(viewID!==2){
+  // The coast around the map, then open sea wherever nothing is drawn yet.
+  const coast=visibleRuns(ring.blocks,scale)
+  g.uniform1i(U('part'),1);drawGround(ring.blocks,coast,block=>block.count[step])
+  if(coast.length||!seen.length){
+   g.depthFunc(g.LEQUAL);g.uniform1i(U('part'),2);g.drawArrays(g.TRIANGLES,0,3);g.depthFunc(g.LESS)
+  }
  }
  $('#home svg').style.transform='rotate('+cam.yaw+'rad)'
 }
@@ -1077,6 +1223,14 @@ const pick=p=>{
  if((dirty||reliefPending)&&meshStep()===1)refine()
  return pickTerrain(p.x,p.y,W,H,cam,bed,sea,true,meshStep()===1?surface:null)
 }
+// Past the edge of the map: the coast or the sea under a touch.
+const around=(p,land=outskirts)=>pickAround(p.x,p.y,W,H,cam,(x,y)=>Math.max(sea,land.height(x,y)),Math.max(sea,land.top),sea)
+const onMap=q=>q.x>=0&&q.y>=0&&q.x<=255&&q.y<=255
+// A brush may hang over the edge, as long as part of it still reaches the map.
+function reaching(q){
+ return q&&Math.hypot(q.x-clamp(q.x,0,255),q.y-clamp(q.y,0,255))<radius?q:null
+}
+const touch=p=>pick(p)||reaching(around(p))
 // Keep common one- and two-material cells compact. Additional coats are
 // immutable lists shared across history snapshots until that cell is edited.
 function blendCell(i,code,alpha,before){
@@ -1199,11 +1353,23 @@ function aim(q){
 }
 function readPoint(q){
  const el=$('#readout')
+ if(q&&!onMap(q))q=null
  el.hidden=!q||mode==='Land'
  if(q)el.textContent='X '+Math.round(q.x)+'   Z '+Math.round(q.y)+'   Height '+Math.round(sampleTerrain(q.x,q.y,bed,sea,false,N))
 }
-function anchor(p){let q=pick(p);return q&&{...q,z:meshStep()===1?sampleTerrain(q.x*2,q.y*2,surface.z,sea,true,side):sampleTerrain(q.x,q.y,bed,sea,true,N)}}
-function align(a,p){if(a){let q=projectTerrain(a.x,a.y,a.z,W,H,cam);cam.panX+=p.x-q.x;cam.panY+=p.y-q.y}redraw=true}
+function anchor(p){
+ let q=pick(p)
+ if(!q){q=around(p);return{...q,z:Math.max(sea,outskirts.height(q.x,q.y))}}
+ return {...q,z:meshStep()===1?sampleTerrain(q.x*2,q.y*2,surface.z,sea,true,side):sampleTerrain(q.x,q.y,bed,sea,true,N)}
+}
+function align(a,p){if(a){let q=projectTerrain(a.x,a.y,a.z,W,H,cam);cam.panX+=p.x-q.x;cam.panY+=p.y-q.y}stayNear();redraw=true}
+// The sea has no end, so never let the map drift out of reach.
+function stayNear(){
+ const c=pickAround(W/2,H/2,W,H,cam,()=>sea,sea,sea),x=clamp(c.x,-24,279),y=clamp(c.y,-24,279)
+ if(x===c.x&&y===c.y)return
+ const q=projectTerrain(x,y,sea,W,H,cam)
+ cam.panX+=W/2-q.x;cam.panY+=H/2-q.y
+}
 function pair(){let [a,b]=points.values();return{x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(4,Math.hypot(a.x-b.x,a.y-b.y)),angle:Math.atan2(b.y-a.y,b.x-a.x)}}
 function zoom(v){cam.zoom=clamp(v,.85,36)}
 function pos(e){return{x:e.clientX,y:e.clientY}}
@@ -1219,7 +1385,8 @@ canvas.onpointerdown=e=>{
  }
  if(e.button!==0||e.shiftKey){orbit={p,target:anchor(p),base:{...cam},pan:e.button===1};return}
  // The brush lands exactly where the finger does, never above it.
- let q=pick(p);if(!q)return
+ const inside=pick(p),q=inside||!sampling&&reaching(around(p))
+ if(!q){say('That’s past the edge of your map');rimUntil=performance.now()+1900;return}
  if(sampling){
   const el=$('#target');el.value=Math.round(meshStep()===1?sampleTerrain(q.x*2,q.y*2,fine,sea,false,side):sampleTerrain(q.x,q.y,bed,sea,false,N));el.oninput();remember();cancelPick();panel(true);say('Target height · '+el.value,900);return
  }
@@ -1233,7 +1400,7 @@ canvas.onpointerdown=e=>{
  if(source){cfg.floor=source.src.floor;cfg.ceiling=source.src.ceiling}
  hover=q;stroke={before:snap(),mesh:meshStep(),surface:meshStep()===1?{...surface,z:surface.z.slice()}:null,mask:mode==='Paint'?new Uint8Array(L):null,config:cfg,layer:mode,r:radius,grass:cfg.grass,
  strength:cfg.strength,opacity:mode==='Paint'?cfg.opacity/100:undefined,
- preview:sculpt?bed.slice():null,k:choices[mode],q,start:performance.now(),p,origin:q,line:cfg.tip==='line',last:q}
+ preview:sculpt?bed.slice():null,around:outskirts.hold(),k:choices[mode],q,start:performance.now(),p,origin:q,line:cfg.tip==='line',last:q}
  if(mode==='Land')stroke.coast=coastStroke(stroke.before[0],N,sea,choices.Land==='Remove')
  lockedScale=terrainScale(W,H,cam);lockedStep=stroke.mesh
  if(!feathered())stamp(q,mode==='Water'?6:1)
@@ -1242,7 +1409,7 @@ canvas.onpointerdown=e=>{
 }
 canvas.onpointermove=e=>{
  let p=pos(e)
- if(!points.has(e.pointerId)){if(!points.size){hover=pick(p);redraw=true}return}
+ if(!points.has(e.pointerId)){if(!points.size){hover=touch(p);redraw=true}return}
  points.set(e.pointerId,p)
  if(gesture){
  if(points.size!==2)return
@@ -1250,10 +1417,10 @@ canvas.onpointermove=e=>{
  cam.panX+=m.x-a.x;cam.panY+=m.y-a.y;align(target,m);return
  }
  if(orbit){let {base,p:a,target,pan}=orbit;Object.assign(cam,base)
- if(pan){cam.panX+=p.x-a.x;cam.panY+=p.y-a.y;redraw=true}
+ if(pan){cam.panX+=p.x-a.x;cam.panY+=p.y-a.y;stayNear();redraw=true}
  else{cam.yaw+=(p.x-a.x)*.009;cam.pitch=viewID?Math.PI/2:clamp(base.pitch+(p.y-a.y)*.007,.26,1.53);align(target,a)}return}
  if(!stroke)return
- let q=pickTerrain(p.x,p.y,W,H,cam,stroke.before[0],sea,true,stroke.surface);hover=q;redraw=true
+ let q=pickTerrain(p.x,p.y,W,H,cam,stroke.before[0],sea,true,stroke.surface)||reaching(around(p,stroke.around));hover=q;redraw=true
  if(!q){stroke.q=null;stroke.path=null;return}
  if(!stroke.dragged){
   const small=Math.hypot(p.x-stroke.p.x,p.y-stroke.p.y)<3
@@ -1371,7 +1538,7 @@ function frame(t){
  previous=t
  if(redraw||dirty)adapt(t)
  else if(t-lastActive>100)lastActive=0
- if(redraw||dirty||(viewID<2&&!still.matches&&!document.hidden&&t-lastFrame>=1000/24-1)){render(t);lastFrame=t;redraw=false}
+ if(redraw||dirty||touched||t<rimUntil+60||(viewID<2&&!still.matches&&!document.hidden&&t-lastFrame>=1000/24-1)){render(t);lastFrame=t;redraw=false}
  requestAnimationFrame(frame)
 }
 if(benchmark)runBenchmark().catch(err=>{document.body.textContent='Test stopped · '+err.message})

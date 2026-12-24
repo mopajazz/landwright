@@ -30,3 +30,15 @@
 - The seabed is terrain: every Sculpt tool works under water, and the water shows its shape. No boats, fish or other decoration.
 - New maps start without trees (the owner's choice); Forest plants them. Maps saved earlier keep their woodland.
 - Open water is lit from the slope of several wave layers drifting in different directions, never from repeating lines, which looked machined.
+- Grass is quiet drifts of lusher and drier ground. Any grain finer than a few pixels is left out, because it reads as a pixelated pattern.
+
+**Added after the third trial (December 24, 2026)**
+- Woods grow out of the ground instead of standing on it. Trees are crowns seen from above, rooted in undergrowth, taller deep in a wood and lower at its edge. The ground beneath is dark and fades into open grass over a few cells.
+- The edge of a broad wood is ragged, so a brush mark doesn't show. Something still grows wherever Forest was painted. A thin row of trees is left whole, and a painted biome keeps its edge because it brings its own ground.
+- A wood always grows back the same way, however it was painted, undone or reopened.
+- The sea goes on past the edge of the map in every view but Heightmap (the owner's choice, over fading the edges). Land that touches the edge gets a natural coast beyond it. That coast is worked out from the map and never saved.
+- Only the map itself can be edited. A brush may hang over its edge. A touch wholly past it says so, and the map's edge lights up for a moment.
+
+**Known, not fixed yet**
+- The Land brush gives every cell along the water nearly the same height, so narrow channels show small steps along the shore.
+- Painted Scree has a blotchy pattern that looks pixelated.

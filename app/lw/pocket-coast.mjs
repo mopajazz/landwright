@@ -19,11 +19,11 @@ function profile(points){
   return table[k]+(table[k+1]-table[k])*(q-k)
  }
 }
-const rise=profile([[0,.4],[3,1.7],[7,LAND_RISE]])
-const drop=profile([[0,.4],[2,1.4],[7,4],[12,8],[19,SEA_DROP],[35,DEEPEST]])
+export const rise=profile([[0,.4],[3,1.7],[7,LAND_RISE]])
+export const drop=profile([[0,.4],[2,1.4],[7,4],[12,8],[19,SEA_DROP],[35,DEEPEST]])
 
 function hash(x,y){const v=Math.sin(x*127.1+y*311.7)*43758.5453;return v-Math.floor(v)}
-function noise(x,y){
+export function noise(x,y){
  const i=Math.floor(x),j=Math.floor(y);let u=x-i,v=y-j
  u*=u*(3-2*u);v*=v*(3-2*v)
  const a=hash(i,j),b=hash(i+1,j),c=hash(i,j+1),d=hash(i+1,j+1)

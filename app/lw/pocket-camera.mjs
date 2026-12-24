@@ -35,6 +35,24 @@ export function pickTerrain(sx,sy,w,h,camera,heights,sea,water,patch=null){
  }
  return null;
 }
+// Where a line of sight meets ground that carries on past the map. `height`
+// gives that ground anywhere; it never rises above `top` or sinks below `bottom`.
+export function pickAround(sx,sy,w,h,camera,height,top,bottom){
+ const {w:gw,h:gh}=grid(camera),v=verticalScale(camera.size),scale=terrainScale(w,h,camera),c=Math.cos(camera.yaw),s=Math.sin(camera.yaw),sp=Math.sin(camera.pitch),cp=Math.cos(camera.pitch);
+ const rx=(sx-w/2-(camera.panX||0))/scale,sv=(sy-h*.57-(camera.panY||0))/scale;
+ const at=z=>{const ry=(sv+(z-62)*v*cp)/sp;return{x:gw/2+rx*c+ry*s,y:gh/2-rx*s+ry*c};};
+ const step=Math.max(.05,Math.min(1,sp/Math.max(1e-6,v*cp)));let above=top+step;
+ for(let z=top;;z-=step){
+  if(z<=bottom)z=bottom;
+  const p=at(z);
+  if(height(p.x,p.y)>=z){
+   let low=z,high=above;for(let k=0;k<12;k++){const mid=(low+high)/2,q=at(mid);if(height(q.x,q.y)>=mid)low=mid;else high=mid;}
+   return at(low);
+  }
+  if(z===bottom)return p;
+  above=z;
+ }
+}
 export function createFrameScheduler(render,request=globalThis.requestAnimationFrame??(fn=>setTimeout(fn,16))){let pending=false;return()=>{if(pending)return;pending=true;request(time=>{pending=false;render(time);});};}
 
 // Affine texture mapping preserves canopy detail on the lightweight fallback mesh.
