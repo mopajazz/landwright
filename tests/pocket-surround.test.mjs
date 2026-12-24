@@ -53,6 +53,25 @@ test('the outermost ring is always open sea, whatever is on the map',()=>{
     for(let t=-REACH;t<N+REACH-1;t+=7)for(const [x,y] of [[t,-REACH],[t,N+REACH-1],[-REACH,t],[N+REACH-1,t]])assert.ok(Math.abs(s.height(x,y)-OPEN)<.01);
   }
 });
+// How far land reaches out from the left edge, at its farthest.
+const farthest=s=>{let far=0;for(let y=30;y<226;y++){let d=0;while(d<REACH-1&&s.height(-d-1,y)>SEA)d++;far=Math.max(far,d)}return far};
+test('a sliver of land left along the edge does not grow an island outside the map',()=>{
+  for(const wide of [1,2,3]){
+    const s=around(map(x=>x<wide?71:48));
+    assert.ok(farthest(s)<=wide,`${wide} inside, ${farthest(s)} outside`);
+    for(const y of [60,128,200])assert.ok(s.height(-20,y)<SEA-9,`deep water soon after, not a shelf: ${s.height(-20,y)}`);
+  }
+});
+test('land runs on past the edge about as far as there is land behind it, at most',()=>{
+  const reach=[4,8,16,60].map(wide=>farthest(around(map(x=>x<wide?71:48))));
+  [4,8,16].forEach((wide,i)=>assert.ok(reach[i]<=wide+6,`${wide} inside, ${reach[i]} outside`));
+  assert.ok(reach[3]>=18);for(let i=1;i<4;i++)assert.ok(reach[i]>reach[i-1],String(reach));
+});
+test('cutting the land away behind the edge changes the coast outside, though the edge itself is untouched',()=>{
+  const ground=map(()=>71),s=createSurround(N);s.update(ground,SEA);
+  for(let y=100;y<150;y++)for(let x=2;x<40;x++)ground[4*(y*N+x)]=48;
+  assert.equal(s.update(ground,SEA),true);assert.ok(s.height(-7,125)<SEA);assert.ok(s.height(-3,50)>SEA);
+});
 test('woods at the edge thin out before the shore',()=>{
   const s=around(map(()=>71,(x,y)=>x<30&&y>100&&y<160?.6:0));
   assert.equal(s.wooded,true);

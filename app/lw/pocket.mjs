@@ -1061,7 +1061,6 @@ function configure(){
  $('#opacity').parentNode.hidden=mode!=='Paint'
  $('#density').parentNode.hidden=name!=='Forest'
  $('#target').parentNode.hidden=$('#flatten').hidden=name!=='Flatten'
- $('#edges').checked=cfg.edges!==false
  $('#limits').hidden=!sculpting||name==='Smooth'
  $('#growth').hidden=name!=='Grass'
  $('#tips').hidden=$('#square').hidden=inHand()===SOFT;$('#ways').hidden=!['Sculpt','Paint'].includes(mode)
@@ -1097,7 +1096,6 @@ function drawPictures(){
  const hex=mode==='Paint'&&colors[ids[choices[mode]]],color=hex&&hex[0]==='#'?[1,3,5].map(k=>parseInt(hex.slice(k,k+2),16)):null
  picture({tool:choices[mode].toLowerCase(),square:!!current().square,color})
 }
-$('#edges').onchange=e=>{current().edges=e.target.checked;remember()}
 $('#sample').onclick=()=>{
  if(sampling){cancelPick();return}
  sampling=true;$('#sample').setAttribute('aria-pressed',true);panel(false);say('Tap terrain to sample its height',3500)
@@ -1411,7 +1409,7 @@ canvas.onpointerdown=e=>{
  const cfg={...current()},sculpting=mode==='Sculpt'
  if(source){cfg.floor=source.src.floor;cfg.ceiling=source.src.ceiling}
  hover=q;stroke={before:snap(),mesh:meshStep(),surface:meshStep()===1?{...surface,z:surface.z.slice()}:null,mask:mode==='Paint'?new Uint8Array(L):null,config:cfg,layer:mode,r:radius,grass:cfg.grass,
- tool:choices[mode].toLowerCase(),strength:cfg.strength,floor:cfg.floor,ceiling:cfg.ceiling,target:cfg.target,edges:cfg.edges!==false,opacity:mode==='Paint'?cfg.opacity/100:undefined,
+ tool:choices[mode].toLowerCase(),strength:cfg.strength,floor:cfg.floor,ceiling:cfg.ceiling,target:cfg.target,opacity:mode==='Paint'?cfg.opacity/100:undefined,
  preview:sculpting?bed.slice():null,around:outskirts.hold(),k:choices[mode],q,start:performance.now(),p,origin:q,last:q,
  brush:{...inHand()},line:!!cfg.straight&&(sculpting||mode==='Paint'),grown:0,still:p}
  stroke.pre=stroke.before[0]

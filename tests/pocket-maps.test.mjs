@@ -68,3 +68,7 @@ test('Pocket shows no sizes, seeds or file extensions, and Land comes first',asy
   for(const word of ['256 × 256','Shuffle seed','name="relief"','Open .world.json','Bank','Channel\''])assert.ok(!src.includes(word),word);
   assert.match(src,/groups=\{Land:\['Add','Remove'\],Sculpt:/);
 });
+test('Flatten in Pocket works right up to the edge and leaves no rim standing',async()=>{
+  const [page,src]=await Promise.all(['../app/pocket.html','../app/lw/pocket.mjs'].map(f=>readFile(new URL(f,import.meta.url),'utf8')));
+  assert.doesNotMatch(page,/Protect edges|id="edges"/);assert.doesNotMatch(src,/#edges|\bedges:/);
+});

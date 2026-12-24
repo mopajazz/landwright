@@ -1,11 +1,13 @@
 // The sea around the map, and the coast that joins the two.
 //
 // The map stays exactly as drawn. Past its edge, land carries on a little way
-// and slopes down to a beach, shallows and open sea. All of it is worked out
-// from the heights along the edge, so it follows along as the map is sculpted.
+// and slopes down to a beach, shallows and open sea, but no farther than there
+// is land behind it. All of it is worked out from the ground along the edge, so
+// it follows along as the map is sculpted.
 import {SEA_DROP,rise,drop,noise} from './pocket-coast.mjs'
 export const REACH=64 // cells between the map's edge and plain open sea
 const STEP=2,FARTHEST=42 // the longest any land runs on past the edge
+const THIN=6 // land narrower than this along the edge counts partly as the water behind it
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v))
 const ease=(a,b,v)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t)}
 
@@ -55,6 +57,7 @@ export function createSurround(n=256){
  const {lines,m,first,last}=grid(n)
  const count=m*m,data=new Float32Array(count*4),shore=new Float32Array(count)
  const round=4*(n-1),edge=new Float32Array(round),wood=new Float32Array(round),run=new Float32Array(round)
+ const deep=new Uint8Array(round),passes=new Float32Array(round) // how much land lies behind the edge, and the height it passes on
  const sums=new Float64Array(3*round+1),woodSums=new Float64Array(3*round+1)
  const on=(i,j)=>i>=first&&i<=last&&j>=first&&j<=last // on the map or its edge
  const within=(i,j)=>i>first&&i<last&&j>first&&j<last
@@ -72,10 +75,12 @@ export function createSurround(n=256){
   rough[k]=noise(x/6,y/6)
  }
  // How far land of ordinary height runs on, varying along the edge.
- const place=new Uint32Array(round)
+ const place=new Uint32Array(round),inward=new Int32Array(round)
  const stretch=Float32Array.from({length:round},(_,t)=>{
   const s=Math.floor(t/(n-1)),u=t%(n-1),x=s===0?u:s===1?n-1:s===2?n-1-u:0,y=s===0?0:s===1?u:s===2?n-1:n-1-u
   place[t]=y*n+x
+  // Straight in from the edge, and diagonally from a corner.
+  inward[t]=(x===0?1:x===n-1?-1:0)+(y===0?n:y===n-1?-n:0)
   return 7+22*noise(x/33+13.3,y/33+27.7)+9*noise(x/14+5.1,y/14+8.6)
  })
  let wooded=false,top=0,level0=null
@@ -86,7 +91,10 @@ export function createSurround(n=256){
   let changed=sea!==level0
   for(let t=0;t<round;t++){
    const k=4*place[t],h=ground[k],g=Math.max(0,ground[k+2])
-   if(edge[t]!==h||wood[t]!==g){edge[t]=h;wood[t]=g;changed=true}
+   let cells=0
+   while(cells<FARTHEST&&ground[k+4*cells*inward[t]]>sea)cells++
+   const behind=Math.max(open,ground[k+4*cells*inward[t]]),passed=cells&&cells<THIN?behind+(h-behind)*(cells/THIN)**2:h
+   if(edge[t]!==h||wood[t]!==g||deep[t]!==cells||passes[t]!==passed){edge[t]=h;wood[t]=g;deep[t]=cells;passes[t]=passed;changed=true}
   }
   if(!changed)return false
   level0=sea;wooded=false;top=sea
@@ -94,14 +102,14 @@ export function createSurround(n=256){
    if(wood[t]>.02)wooded=true
    if(edge[t]>top)top=edge[t]
    const up=edge[t]-sea
-   run[t]=up<=0?0:Math.min(FARTHEST,stretch[t]*Math.min(1,up/9)+Math.max(0,up-9)*.2)
+   run[t]=up<=0?0:Math.min(deep[t],stretch[t]*Math.min(1,up/9)+Math.max(0,up-9)*.2)
   }
   // Taper towards water, so a coast crossing the edge rounds off naturally.
   for(let lap=0;lap<2;lap++){
    for(let t=0;t<round;t++)run[t]=Math.min(run[t],run[(t+round-1)%round]+.8)
    for(let t=round-1;t>=0;t--)run[t]=Math.min(run[t],run[(t+1)%round]+.8)
   }
-  for(let t=0;t<3*round;t++){sums[t+1]=sums[t]+edge[t%round];woodSums[t+1]=woodSums[t]+wood[t%round]}
+  for(let t=0;t<3*round;t++){sums[t+1]=sums[t]+passes[t%round];woodSums[t+1]=woodSums[t]+wood[t%round]}
   // Distance inside the new shoreline: spread outward from the edge, twice over the grid.
   for(let j=0,k=0;j<m;j++)for(let i=0;i<m;i++,k++)shore[k]=on(i,j)&&!within(i,j)?(edge[spot[k]]>sea?run[spot[k]]:-1e3):-1e3
   const spread=(i,j,di,dj)=>{
@@ -122,7 +130,7 @@ export function createSurround(n=256){
     continue
    }
    const d=away[k],t=spot[k],level=mean(sums,t,Math.min(d*.6,14)),loose=Math.min(1,d/7)
-   const s=shore[k]+wander[k]*loose
+   const s=shore[k]+wander[k]*loose*Math.min(1,deep[t]/12)
    let h
    if(level>sea&&s>0){
     const up=level-sea,full=Math.max(8,run[t])
