@@ -107,15 +107,17 @@ export const box=(n,a,b,r)=>({x0:Math.max(0,Math.floor(Math.min(a.x,b.x)-r)),x1:
 // times how many dabs' worth to give at once.
 
 // The height one dab adds at full strength. A small brush makes a smaller hill,
-// not a fainter one.
-const dabHeight=r=>3*Math.min(4,3.5*(r/12)**(r<12?.25:.4))
+// not a fainter one. Soft and Rough are only at their full height in places, so
+// they get more to build as fast as a solid brush.
+const LIFT={soft:1.2,rough:1.4}
+const dabHeight=(kind,r)=>4.6*Math.cbrt(r)*(LIFT[kind]||1)
 
 // Raises (dir 1) or lowers (dir -1) the ground. It ends up at least so far from
 // pre, the ground before the stroke, and going over it again adds nothing. With
 // from null, the dab adds to what is there. A taper eases the front of a moving
 // brush.
 export function raiseGround(a,n,p,r,{brush,dir=1,push,pre,floor,ceiling,from=p,taper=false}){
- const start=from||p,tall=push/100*dabHeight(r),base=from?pre:a
+ const start=from||p,tall=push/100*dabHeight(brush.kind,r),base=from?pre:a
  const dx=p.x-start.x,dy=p.y-start.y,long=Math.hypot(dx,dy),front=taper&&long?1/(long*Math.min(r,10)):0
  sweep(n,start,p,r,brush,(i,w,x,y)=>{
   if(front){

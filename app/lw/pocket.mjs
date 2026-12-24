@@ -1,5 +1,5 @@
 import {holdAmount,brushDefaults,sampleBlend,sweepRidge} from 'lw/sculpt.mjs'
-import {BRUSHES,SOFT,box,carryOver,flattenGround,raiseGround,smoothGround,sweep} from 'lw/pocket-brushes.mjs'
+import {BRUSHES,SOFT,box,brushShape,carryOver,flattenGround,raiseGround,smoothGround,sweep} from 'lw/pocket-brushes.mjs'
 import {brushPicture} from 'lw/pocket-brush-pictures.mjs'
 import {terrainScale,pickTerrain,pickAround,projectTerrain,sampleTerrain} from 'lw/pocket-camera.mjs'
 const $=s=>document.querySelector(s), canvas=$('canvas'), msg=$('#msg')
@@ -117,23 +117,20 @@ float hash(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return 
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}`
 const brushCode=`
 uniform vec3 brush;
-uniform int tipKind;
-// The brush's outline and footprint over whatever stands at p.
+uniform ivec2 brushLook;
+uniform sampler2D mark;
+// The brush's outline, and what it will act on, over whatever stands at p.
 vec3 marked(vec3 col,vec2 p){
  if(brush.z<=0.)return col;
- vec2 delta=p-brush.xy;
- float d=length(delta)-brush.z;
- if(tipKind==2||tipKind==3)d=max(abs(delta.x),abs(delta.y))-brush.z;
- if(tipKind==5){float theta=atan(delta.y,delta.x);d=length(delta)-brush.z*(.88+.08*sin(7.*theta)+.06*sin(13.*theta));}
- float w=max(.02,fwidth(d));
- float fill=1.-smoothstep(-w,w,d);
- if(tipKind==0||tipKind==2||tipKind==6){
-  float u=clamp(1.+d/brush.z,0.,1.);
-  float detail=(1.-u*u)*(1.-u*u);
-  float broad=(1.-.10*u*u)*(1.-smoothstep(.70,1.,u));
-  fill=mix(detail,broad,clamp((brush.z-3.)/9.,0.,1.));
- }
- return mix(col,vec3(1.,.91,.65),.15*fill+.85*(1.-smoothstep(.45*w,1.6*w,abs(d))));
+ vec2 at=(p-brush.xy)/brush.z;
+ float d=(brushLook.x==1?max(abs(at.x),abs(at.y)):length(at))-1.;
+ float w=max(.02/brush.z,fwidth(d));
+ float acts=texture(mark,.5+.5*at).r*(1.-smoothstep(-w,w,d));
+ float line=1.-smoothstep(.45*w,1.6*w,abs(d)),fill=.15;
+ // Rough is drawn by its own ragged edge, Scattered by its patches.
+ if(brushLook.y==1){float e=max(.004,fwidth(acts));line=1.-smoothstep(.45*e,1.6*e,abs(acts-.08));}
+ if(brushLook.y==2){line*=.45;fill=.34;acts=smoothstep(0.,.25,acts);}
+ return mix(col,vec3(1.,.91,.65),fill*acts+.85*line);
 }`
 const ring=ringMesh(N),outskirts=createSurround(N)
 const vs=`#version 300 es
@@ -648,8 +645,15 @@ g.uniform1i(U('shade'),5)
 g.activeTexture(g.TEXTURE6);g.bindTexture(g.TEXTURE_2D,g.createTexture())
 g.texStorage2D(g.TEXTURE_2D,1,g.RGBA32F,outskirts.size,outskirts.size)
 for(const a of [g.TEXTURE_MIN_FILTER,g.TEXTURE_MAG_FILTER])g.texParameteri(g.TEXTURE_2D,a,g.NEAREST)
-g.uniform1i(U('around'),6);g.activeTexture(g.TEXTURE0)
-plants.use();g.uniform1i(V('relief'),4);g.uniform1i(V('crowns'),2);g.uniform1i(V('msaa'),multisample?1:0);land.use()
+g.uniform1i(U('around'),6)
+// What the brush in hand does around the pointer.
+const MARK=128,markMap=new Uint8Array(MARK*MARK)
+g.activeTexture(g.TEXTURE7);g.bindTexture(g.TEXTURE_2D,g.createTexture())
+g.texStorage2D(g.TEXTURE_2D,1,g.R8,MARK,MARK)
+for(const a of [g.TEXTURE_MIN_FILTER,g.TEXTURE_MAG_FILTER])g.texParameteri(g.TEXTURE_2D,a,g.LINEAR)
+for(const a of [g.TEXTURE_WRAP_S,g.TEXTURE_WRAP_T])g.texParameteri(g.TEXTURE_2D,a,g.CLAMP_TO_EDGE)
+g.uniform1i(U('mark'),7);g.activeTexture(g.TEXTURE0)
+plants.use();g.uniform1i(V('relief'),4);g.uniform1i(V('mark'),7);g.uniform1i(V('crowns'),2);g.uniform1i(V('msaa'),multisample?1:0);land.use()
 const plantData=g.createBuffer(),plantState=g.createVertexArray()
 g.bindVertexArray(plantState)
 for(const k of [0,1]){g.enableVertexAttribArray(k);g.vertexAttribDivisor(k,1)}
@@ -855,9 +859,24 @@ function aimAt(place,t){
  g.uniform4f(place('screen'),W*D,H*D,panX*D,(panY+H*.07)*D)
  g.uniform1f(place('scale'),terrainScale(W,H,cam)*D);g.uniform1f(place('clock'),still.matches?0:t/1000)
  g.uniform1i(place('stride'),step);g.uniform1i(place('styleID'),viewID)
- g.uniform1i(place('tipKind'),plain()||mode==='Land'?0:{soft:0,sharp:1,rough:5,scattered:4}[current().kind]+(current().square&&current().kind!=='rough'?2:0))
+ const {kind,square}=inHand()
+ g.uniform2i(place('brushLook'),square?1:0,{rough:1,scattered:2}[kind]||0)
  g.uniform1f(place('rim'),clamp((rimUntil-t)/500))
  g.uniform3f(place('brush'),hover?.x||0,hover?.y||0,hover?radius:0)
+}
+// Rough and Scattered follow the ground, so their mark changes as they move.
+let marking=''
+function drawMark(){
+ const brush=inHand(),relief=mode==='Sculpt'&&['Raise','Lower'].includes(choices.Sculpt),moves=['rough','scattered'].includes(brush.kind)
+ const {x,y}=moves?hover:{x:0,y:0},now=[brush.kind,!!brush.square,relief,radius,x,y].join()
+ if(now===marking)return
+ marking=now
+ const acts=brushShape(brush,radius,relief),s=2*radius/MARK
+ for(let i=0;i<markMap.length;i++){
+  const dx=(i%MARK+.5)*s-radius,dy=(Math.floor(i/MARK)+.5)*s-radius
+  markMap[i]=255*acts(x+dx,y+dy,dx,dy)
+ }
+ g.activeTexture(g.TEXTURE7);g.texSubImage2D(g.TEXTURE_2D,0,0,0,MARK,MARK,g.RED,g.UNSIGNED_BYTE,markMap);g.activeTexture(g.TEXTURE0)
 }
 function render(t){
  step=stroke?.mesh??meshStep()
@@ -865,6 +884,7 @@ function render(t){
  settle()
  if(step===1&&reliefPending)sendRelief(0,0,N,N)
  if(forest.count)prepareCrowns(true)
+ if(hover)drawMark()
  g.clearColor(.64,.77,.79,1);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT)
  submitted=0
  const scale=terrainScale(W,H,cam),seen=visibleRuns(tiles,scale)
@@ -930,8 +950,8 @@ if(presets.Channel&&!presets.River)presets.River=presets.Channel
 for(const k in presets)presets[k]=carryOver(presets[k])
 // Add and Remove are one tool, so they share a size.
 const current=()=>presets[mode==='Land'?'Land':choices[mode]]??=carryOver({grass:2})
-// Water and Smooth always work with the plain round brush.
-const plain=()=>mode==='Water'||choices[mode]==='Smooth'
+// Land, Water and Smooth always work with the plain round brush.
+const inHand=()=>['Land','Water'].includes(mode)||choices[mode]==='Smooth'?SOFT:current()
 function remember(){try{localStorage.pocketBrushes=JSON.stringify(presets)}catch{}}
 let pinned=false,sampling=false
 for(const [key,[label,min,max]] of Object.entries(specs)){
@@ -1038,7 +1058,7 @@ function configure(){
  $('#edges').checked=cfg.edges!==false
  $('#limits').hidden=!sculpt||name==='Smooth'
  $('#growth').hidden=name!=='Grass'
- $('#tips').hidden=$('#square').hidden=plain();$('#ways').hidden=mode==='Water'
+ $('#tips').hidden=$('#square').hidden=inHand()===SOFT;$('#ways').hidden=!['Sculpt','Paint'].includes(mode)
  const range=variants[ids[name]]
  const row=$('#variant').parentNode
  row.hidden=$('#range').hidden=!range
@@ -1426,7 +1446,7 @@ canvas.onpointerdown=e=>{
  hover=q;stroke={before:snap(),mesh:meshStep(),surface:meshStep()===1?{...surface,z:surface.z.slice()}:null,mask:mode==='Paint'?new Uint8Array(L):null,config:cfg,layer:mode,r:radius,grass:cfg.grass,
  strength:cfg.strength,opacity:mode==='Paint'?cfg.opacity/100:undefined,
  preview:sculpt?bed.slice():null,around:outskirts.hold(),k:choices[mode],q,start:performance.now(),p,origin:q,last:q,
- brush:plain()||mode==='Land'?SOFT:cfg,line:!!cfg.straight&&(sculpt||mode==='Paint'),grown:0,still:p}
+ brush:{...inHand()},line:!!cfg.straight&&(sculpt||mode==='Paint'),grown:0,still:p}
  if(mode==='Land')stroke.coast=coastStroke(stroke.before[0],N,sea,choices.Land==='Remove')
  lockedScale=terrainScale(W,H,cam);lockedStep=stroke.mesh
  if(stroke.line){stroke.aimed=q;drawLine()}

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import './support/app-modules.mjs';
-const {brushWeight}=await import('../app/lw/sculpt.mjs');
+const {brushWeight,scaledStrength,strengthStroke,sweepRidge}=await import('../app/lw/sculpt.mjs');
 const {BRUSHES,brushShape,carryOver,drift,raiseGround,smoothGround,flattenGround,sweep,SOFT}=await import('../app/lw/pocket-brushes.mjs');
 const KINDS=BRUSHES.map(([id])=>id),ROUND_AND_SQUARE=[false,true];
 // Every cell a brush can reach, as {x, y, d, w}: where, how far out (1 is the edge), how strongly.
@@ -119,9 +119,27 @@ test('holding Soft makes a hill and holding Sharp makes a flat top with cliffs',
   assert.ok(up(sharp,.6)>.98*up(sharp,0),'level most of the way');
   assert.equal(up(soft,1),0);assert.equal(up(sharp,1),0);
 });
-test('the default Raise is no weaker than it was',()=>{
-  assert.ok(hold('soft')[cell(128,128)]-84>24,'a one-second press made 24 steps');
-  assert.ok(drag('soft',12,4)>22,`a slow drag made ${drag('soft',12,4)}`);
+// One stroke just as Pocket draws it, with either set of brushes: first what the
+// pointer passes, then what this frame adds. Returns how high it built.
+function rise(dab,r,seconds,length,soft){
+  const a=new Float32Array(N*N).fill(100),pre=a.slice(),stroke={r},frames=Math.round(seconds*60),at=t=>({x:128-length/2+length*t,y:128});
+  const stamp=(p,amount=1,from=p)=>dab(a,p,r,amount,from,pre);
+  let last=at(0);
+  if(!soft)stamp(last);
+  for(let f=1;f<=frames;f++){
+    const q=at(f/frames),n=Math.max(1,Math.ceil((q.x-last.x)/Math.max(1,r*.25)));
+    if(length&&soft)sweepRidge(stroke,last,q,stamp);else if(length)stamp(q,1,last);
+    for(let j=1;j<=n;j++)stamp({x:last.x+(q.x-last.x)*j/n,y:128},.1/n,null);
+    last=q;
+  }
+  return a.reduce((m,h)=>Math.max(m,h),0)-100;
+}
+test('Raise is at least as strong as it was, at any size, pressed or dragged',()=>{
+  for(const [preset,kind] of [['soft','soft'],['hard','sharp'],['coast','rough']])for(const r of [4,12,30,60])for(const [seconds,length] of [[1,0],[.4,60],[1.5,60],[4,60]]){
+    const was=rise((a,p,r,amount,from,pre)=>strengthStroke(a,N,p.x,p.y,r,{dir:1,strength:scaledStrength(45,r,amount),from,pre,floor:0,ceiling:1000,preset}),r,seconds,length,kind==='soft');
+    const now=rise((a,p,r,amount,from,pre)=>raiseGround(a,N,p,r,{brush:{kind},push:45*amount,pre,floor:0,ceiling:1000,from,taper:kind==='soft'}),r,seconds,length,kind==='soft');
+    assert.ok(now>was*.97,`${kind} size ${2*r}, ${seconds} s over ${length} cells: ${now.toFixed(1)}, it was ${was.toFixed(1)}`);
+  }
 });
 test('a small brush leaves a real mark: a smaller hill, not a scratch',()=>{
   const small=drag('soft',4,4),middle=drag('soft',12,4);
