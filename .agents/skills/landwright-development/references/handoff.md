@@ -18,7 +18,7 @@ Landwright is a map builder that runs in the browser. You start on a square of l
 | --- | --- | --- | --- |
 | **Pages editor** | Desktop | https://mopajazz.github.io/landwright/editor.html | The original. The homepage and the desktop download lead here. Seven brush icons. |
 | **Studio** | Desktop | https://mopajazz.github.io/landwright/app/studio.html | A newer copy of the same editor: four named brushes (Soft, Sharp, Rough, Scattered), tools that keep building while held, and less redrawing after each stroke. |
-| **Pocket** | Phone | https://mopajazz.github.io/landwright/app/pocket.html | Its own simple interface with four groups: Land, Sculpt, Paint, Water. Shares Studio's terrain code. |
+| **Pocket** | Phone | https://mopajazz.github.io/landwright/app/pocket.html | Direct tools on a movable toolbar. Shares Studio's terrain code. |
 
 No page links to Studio or Pocket yet. More in §4.9.
 
@@ -301,7 +301,7 @@ Merged on December 27, 2026. Both pages use the modules in `app/lw/`. Many are t
 - It opens worlds up to 769 points a side. The Pages editor stops at 512: if the last open world is wider, it shows Worlds instead and leaves that world untouched.
 - Its footer still says v2.19.2. It has no version number of its own.
 
-**Pocket** (`pocket.mjs` and `pocket-*.mjs`) has four groups: **Land** (Add, Remove), **Sculpt** (Raise, Lower, Smooth, Flatten), **Paint**, and **Water** (River, Lake). Views: 3D, 2D, Heightmap, Parchment, Biome.
+**Pocket** (`pocket.mjs` and `pocket-*.mjs`) shares the Studio order of **Land, Text, Raise, Lower, Smooth, Flatten, River, Path, Paint** and adds Lake last. Land starts selected. Tap Adjust to change brush settings. Pocket Path paints a narrow loam trail. Pocket Text places point labels on local maps. Tap a label to edit or delete it. Studio Text supports points, strokes and loops on the 2D map, with visibility and placement controls. Studio stores names separately in browser storage by world ID. Labels are absent from picture and project exports in both apps. Views: 3D, 2D, Heightmap, Parchment, Biome.
 
 - Land draws a coast with a beach and a sloping seabed.
 - **The map has a border, and beyond it there is only black** (`pocket-edge.mjs`; user, December 27, 2026: "The affordances must be crystal clear where the map boundaries lie"). The border is a pale line, 2 px wide at any zoom, along all four sides in all five views. It follows the ground up and down, and shows faintly through a hill or tree that stands in front. In 3D the ground is cut clean below it: soil, rock, and the sea in section. All of this is drawn, never saved.

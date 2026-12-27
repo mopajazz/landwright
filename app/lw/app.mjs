@@ -1,3 +1,5 @@
+import {initNames} from 'lw/place-names.mjs'
+let namesPanel
 import {CANVAS,startGround} from 'lw/new-world.mjs'
 import {brushDefaults,holdAmount} from 'lw/sculpt.mjs'
 import {BRUSHES,brushOutline,brushPatches,SOFT,sweep} from 'lw/brush-shapes.mjs'
@@ -40,7 +42,7 @@ import{createTours}from'lw/tours.mjs';
 let inHand={kind:'soft',square:false},straight=false;
 // The straight line being aimed, if any (see layLine).
 let aimedLine=null;
-let terrainPreview=null;let N=256,H=256,G=256;const $=id=>document.getElementById(id),map=$('map'),ctx=map.getContext('2d'),mini=$('preview'),mc=mini.getContext('2d');let heights=startGround('land'),paint=new Uint8Array(N*H),tool='raise',material=1,view='terrain',sea=62,water=true,shade=true,contours=true,grid=false,zoom=1,pan={x:0,y:0},undo=[],redo=[],down=false,last=null,modified=false,rotation=0,saveTimer,marks=[],layers=defaultLayers(),selectedShape='heartland',brushPosition=null,nameEditSnapshot=null,paintColors=new Uint8ClampedArray(N*H*3),paintAlpha=new Float32Array(N*H),drawings=[],workspaceMode='2d',camera={yaw:-.65,pitch:.65,zoom:1},orbitPointer=null,paintStroke=null,sceneDirty=true,gpu=null,gpuFailed=false,gpuFailureReason='',orbitMode=false,lastFrameTime=0,averageFps=0,eraseTarget='surface',routes=[],routeDraft=null,routeHover=null,riverWater=new Float32Array(N*H).fill(-1),surfaceHeights=heights;
+let terrainPreview=null;let N=256,H=256,G=256;const $=id=>document.getElementById(id),map=$('map'),ctx=map.getContext('2d'),mini=$('preview'),mc=mini.getContext('2d');let heights=startGround('land'),paint=new Uint8Array(N*H),tool='land',material=1,view='terrain',sea=62,water=true,shade=true,contours=true,grid=false,zoom=1,pan={x:0,y:0},undo=[],redo=[],down=false,last=null,modified=false,rotation=0,saveTimer,marks=[],layers=defaultLayers(),selectedShape='heartland',brushPosition=null,nameEditSnapshot=null,paintColors=new Uint8ClampedArray(N*H*3),paintAlpha=new Float32Array(N*H),drawings=[],workspaceMode='2d',camera={yaw:-.65,pitch:.65,zoom:1},orbitPointer=null,paintStroke=null,sceneDirty=true,gpu=null,gpuFailed=false,gpuFailureReason='',orbitMode=false,lastFrameTime=0,averageFps=0,eraseTarget='surface',routes=[],routeDraft=null,routeHover=null,riverWater=new Float32Array(N*H).fill(-1),surfaceHeights=heights;
 document.querySelectorAll('[data-tool]').forEach(button=>{button.querySelector('b').outerHTML=toolIcon(button.dataset.tool);button.title={path:'Place a path (J)',river:'Carve a river (V)',land:'Build a coast · Shift cuts channels from the ocean (C)',raise:'Raise terrain (R)',lower:'Lower terrain (L)',smooth:'Smooth terrain (Q)',flatten:'Flatten terrain (F)',paint:'Paint surface (B / P)'}[button.dataset.tool];button.setAttribute('aria-label',button.title);});
 $('rail-settings').innerHTML=toolIcon('settings');
 let surfaceMaterials=new Uint8Array(N*H*MATERIAL_IDS.length),surfaceCharacter=new Uint8Array(N*H).fill(NEUTRAL_CHARACTER),forest=new Float32Array(N*H),woodland=null;const forestHabitat=createForestHabitatCache();
@@ -54,7 +56,7 @@ const around=(a,b,r)=>({x0:Math.floor(Math.min(a.x,b.x)-r),y0:Math.floor(Math.mi
 // Relief and water give the last cell of a region, boxes the one after it.
 const boxOf=region=>region&&{x0:region.x0,y0:region.y0,x1:region.x1+1,y1:region.y1+1};
 const routeBox=route=>{const xs=route.points.map(p=>p.x),ys=route.points.map(p=>p.y),r=route.width*1.5+2;return around({x:Math.min(...xs),y:Math.min(...ys)},{x:Math.max(...xs),y:Math.max(...ys)},r);};
-function changed(box){if(!box)return;const b=grow(box,0,G);if(empty(b))return;surfaceBox=join(surfaceBox,b);pictureBox=join(pictureBox,b);sceneDirty=true;}
+function changed(box){namesPanel?.changed();if(!box)return;const b=grow(box,0,G);if(empty(b))return;surfaceBox=join(surfaceBox,b);pictureBox=join(pictureBox,b);sceneDirty=true;}
 const wakeWater=box=>field.wake(box.x0,box.y0,box.x1-1,box.y1-1);
 let surfaceBounds=null,uploadedSurfaceLayout,rendererOceanReady=false;
 const oceanMap = document.createElement('canvas'), oceanContext = oceanMap.getContext('2d');
@@ -315,7 +317,7 @@ function updateScaleBar(scale){
  mapScale.lastChild.nodeValue=blocks+(blocks===1?' block':' blocks');
 }
 function transform(){let w=map.clientWidth,h=map.clientHeight;let scale=Math.max(.05,Math.min((w-70)/N,(h-96)/H))*zoom;return{scale,x:(w-N*scale)/2+pan.x,y:(h-H*scale)/2+pan.y-4}}
-function draw(){if(workspaceMode==='3d'){sceneDirty=true;scheduleFrame();return;}let w=map.clientWidth,h=map.clientHeight;ctx.clearRect(0,0,w,h);let t=transform();updateScaleBar(t.scale);ctx.save();ctx.shadowColor='#0005';ctx.shadowBlur=36;ctx.drawImage(groundMap,t.x,t.y,N*t.scale,H*t.scale);ctx.restore();if(visibleForest())ctx.drawImage(forestMap,t.x,t.y,N*t.scale,H*t.scale);drawMapDetail(t,w,h);if(oceanVisible)ctx.drawImage(oceanMap,t.x,t.y,N*t.scale,H*t.scale);if(layers.shapes.visible&&view!=='height'){ctx.save();ctx.translate(t.x,t.y);ctx.scale(t.scale,t.scale);ctx.beginPath();ctx.rect(0,0,N,H);ctx.clip();for(let shape of drawings)drawShape(ctx,shape);ctx.restore();}if(layers.landmarks.visible&&view!=='height'){ctx.save();ctx.translate(t.x,t.y);ctx.scale(t.scale,t.scale);for(let m of marks)drawLandmark(ctx,m);ctx.restore();}ctx.strokeStyle='#84988045';ctx.strokeRect(t.x,t.y,N*t.scale,H*t.scale);if(grid){ctx.strokeStyle='#dae5c62a';ctx.lineWidth=.5;for(let i=0;i<=N;i+=16){ctx.beginPath();ctx.moveTo(t.x+i*t.scale,t.y);ctx.lineTo(t.x+i*t.scale,t.y+H*t.scale);ctx.stroke()}for(let i=0;i<=H;i+=16){ctx.beginPath();ctx.moveTo(t.x,t.y+i*t.scale);ctx.lineTo(t.x+N*t.scale,t.y+i*t.scale);ctx.stroke()}}const project=p=>({x:t.x+p.x*t.scale,y:t.y+p.y*t.scale});drawRoutePreview(ctx,project);drawAimedLine(ctx,project);$('zoomtext').textContent=Math.round(zoom*100)+'%';terrainPreview?.schedule();}
+function draw(){namesPanel?.schedule();if(workspaceMode==='3d'){sceneDirty=true;scheduleFrame();return;}let w=map.clientWidth,h=map.clientHeight;ctx.clearRect(0,0,w,h);let t=transform();updateScaleBar(t.scale);ctx.save();ctx.shadowColor='#0005';ctx.shadowBlur=36;ctx.drawImage(groundMap,t.x,t.y,N*t.scale,H*t.scale);ctx.restore();if(visibleForest())ctx.drawImage(forestMap,t.x,t.y,N*t.scale,H*t.scale);drawMapDetail(t,w,h);if(oceanVisible)ctx.drawImage(oceanMap,t.x,t.y,N*t.scale,H*t.scale);if(layers.shapes.visible&&view!=='height'){ctx.save();ctx.translate(t.x,t.y);ctx.scale(t.scale,t.scale);ctx.beginPath();ctx.rect(0,0,N,H);ctx.clip();for(let shape of drawings)drawShape(ctx,shape);ctx.restore();}if(layers.landmarks.visible&&view!=='height'){ctx.save();ctx.translate(t.x,t.y);ctx.scale(t.scale,t.scale);for(let m of marks)drawLandmark(ctx,m);ctx.restore();}ctx.strokeStyle='#84988045';ctx.strokeRect(t.x,t.y,N*t.scale,H*t.scale);if(grid){ctx.strokeStyle='#dae5c62a';ctx.lineWidth=.5;for(let i=0;i<=N;i+=16){ctx.beginPath();ctx.moveTo(t.x+i*t.scale,t.y);ctx.lineTo(t.x+i*t.scale,t.y+H*t.scale);ctx.stroke()}for(let i=0;i<=H;i+=16){ctx.beginPath();ctx.moveTo(t.x,t.y+i*t.scale);ctx.lineTo(t.x+N*t.scale,t.y+i*t.scale);ctx.stroke()}}const project=p=>({x:t.x+p.x*t.scale,y:t.y+p.y*t.scale});drawRoutePreview(ctx,project);drawAimedLine(ctx,project);$('zoomtext').textContent=Math.round(zoom*100)+'%';terrainPreview?.schedule();}
 function composeSurface(canvasFallback=false){
  const resolution=Math.max(1024,N*4),rows=Math.round(resolution*H/N);
  if(combined.width!==resolution||combined.height!==rows){combined.width=resolution;combined.height=rows;}
@@ -962,7 +964,7 @@ for(const key of ['size','strength','target'])$(key).value=brushDefaults[key];
 function strengthUnits(){const s=$('strength');s.min='1';s.max='100';s.step='1';$('strength-name').textContent='Strength';}
 function strengthText(){return $('strength').value+'%';}
 function syncHeightRange(){$('height-floor').value=heightFloor;$('height-ceiling').value=heightCeiling;$('height-floorout').value=heightFloor;$('height-ceilingout').value=heightCeiling;$('target').min=String(heightFloor);$('target').max=String(heightCeiling);}
-function selectTool(t){if(!['raise','lower','flatten'].includes(t))$('cursor-height').hidden=true;
+function selectTool(t){namesPanel?.close();if(!['raise','lower','flatten'].includes(t))$('cursor-height').hidden=true;
 
  if(t!==tool){cancelRoute(false);dropperEnabled=basinMode=false;}
  $('erase-description').textContent=ERASE_NOTES[eraseTarget];
@@ -1255,7 +1257,7 @@ $('drain-floodwater').onclick=()=>{
 $('wand-depth').oninput=()=>{$('wand-depthout').value=$('wand-depth').value+' blocks';};
 function setMode(mode){
  $('cursor-height').hidden=true;
- cancelRoute(false); if(down)end();orbitPointer=null;rendererOceanReady=false;workspaceMode=mode;$('map').hidden=mode==='3d';mini.hidden=mode!=='3d';glCanvas.hidden=mode!=='3d'||!gpu;$('orbit-controls').hidden=mode!=='3d';$('brush').style.display='none';brushPosition=null;document.querySelector('.workspace').classList.toggle('in-3d',mode==='3d');
+ cancelRoute(false); if(down)end();orbitPointer=null;rendererOceanReady=false;if(mode==='3d')namesPanel?.close();workspaceMode=mode;$('map').hidden=mode==='3d';mini.hidden=mode!=='3d';glCanvas.hidden=mode!=='3d'||!gpu;$('orbit-controls').hidden=mode!=='3d';$('brush').style.display='none';brushPosition=null;document.querySelector('.workspace').classList.toggle('in-3d',mode==='3d');
  for(let key of['2d','3d']){$('mode'+key).classList.toggle('active',mode===key);$('mode'+key).setAttribute('aria-pressed',mode===key);}
  syncPreviewMode();$('toolhint').textContent=mode==='3d'?'3D editing · Right-drag orbit · Space + drag pan · Middle-drag pan':'2D map · Ready to create';sceneDirty=true;resize();
 }
@@ -1529,5 +1531,11 @@ export const libraryState=()=>({currentId,persistent:library?.persistent,worlds:
 export const worldsReady=()=>libraryReady.then(()=>saving);
 document.body.classList.add('library-loading');setTimeout(()=>document.body.classList.remove('library-loading'),1500);
 let legacySave=false;try{let saved=localStorage.getItem('worldpainter-project');if(saved){load(JSON.parse(saved));legacySave=true}}catch{}if(field.volume()===0){field.relevel(heights,sea);field.fillSea(heights);}selectTool(tool);historyUI();refresh();resize();
-startLibrary();
+const bridge={tool:()=>tool,warn:notify,
+ info:()=>({...transform(),zoom,z:heights,f:forest,sea,W:N,H,view,id:currentId}),
+ center:(x,y)=>{let s=transform().scale;pan={x:(N/2-x)*s,y:(H/2-y)*s+4};draw()},
+ wheel:e=>changeZoom(zoom*(e.deltaY>0?.9:1.1),pointer(e))
+}
+namesPanel=initNames(bridge)
+startLibrary().then(namesPanel.schedule);
 

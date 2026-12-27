@@ -43,7 +43,7 @@ let storage=null
 try{storage=localStorage}catch{}
 const store=mapStore(storage)
 // The open map: its id once saved, or null for a new map nobody has drawn on.
-let project=null,mapName='',started=false
+let labels=[],special="",lastPaint="Grass",textTap=null;let project=null,mapName='',started=false
 // New maps begin without trees. Older ones keep the woodland they grew.
 let bare=true
 function loadWorld(raw){
@@ -66,7 +66,7 @@ function loadWorld(raw){
    base[i]=extra.charCodeAt(j+3)|extra.charCodeAt(j+4)<<8|extra.charCodeAt(j+5)<<16|extra.charCodeAt(j+6)<<24
   }
  }
- return {v:2,h,p,base,alpha,extra:new Map(s.extra||[]),bare:s.bare}
+ return {v:2,h,p,base,alpha,labels:s.labels,extra:new Map(s.extra||[]),bare:s.bare}
 }
 const ground=()=>({h:bed,p:paint,base:baseCoat,alpha:coverage,extra:extraCoats,bare})
 function encodeWorld({h:bed,p:paint,base:baseCoat,alpha:coverage,extra:extraCoats,bare}=ground()){
@@ -82,7 +82,7 @@ function encodeWorld({h:bed,p:paint,base:baseCoat,alpha:coverage,extra:extraCoat
   const c=baseCoat[i]
   extra+=String.fromCharCode(i&255,i>>8,coverage[i],c&255,c>>>8&255,c>>>16&255,c>>>24)
  }
- return JSON.stringify({v:3,bare,cells:btoa(data),coats:btoa(extra),extra:Array.from(extraCoats)})
+ return JSON.stringify({v:3,bare,labels,cells:btoa(data),coats:btoa(extra),extra:Array.from(extraCoats)})
 }
 function readMap(id){
  try{
@@ -93,7 +93,7 @@ function readMap(id){
   return s
  }catch{return null}
 }
-function showMap(s){
+function showMap(s){labels=s.labels||[];special="";
  bare=s.bare
  bed.set(s.h);paint.set(s.p);baseCoat.fill(0);coverage.fill(255);extraCoats=new Map()
  if(s.base){baseCoat.set(s.base);coverage.set(s.alpha);extraCoats=s.extra}
@@ -836,7 +836,7 @@ function aimAt(place,t=0){
 }
 // Rough and Scattered follow the ground, so their mark changes as they move.
 let marking=''
-function drawMark(){
+function drawMark(){if(special==='Text')return;
  const brush=inHand(),relief=mode==='Sculpt'&&['Raise','Lower'].includes(choices.Sculpt),moves=['rough','scattered'].includes(brush.kind)
  const {x,y}=moves?hover:{x:0,y:0},now=[brush.kind,!!brush.square,relief,radius,x,y].join()
  if(now===marking)return
@@ -875,7 +875,7 @@ function render(t){
  drawEdge()
  $('#home svg').style.transform='rotate('+cam.yaw+'rad)'
 }
-const paths={
+const paths={Settings:'M3 6h5m4 0h9M3 12h10m4 0h4M3 18h3m4 0h11M8 4v4h4V4ZM13 10v4h4v-4ZM6 16v4h4v-4Z',Text:'M4 8V4H20V8M12 4V20M8 20H16',Path:'M3 21Q24 17 13 13T20 3M6 21Q28 18 16 12T22 4',
  Sculpt:'M2 20 10 5l4 7 3-4 6 12H2ZM7 11l3 2 2-3',
  Paint:'M9 15 19 3q3-2 2 2L12 17M9 15Q5 14 5 18l-3 3q11 1 10-4Z',
  Water:'M2 8q3 3 7 0t7 0 7 0M2 13q3 3 7 0t7 0 7 0M2 18q3 3 7 0t7 0 7 0',
@@ -911,7 +911,7 @@ if(presets.Level&&!presets.Flatten)presets.Flatten=presets.Level
 if(presets.Channel&&!presets.River)presets.River=presets.Channel
 for(const k in presets)presets[k]=carryOver(presets[k])
 // Add and Remove are one tool, so they share a size.
-const current=()=>presets[mode==='Land'?'Land':choices[mode]]??=carryOver({grass:2})
+const current=()=>special==='Path'?(presets.Path??=carryOver({kind:'soft',size:4,opacity:100,grass:2})):presets[mode==='Land'?'Land':choices[mode]]??=carryOver({grass:2})
 // Land, Water and Smooth always work with the plain round brush.
 const inHand=()=>['Land','Water'].includes(mode)||choices[mode]==='Smooth'?SOFT:current()
 function remember(){try{localStorage.pocketBrushes=JSON.stringify(presets)}catch{}}
@@ -1029,7 +1029,7 @@ function configure(){
   $('#range').innerHTML='<span>'+range[1]+'</span><span>'+range[2]+'</span>'
  }
  $('#meters').append(row,$('#range'))
- $('#brush').textContent=longName[name]||name
+ $('#brush').textContent=special||longName[name]||name
  for(const b of $('#tips').children){const on=b.value===cfg.kind;b.classList.toggle('sel',on);b.setAttribute('aria-pressed',on)}
  for(const way of ['square','straight'])$('#'+way).setAttribute('aria-pressed',!!cfg[way])
  drawPictures()
@@ -1061,11 +1061,22 @@ $('#pin').setAttribute('aria-pressed',false)
 $('#close').onclick=()=>panel(false)
 $('#adjust').onclick=()=>{cancelPick();panel(!bar.classList.contains('open'))}
 function buttons(el,list,active,select){el.replaceChildren(...list.map(k=>{let b=document.createElement('button');b.innerHTML=icon(k)+k;b.className=k===active?'sel':'';b.setAttribute('aria-pressed',k===active);b.onclick=()=>select(k);return b}))}
-function ui(open=false){
+function ui(open=false){document.body.classList.toggle('labeling',special==='Text');
  cancelPick()
- buttons(nav,Object.keys(groups),mode,k=>{
-  const show=k!==mode||!bar.classList.contains('open');mode=k;ui(show)
+
+ const active=special||(mode==='Land'||mode==='Paint'?mode:choices[mode])
+ buttons(nav,['Land','Text','Raise','Lower','Smooth','Flatten','River','Path','Paint','Lake'],active,k=>{
+  if(mode==='Paint'&&!special)lastPaint=choices.Paint
+  if(special==='Path')choices.Paint=lastPaint
+  special=''
+  if(k==='Text'){special=k;ui();say('Tap the map to name a place or edit a label');return}
+  if(k==='Path'){special=k;mode='Paint';choices.Paint='Loam'}
+  else if(k==='Land'||k==='Paint')mode=k
+  else if(groups.Sculpt.includes(k)){mode='Sculpt';choices.Sculpt=k}
+  else {mode='Water';choices.Water=k}
+  ui((k===active&&!bar.classList.contains('open'))||k==='Paint')
  })
+
  const picker=$('#viewPicker')
  picker.innerHTML=icon('View')
  picker.title='Map view · '+views[viewID]
@@ -1073,14 +1084,14 @@ function ui(open=false){
  picker.classList.toggle('active',viewID!==0)
  picker.onclick=()=>openMaps('views')
  menu.classList.toggle('palette',mode==='Paint')
- if(mode==='Paint')palette()
+ menu.hidden=!!special||mode!=='Paint';if(mode==='Paint'&&!special)palette()
  else buttons(menu,groups[mode],choices[mode],k=>{choices[mode]=k;ui(true)})
- const land=mode==='Land'
- $('#quick').hidden=!land;$('#adjust').hidden=land
+ const land=mode==='Land'&&!special
+ $('#quick').hidden=!land;$('#adjust').hidden=land||special==='Text'
  if(land)buttons($('#quickModes'),groups.Land,choices.Land,k=>{choices.Land=k;ui()})
- $('#adjust').innerHTML=icon(choices[mode])+choices[mode]
+ $('#adjust').innerHTML=icon('Settings')+'Adjust'
  configure()
- panel(open&&!land);hover=null;redraw=true
+ panel(open&&!land&&special!=='Text');hover=null;redraw=true
 }
 for(let key of ['home','undo','redo','hide'])$('#'+key).innerHTML=icon(key)
 const mover=createMover({
@@ -1133,7 +1144,7 @@ function arrive(name){
  past.length=future.length=0;history();home();refreshMaterials=dirty=true
  maps.close();titleWorld()
 }
-function newMap(kind){
+function newMap(kind){labels=[];special="";
  bed.set(startHeights(kind,N));paint.fill(0);baseCoat.fill(0);coverage.fill(255);extraCoats=new Map()
  // Nothing is saved until the first stroke, so a change of mind leaves no empty map.
  project=null;bare=true;arrive('')
@@ -1240,12 +1251,12 @@ const openShare=createShare(document,{draw:drawPicture,fileName:()=>fileName(map
 $('#share').onclick=()=>{if(points.size)return;cancelPick();panel(false);openShare()}
 function hide(){maps.close();mover.close();lastTap=null;ui();let off=document.body.classList.toggle('clean');if(off)say('Double-tap to restore tools',1350)}
 $('#hide').onclick=hide
-const past=[],future=[],snap=()=>[bed.slice(),paint.slice(),baseCoat.slice(),coverage.slice(),new Map(extraCoats)]
+const past=[],future=[],snap=()=>[bed.slice(),paint.slice(),baseCoat.slice(),coverage.slice(),new Map(extraCoats),labels.slice()]
 function history(){ $('#undo').disabled=!past.length;$('#redo').disabled=!future.length }
-function restore(s){[bed,paint,baseCoat,coverage,extraCoats]=s;refreshMaterials=true;dirty=true;history()}
+function restore(s){[bed,paint,baseCoat,coverage,extraCoats,labels]=s;refreshMaterials=true;dirty=true;history()}
 function travel(a,b){if(a.length&&!points.size){b.push(snap());restore(a.pop());save()}}
 $('#undo').onclick=()=>travel(past,future);$('#redo').onclick=()=>travel(future,past)
-onkeydown=e=>{if(e.target.tagName==='INPUT'||sharing.open)return;if(e.key==='Tab'&&!e.repeat){e.preventDefault();hide()}if(e.key==='Escape'){mover.close();ui()}if(e.key.toLowerCase()==='c'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!maps.open){mode='Land';choices.Land=e.shiftKey?'Remove':'Add';ui()}if(e.key==='z'&&(e.ctrlKey||e.metaKey)){e.preventDefault();e.shiftKey?$('#redo').click():$('#undo').click()}}
+onkeydown=e=>{if(e.target.tagName==='INPUT'||sharing.open||$('#labeler').open)return;if(e.key==='Tab'&&!e.repeat){e.preventDefault();hide()}if(e.key==='Escape'){mover.close();ui()}if(e.key.toLowerCase()==='c'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!maps.open){special='';mode='Land';choices.Land=e.shiftKey?'Remove':'Add';ui()}if(e.key==='z'&&(e.ctrlKey||e.metaKey)){e.preventDefault();e.shiftKey?$('#redo').click():$('#undo').click()}}
 ui();history()
 let pendingTap=null,points=new Map(),stroke,gesture,orbit,lastTap,previous=0,lastFrame=0
 const pick=p=>{
@@ -1382,7 +1393,7 @@ function zoom(v){cam.zoom=clamp(v,.5,36)}
 function pos(e){return{x:e.clientX,y:e.clientY}}
 canvas.onpointerdown=e=>{
  if(!pinned)panel(false);canvas.setPointerCapture(e.pointerId);let p=pos(e);points.set(e.pointerId,p)
- if(points.size>=2){
+ if(points.size>=2){textTap=null;
  if(stroke?.changed)restore(stroke.before)
  readPoint(null);stroke=orbit=hover=null;let a=pair();gesture={a,base:{...cam},target:anchor(a)};redraw=true;return
  }
@@ -1392,6 +1403,7 @@ canvas.onpointerdown=e=>{
  }
  if(e.button!==0||e.shiftKey){orbit={p,target:anchor(p),base:{...cam},pan:e.button===1};return}
  // The brush lands exactly where the finger does, never above it.
+ if(special==='Text'){textTap=p;return}
  const inside=pick(p),q=inside||!sampling&&reaching(around(p))
  if(!q)return // on the black
  if(sampling){
@@ -1466,6 +1478,7 @@ function end(e){
  else readPoint(null)
  points.delete(e.pointerId)
  if(gesture){if(!points.size)gesture=null;return}
+ if(textTap){let a=textTap;textTap=null;if(e.type==='pointerup'&&Math.hypot(a.x-e.clientX,a.y-e.clientY)<12)placeName(a);return}
  if(stroke){
  if(e.type==='pointercancel')restore(stroke.before)
  else{
@@ -1539,6 +1552,30 @@ async function runBenchmark(){
  link.href=location.pathname;link.style.color='#ffd188';link.textContent='Open editor';log.append(link)
 }
 
+
+const overlay=$('#placenames'),dialog=$('#labeler'),input=dialog.querySelector('input')
+function projectName(o){return projectTerrain(o.x,o.y,sampleTerrain(o.x,o.y,bed,sea,true,N),W,H,cam)}
+function showNames(){
+ while(overlay.childElementCount>labels.length)overlay.lastChild.remove()
+ labels.forEach((o,i)=>{let p=projectName(o),el=overlay.children[i]||overlay.appendChild(document.createElement('span'));if(el.textContent!==o.name)el.textContent=o.name;el.style.left=p.x+'px';el.style.top=p.y+'px'})
+}
+function placeName(p){
+ let i=Array.from(overlay.children).findIndex(el=>{let b=el.getBoundingClientRect();return p.x>b.left-5&&p.x<b.right+5&&p.y>b.top-5&&p.y<b.bottom+5})
+ let q=i<0?pick(p):labels[i]
+ if(!q||!onMap(q))return say('Tap inside the map')
+ if(source)return say('Text is available on local Pocket maps only')
+ input.value=labels[i]?.name||''
+ $('#deleteName').hidden=i<0
+ function commit(del){
+  let name=input.value.trim();if(!del&&!name)return
+  past.push(snap());if(past.length>28)past.shift();future.length=0
+  if(del)labels.splice(i,1);else labels[i<0?labels.length:i]={x:q.x,y:q.y,name}
+  dialog.close();history();save();redraw=true
+ }
+ $('#deleteName').onclick=()=>commit(true);$('#cancelName').onclick=()=>dialog.close()
+ dialog.querySelector('form').onsubmit=e=>{e.preventDefault();commit(false)}
+ dialog.showModal();input.focus();input.select()
+}
 function frame(t){
  if(stroke?.line&&stroke.q&&stroke.layer==='Sculpt'){
   const more=holdAmount(stroke,t,t-previous)
@@ -1555,7 +1592,7 @@ function frame(t){
  previous=t
  if(redraw||dirty)adapt(t)
  else if(t-lastActive>100)lastActive=0
- if(redraw||dirty||touched||(viewID<2&&!still.matches&&!document.hidden&&t-lastFrame>=1000/24-1)){render(t);lastFrame=t;redraw=false}
+ if(redraw||dirty||touched||(viewID<2&&!still.matches&&!document.hidden&&t-lastFrame>=1000/24-1)){render(t);showNames();lastFrame=t;redraw=false}
  requestAnimationFrame(frame)
 }
 if(benchmark)runBenchmark().catch(err=>{document.body.textContent='Test stopped · '+err.message})
@@ -1588,7 +1625,7 @@ function exportFile(){
 }
 window.addEventListener('beforeunload',e=>{if(source&&unsaved){e.preventDefault();e.returnValue=''}})
 
-function enterCopy(next){
+function enterCopy(next){labels=[];special="";
  bed.set(next.h);paint.set(next.p);baseCoat.set(next.base);coverage.set(next.alpha);extraCoats=new Map(next.extra)
  project=null;bare=false;arrive(next.src.name)
  source=next;sea=next.src.sea;dirty=true;ui()

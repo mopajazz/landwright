@@ -169,8 +169,29 @@ aside.palette{display:block}
 #maps .name{display:flex;align-items:center;gap:12px;margin:14px 4px;font-size:13px;color:var(--muted)}
 .name input{flex:1;min-width:0;font:16px system-ui;color:var(--ink);background:#10141885;border:0;border-radius:8px;padding:10px;user-select:text}
 .p1.preview:before,.p2.preview:before{height:86px}
+#placenames{position:fixed;inset:0;pointer-events:none;overflow:hidden}#placenames span{position:absolute;transform:translate(-50%,-100%);color:#fff9e1;text-shadow:0 1px 3px black,0 0 4px black;font:17px Georgia,serif;white-space:nowrap;padding-bottom:5px}
+#labeler{border:1px solid #465750;border-radius:16px;background:#17251fff;color:#fff;max-width:88vw;padding:18px}
+#labeler input{display:block;margin:12px 0;background:#0f1916;color:#fff;font:18px Georgia;border:1px solid #8ca090;border-radius:6px;padding:10px;max-width:72vw;user-select:text}
+#labeler div{display:flex;justify-content:space-between;gap:10px}#labeler button{padding:8px}#labeler button:last-child{background:var(--gold);color:#17251f}
+
+/* Keep the grip draggable. Wrap the tools instead of competing with its swipe. */
+body[data-tools=bottom] nav button{width:min(66px,calc((100vw - 156px)/10))}
+body:not([data-tools=bottom]) nav button{height:clamp(40px,calc((100dvh - 232px)/10),58px)}
+@media(max-width:740px){
+ body[data-tools=bottom] nav{display:grid;grid-template-columns:repeat(5,1fr)}
+ body[data-tools=bottom] nav button{width:clamp(40px,calc((100vw - 130px)/5),65px);height:43px;font-size:10px}
+ body[data-tools=bottom] #adjust{width:48px}
+ body[data-tools=bottom] #quick{bottom:calc(var(--pad) + 106px)}
+ nav svg{width:20px;height:20px}
+}
+@media(max-height:640px){
+ body:not([data-tools=bottom]) nav{display:grid;grid-template-columns:repeat(2,1fr)}
+ body:not([data-tools=bottom]) nav button{height:clamp(32px,calc((100dvh - 167px)/5),50px);width:48px;min-height:0;font-size:10px;gap:1px}
+ body:not([data-tools=bottom]) nav svg{height:17px}
+ body:not([data-tools=bottom]) #bar{width:min(530px,calc(100vw - 150px))}
+}
 </style></head><body data-tools="bottom">
-<canvas id="world" aria-label="Terrain"></canvas><div id="shade"></div>
+<canvas id="world" aria-label="Terrain"></canvas><div id="shade"></div><div id="placenames"></div><dialog id="labeler"><form><label>Place name<input required maxlength="60" autocomplete="off"></label><div><button type="button" id="deleteName">Delete</button><button type="button" id="cancelName">Cancel</button><button>Apply</button></div></form></dialog>
 <header><button id="logo" aria-label="Maps"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 104 56">
   <title>Landwright Rivercut</title>
   <g fill="currentColor">
