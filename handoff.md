@@ -20,7 +20,7 @@ Landwright is a map builder that runs in the browser. You start on a square of l
 | **Studio** | Desktop | https://mopajazz.github.io/landwright/app/studio.html | A newer copy of the same editor: four named brushes (Soft, Sharp, Rough, Scattered), tools that keep building while held, and less redrawing after each stroke. |
 | **Pocket** | Phone | https://mopajazz.github.io/landwright/app/pocket.html | Its own simple interface with four groups: Land, Sculpt, Paint, Water. Shares Studio's terrain code. |
 
-No page links to Studio or Pocket yet. More in §4.9.
+Studio and Pocket are also at https://landwright.vercel.app, for the user's focus group. Its front page (`app/index.html`) links to both; no page on the GitHub site does yet. More in §4.9.
 
 **What just changed (December 27, 2026).** The user found the app substantially slower and confusing, and asked to return to WorldPainter's way: a canvas of a set size to start on. Every new world is now one 256 × 256 square that starts as Land or Water. The map that grew as you drew, the brush that followed the zoom, the premade worlds, the 1K to 8K sizes and the instructions are gone. New land comes out of the sea dry, and the page rests when nothing moves.
 
@@ -29,6 +29,7 @@ No page links to Studio or Pocket yet. More in §4.9.
 - A small interface over deep behaviour. If a label is vague, it goes. A first-time visitor should not need instructions.
 - "Paint intent, terrain decides": the user likes tools where the land works out the detail, such as woods that grow only where they can.
 - Freehand drawing. No points to place, no draft to finish.
+- **Studio and Pocket move together** (user, December 27, 2026: "Assume that if changes apply to studio and pocket that they should always be updated."). A change that suits both is made in both. When something goes live, both apps go live, at both addresses, without asking about each one.
 - It must stay fast on an ordinary computer. Drawing cost grows with the number of points on the map, which is why the canvas is small.
 - §3 lists what was tried and removed. Bringing any of it back is the user's call.
 
@@ -44,7 +45,7 @@ No page links to Studio or Pocket yet. More in §4.9.
 | Contract | Current state |
 | --- | --- |
 | Release | **v2.21.0** (December 27, 2026), merged in [#56](https://github.com/mopajazz/landwright/pull/56) and [#57](https://github.com/mopajazz/landwright/pull/57): one set canvas that starts as Land or Water, calm sea, and Studio and Pocket added under `app/`. The number 2.20.0 is used by the open pull request [#51](https://github.com/mopajazz/landwright/pull/51). |
-| Live deployment | **v2.21.0 is live**, with Share and Download in Studio, and Share and the height beside your finger in Pocket ([#69](https://github.com/mopajazz/landwright/pull/69), merge `f174a33`, December 27, 2026). All 93 HTML, CSS and module files served by the site matched the merge, and Pocket and Studio worked there in headless Chromium with no page errors. **The desktop app is older:** `desktop-v2.18.7` (December 7, 2026) is still the latest [release](https://github.com/mopajazz/landwright/releases/tag/desktop-v2.18.7), unsigned, and has not been run on a real Mac or Windows computer by Claude. Checks of earlier deployments are in the [release history](docs/release-history.md). |
+| Live deployment | **v2.21.0 is live**, with Pocket's border, movable toolbar and height number at the top ([#70](https://github.com/mopajazz/landwright/pull/70), [#71](https://github.com/mopajazz/landwright/pull/71), December 27, 2026). Studio and Pocket are also at **https://landwright.vercel.app**, the address the user's focus group has (§9, Releasing). Every file served at both addresses matched the merge, and both apps worked there in headless Chromium. **The desktop app is older:** `desktop-v2.18.7` (December 7, 2026) is still the latest [release](https://github.com/mopajazz/landwright/releases/tag/desktop-v2.18.7), unsigned, and has not been run on a real Mac or Windows computer by Claude. Checks of earlier deployments are in the [release history](docs/release-history.md). |
 | Runtime | Static HTML/CSS/ES modules served by GitHub Pages from `main:/`. No build step, backend, accounts or runtime packages. The Pages editor imports `./x.mjs?v=…`; Studio and Pocket import `lw/x.mjs` through an import map in the page. |
 | Project format | Writes **9 or 10** (11 for other shapes), imports **1–11**. Saved: terrain, paint, material coverage, forest density, routes, basin fills, **water sources** (droplet pours as released amounts, springs, basin levels; water itself is never saved), legacy drawings/landmarks, layer flags. |
 | Toolbar | **Eight** tools: Raise, Lower, Smooth, Flatten, River, Land, Path, Paint. |
@@ -57,7 +58,7 @@ No page links to Studio or Pocket yet. More in §4.9.
 | Look | Eleven earthen ground materials with terrain-responsive texture; terrain-integrated woodland; close-zoom surface detail. Static: no ambient animation (Walk and Living World were removed on December 1, 2026). |
 | Worlds | Every world is stored in the browser's IndexedDB (§8). **The Pages editor and Studio share one library** on the live site; Pocket keeps its own maps (§4.9). The app reopens the last world; **Worlds** (header, Ctrl/Cmd+O) is the only way to create, switch, import, copy, delete or download. |
 | Exports | From each world's menu in Worlds: Small / Medium / Large / Extra large map image (1024 / 2048 / 4096 / 8192 px wide), 8-bit or 16-bit Heightmap PNG at grid size with bed elevations only, and the editable project JSON ("backup file"). Works for closed worlds too. Studio also has **Share** and **Download** in its header, and Pocket has **Share** (§4.9). |
-| Tests | `npm test`: **562 passed, 0 failed** (December 27, 2026). |
+| Tests | `npm test`: **566 passed, 0 failed** (December 27, 2026). |
 | Settlements | **Parked.** Removed in v2.9; the user may want them back in a different form (§12). |
 
 **Preserve:** the Pages editor's header has no Download or Export button; the user removed them in favour of the Worlds library. (Studio has Share and Download since December 27, 2026, at the user's request; see §4.9.) Beginner guidance must prominently say to start Raise/Lower at **5–10% Strength**, use short strokes, inspect, and increase gradually. Keep eight tools. Never save derived water, canopy or texture geometry into bed heights or project files.
@@ -83,7 +84,7 @@ Several agents and people change this repository. These rules exist because earl
 | Homepage | `index.html` |
 | Pages editor | `editor.html` |
 | Studio and Pocket | `app/studio.html`, `app/pocket.html` (§4.9). Not linked from the homepage, and not part of the desktop app. |
-| Hosting | GitHub Pages, branch `main`, directory `/`, legacy build type |
+| Hosting | GitHub Pages, branch `main`, directory `/`, legacy build type. Studio and Pocket also on Vercel, project `landwright` (§9, Releasing) |
 | Desktop app | `desktop/`: Electron shell for Windows and macOS that serves the repository root at `app://landwright/` (its own IndexedDB library, separate from the website's). Built by the **Desktop app** workflow. **Releasing:** Actions → Desktop app → **Run workflow** on `main` ("Make a draft release" ticked) builds both platforms and makes a draft release named `desktop-v<version>` from `desktop/package.json`; a matching tag push also works, though Claude sessions can't push tags (proxy 403) and can press the button through the API instead. Publishing the draft creates the tag and rolls the update out. **First release:** `desktop-v2.18.7`, published December 7, 2026 (run 47719454869, from `dd8e34f`); `latest.yml` and the releases API both resolve without authentication. Publishing the draft rolls the update out (`desktop/updater.mjs`): the Windows installer updates itself through electron-updater (`latest.yml` on the release), while macOS and the portable `.exe` check the latest release and offer the download, because unsigned Mac apps can't install updates. The app version in `desktop/package.json` must equal the web cache revision (a desktop test enforces it), and the tag must match it. Unsigned for now. See [desktop/README.md](desktop/README.md). |
 
 The user chose GitHub Pages because their workplace firewall blocked an earlier host. Keep deploying there unless the user says otherwise. Browser autosaves are keyed to the `mopajazz.github.io` origin, so they survived the repository rename.
@@ -490,7 +491,7 @@ Open `http://localhost:8000/` for the homepage or `http://localhost:8000/editor.
 
 ### Tests
 
-562 tests in `tests/`, for all three apps (Node unit tests plus jsdom interaction tests with stubbed canvas). They verify data, events, history and rendering logic, not GPU pixels, PNG encoding, touch, or perceived quality. Notes:
+566 tests in `tests/`, for all three apps (Node unit tests plus jsdom interaction tests with stubbed canvas). They verify data, events, history and rendering logic, not GPU pixels, PNG encoding, touch, or perceived quality. Notes:
 
 - `interactions.test.mjs` compares whole project states. A failing `deepEqual` on large arrays can exhaust memory and kill the process instead of printing a diff; run the file alone with `node --test --test-reporter=spec tests/interactions.test.mjs` to find the test.
 
@@ -517,6 +518,8 @@ GitHub Pages builds `main:/` automatically (legacy build; no workflow file). Bef
 - Check help text, tutorial and KB against the implemented controls.
 
 After merging, find the Pages run for the exact merge commit, wait for success, then load the live site and confirm the footer and the changed flow. A push is not a deployment. To roll back, revert the faulty commits through a PR and verify Pages again; note any schema implications for files saved by the newer version.
+
+**Then the same version goes to https://landwright.vercel.app.** That project isn't connected to GitHub, so a merge doesn't reach it. `vercel.json` gives `/`, `/studio`, `/pocket` and `/lw/` the files in `app/`; `tests/vercel.test.mjs` checks that nothing they load is missing. To send a version there without connecting the project, create a production deployment of two files: `vercel.json` with `"buildCommand":"bash build.sh"` and `"outputDirectory":"public"`, and a `build.sh` that downloads the merge commit from codeload.github.com into `public/` (`app/`, `rivercut-favicon.svg` and the two files in `studies/terrain-film/`) and stops if their checksum isn't the expected one. Compare what the address serves with the merge afterwards. A rollback to an earlier production deployment is one step in Vercel. Maps are kept per address, in the browser: maps that testers made in the older Studio there open unchanged in the present one.
 
 ## 10. Reusable development skill
 

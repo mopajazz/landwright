@@ -13,7 +13,7 @@
       },
       "continue": true
     },
-    { "src": "/", "dest": "/app/index.html" },
+    { "src": "/(?:index\\.html)?", "dest": "/app/index.html" },
     { "src": "/(studio|pocket)(?:\\.html)?", "dest": "/app/$1.html" },
     { "src": "/lw/(.*)", "dest": "/app/lw/$1" }
   ]
