@@ -771,6 +771,17 @@ The user asked for a set canvas to start on, as in WorldPainter, without the pre
 - **Water start:** new land comes out of the sea dry. `water-field.mjs` is now the same as Studio's (`calmSea`: deep sea soaks up waves, and rising ground pushes the sea aside). One Land stroke in Chromium, land cells still under water after 1 s, 3 s and 14 s: 5,158, 4,199 and 514 of about 5,100 before; 0 each time now. The drawing itself took about the same time (one run each).
 - **The page comes to rest.** Ground that rose but stayed under water was marked wet for good, so both desktop editors kept redrawing after a stroke along a shore: 726 ms of work per second here with the old water, 448 with the new water alone, 0 with both changes (`dryWet`). Creeks and springs still keep the water moving.
 
+### Pocket: the map as a model on a table
+
+The user disliked the ocean around Pocket's map: it showed a whole world that can't be built on. Of two sketches, a model on a table and paint on paper, they chose the table to try.
+
+- The map is a block cut clean on its four sides, standing on a plain dark table with a soft shade. The cut shows soil, beds of rock, sand under beaches, and the sea in section. All of it is drawn in `pocket-table.mjs` from the heights along the edge, and it follows them as they are sculpted. The layers depend on place alone, so they meet at the corners.
+- Gone: `pocket-surround.mjs` (the coast made up past the edge), woods beyond the map, and the edge that lit up when touched. Haze over the far side is less than half of what it was.
+- Woods cut by the edge stay as full there as further in.
+- Pocket opens, and Center view returns, to the whole model instead of a close view that hid the edges.
+- A touch on a cut side no longer reaches the ground hidden behind it.
+- Time to draw one frame in Chromium without a graphics card, 390 × 664, two runs each: whole map 129 and 136 ms before, 101 and 111 now; close up 80 and 82 before, 73 and 82 now. An edit at the edge no longer costs the 5 ms the coast took. Not tried on a real phone.
+
 ### Deployment checks before v2.21.0
 
 Moved here from the handoff on December 27, 2026, as written.
