@@ -29,7 +29,12 @@ function leaves(tx,ty){
  for(let v=0;v<wide;v++)for(let u=0;u<wide;u++)h[v*wide+u]=crown((x0+u-.5)/PER,(y0+v-.5)/PER);
  for(let v=0;v<size;v++)for(let u=0;u<size;u++){
   const i=v*size+u,j=(v+1)*wide+u+1,dx=h[j+1]-h[j-1],dy=h[j+wide]-h[j-wide];
-  tone[i]=clamp(.79+h[j]*.21+(dx+dy)*PER*.19+(hash(x0+u,y0+v)-.5)*.08,.57,1.22);tint[i]=valueNoise((x0+u)/PER/7,(y0+v)/PER/7);
+  // Reuse the crown samples and tile border for shoulder light and contact shade.
+  const peak=h[j],ring=(h[j-1]+h[j+1]+h[j-wide]+h[j+wide])*.25;
+  const grain=hash(x0+u,y0+v)-.5;
+  const direct=clamp((dx+dy)*1.34,-.42,.46);
+  tone[i]=clamp(.52+peak*.62+direct+(peak-ring)*.97+grain*.11,.38,1.48);
+  tint[i]=clamp(.5+(valueNoise((x0+u)/PER/7,(y0+v)/PER/7)-.5)*1.25+(peak-.48)*.34);
  }
  return tile.leaves={tone,tint};
 }
@@ -54,7 +59,11 @@ export function renderWoodland(woodland,area=whole(woodland.n)){
   const wx=(area.x0*PER+col+.5)/PER-.5,wy=(area.y0*PER+row+.5)/PER-.5,ix=Math.round(clamp(wx,0,gw-1)),iy=Math.round(clamp(wy,0,gh-1));if(!allowed[iy*gw+ix])continue;
   const c=sample(coverage,gw,gh,wx,wy),shadow=sample(coverage,gw,gh,wx-.65,wy-.65)*.17*(1-c),alpha=c*.97+shadow;if(alpha<.002)continue;
   const px=(area.x0+ox)*PER+col,py=(area.y0+oy)*PER+row,look=leaves(px>>7,py>>7),i=(py&mask)*size+(px&mask),t=look.tone[i]*sample(light,gw,gh,wx,wy),v=look.tint[i],j=(row*width+col)*4;
-  // Muted moss/olive variation and contact shade, without outlines or trunks.
-  data[j]=((60+v*40)*t*c*.97+24*shadow)/alpha;data[j+1]=((87+v*37)*t*c*.97+40*shadow)/alpha;data[j+2]=((39+v*18)*t*c*.97+23*shadow)/alpha;data[j+3]=alpha*255;
+  // Warm the tops and cool the understory without changing the painted edge.
+  const sunlit=Math.max(0,look.tone[i]-.92);
+  data[j]=((37+v*69+sunlit*37)*t*c*.97+24*shadow)/alpha;
+  data[j+1]=((77+v*48+sunlit*15)*t*c*.97+40*shadow)/alpha;
+  data[j+2]=((62-v*18)*t*c*.97+23*shadow)/alpha;
+  data[j+3]=alpha*255;
  }return{width,height,data};
 }

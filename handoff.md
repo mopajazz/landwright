@@ -329,6 +329,8 @@ Merged on December 27, 2026. Both pages use the modules in `app/lw/`. Many are t
 - It opens worlds up to 769 points a side. The Pages editor stops at 512: if the last open world is wider, it shows Worlds instead and leaves that world untouched.
 - Its footer still says v2.19.2. It has no version number of its own.
 
+Studio materials and woodland. Bedrock bands follow world position and elevation across cuts. Grass, loam and moss respond to local slope, shelter or moisture. Woodland reuses cached crown samples to shade the space between crowns and warm their tops. These are colour changes only. Brush coverage, canopy height, path and water exclusions, project data and undo stay the same. See `tests/studio-materials.test.mjs` for redraw and preservation checks.
+
 **Pocket** (`pocket.mjs` and `pocket-*.mjs`) has four groups: **Land** (Add, Remove), **Sculpt** (Raise, Lower, Smooth, Flatten), **Paint**, and **Water** (River, Lake). Views: 3D, 2D, Heightmap, Parchment, Biome.
 
 - Land draws a coast with a beach and a sloping seabed. The sea carries on past the edge of the map, and land that touches the edge gets a natural coast beyond it. That is drawn, never saved.
