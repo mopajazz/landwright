@@ -10,7 +10,10 @@ const SOON=1100,LATER=4500,AWAY=2300,HOME=1000 // the waits after a lift, and th
 export function withoutGraphics(){
  document.body.classList.add('plain')
  for(const id of ['skip','forge'])document.getElementById(id).setAttribute('href','studio.html')
+ offerWaysBack(false)
 }
+// Links to what someone kept on earlier visits. The page doesn't wait for them.
+const offerWaysBack=hasMaps=>import('lw/kept.mjs').then(({waysBack})=>waysBack(document.getElementById('back'),hasMaps)).catch(()=>{})
 export function firstLand(pocket){
  const {cam,size:N,sea}=pocket,page=document.body,$=id=>document.getElementById(id)
  const still=matchMedia('(prefers-reduced-motion: reduce)')
@@ -89,7 +92,7 @@ export function firstLand(pocket){
   if(still.matches){trail.setAttribute('opacity',.4);trail.style.strokeDasharray='2 11';trail.style.strokeLinecap='round'}
   else if(!hinting){hinting=true;from=performance.now()+900;requestAnimationFrame(hint)}
  }
- pocket.water(BRUSH);pocket.look(near());startHint()
+ pocket.water(BRUSH);pocket.look(near());startHint();offerWaysBack(pocket.hasMaps())
  requestAnimationFrame(()=>requestAnimationFrame(()=>page.classList.add('awake')))
  return {
   // Whether a touch may draw: one finger or the left button, and nothing else.

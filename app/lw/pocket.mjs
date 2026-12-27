@@ -1607,7 +1607,7 @@ if(benchmark)runBenchmark().catch(err=>{document.body.textContent='Test stopped 
 else {
  requestAnimationFrame(frame)
  const ownBrush=presets.Land
- if(first)first=firstLand({cam,size:N,sea,home,heights:()=>bed,
+ if(first)first=firstLand({cam,size:N,sea,home,heights:()=>bed,hasMaps:()=>store.list().length>0,
   look(view){Object.assign(cam,view);hover=null;redraw=true},
   // A new map of open water, with the Land brush at a set size.
   water(size){presets.Land={...ownBrush||carryOver({grass:2}),size};newMap('water')},

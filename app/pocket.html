@@ -206,7 +206,9 @@ body.intro{background:#0f3f4e}
 #wordmark svg{width:27px;height:auto;color:#edd39e;fill:currentColor;stroke:none}
 #line{position:absolute;left:20px;right:20px;top:76%;margin:0;text-align:center;font:clamp(28px,3vw,38px) Georgia,serif;letter-spacing:-.02em;text-shadow:0 1px 14px #04161c;transition:opacity .5s}
 #hint{position:absolute;left:50%;top:46%;width:clamp(240px,64vmin,400px);height:auto;transform:translate(-50%,-50%);overflow:visible;stroke-width:inherit;transition:opacity .25s}
-.touched #line,.touched #hint{opacity:0}
+.touched :is(#line,#hint,#back){opacity:0}
+#back{position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));display:flex;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 170px);text-shadow:0 1px 10px #04161c;transition:opacity .25s}
+#back a{padding:12px 8px}.intro:not(.touched) #back a{pointer-events:auto}
 #first #forge{position:absolute;left:50%;top:82%;transform:translate(-50%,8px);display:flex;align-items:center;min-height:48px;padding:0 30px;border-radius:7px;background:#e4edc9;color:#16281c;font:600 16px system-ui,sans-serif;text-decoration:none;white-space:nowrap;visibility:hidden;opacity:0;transition:opacity .5s,transform .5s,visibility 0s .5s}
 #first #forge:hover{background:#fff5dc}#first #forge:active{background:#d3dfb2}
 .intro #skip{pointer-events:auto}
@@ -218,6 +220,7 @@ body.intro{background:#0f3f4e}
 <div id="first">
 <a id="skip" href="pocket.html">Go straight to the editor</a>
 <div id="wordmark"><svg viewBox="0 0 104 56" aria-hidden="true"><use href="#rivercut"/></svg>Landwright</div>
+<div id="back" role="navigation" aria-label="From earlier visits"><a href="pocket.html" hidden>Your maps</a><a href="studio.html" hidden>Your worlds</a><a href="images.html" hidden>My images</a></div>
 <svg id="hint" viewBox="72 300 256 226" aria-hidden="true"><path fill="none" stroke="#f6ecc6" stroke-width="5" opacity="0" d="M112 482C92 392 142 326 200 326C264 326 312 388 288 462C280 488 256 498 238 486"/><circle r="24" fill="#f6ecc622" stroke="#f3e2ae" stroke-width="1.6" opacity="0"/></svg>
 <p id="line">It’s just water.</p>
 <a id="forge" href="pocket.html">Forge ahead</a>

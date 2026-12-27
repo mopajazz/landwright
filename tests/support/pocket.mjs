@@ -7,9 +7,10 @@ import './app-modules.mjs';
 const FRAME=1000/60;
 // `wide` and `high` are the phone's screen. `storage` is what the browser kept from before,
 // or null for a browser that refuses to keep anything. `still` turns animations off, and
-// `webgl` is false for a device without WebGL 2. A test file that opens Pocket more than
+// `webgl` is false for a device without WebGL 2, and
+// `database` is its IndexedDB. A test file that opens Pocket more than
 // once gives each its own `tag`.
-export async function openPocket({wide=390,high=844,url='https://example.test/pocket.html',storage={},still=true,webgl=true,tag=''}={}){
+export async function openPocket({wide=390,high=844,url='https://example.test/pocket.html',storage={},still=true,webgl=true,tag='',database}={}){
  const dom=new JSDOM(await fs.readFile(new URL('../../app/pocket.html',import.meta.url),'utf8'),{url,runScripts:'outside-only'});
  const w=dom.window,doc=w.document,$=id=>doc.getElementById(id),drawn=[];
  // The page's own short scripts, which run before Pocket does.
@@ -39,7 +40,7 @@ export async function openPocket({wide=390,high=844,url='https://example.test/po
  let now=1000,asked=0,frames=new Map,redraw=false;
  Object.defineProperty(performance,'now',{configurable:true,value:()=>now});
  const has=(name,value)=>Object.defineProperty(globalThis,name,{configurable:true,writable:true,value});
- for(const [name,value] of Object.entries({window:w,document:doc,localStorage:w.localStorage,location:w.location,matchMedia:w.matchMedia,devicePixelRatio:3,innerWidth:wide,innerHeight:high,onresize:null,onkeydown:null,
+ for(const [name,value] of Object.entries({window:w,document:doc,localStorage:w.localStorage,location:w.location,matchMedia:w.matchMedia,devicePixelRatio:3,innerWidth:wide,innerHeight:high,onresize:null,onkeydown:null,indexedDB:database,
   requestAnimationFrame:f=>{frames.set(++asked,f);return asked},cancelAnimationFrame:id=>frames.delete(id)}))has(name,value);
  if(!storage)Object.defineProperty(globalThis,'localStorage',{configurable:true,get(){throw Error('Storage is refused')}});
  // A message fading or a saved file being tidied away must not keep a finished test open.
