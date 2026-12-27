@@ -11,9 +11,12 @@ export async function sendToStudio(world,labels,{idb,storage}){
   const name=taken.includes(world.name)?copyName(world.name,taken):world.name
   const project={...world,name},meta=worldMeta(project)
   await library.save(meta,project)
-  // Studio opens the world named here, and keeps place names beside its worlds.
-  storage.setItem('landwright-current',meta.id)
-  if(labels.length)storage.setItem(namesKey(meta.id),JSON.stringify(labels.map(nameAt)))
+  // Studio opens the world named here, or the newest where there is no room to name one.
+  // It keeps place names beside its worlds.
+  try{
+   storage.removeItem('landwright-current');storage.setItem('landwright-current',meta.id)
+   if(labels.length)storage.setItem(namesKey(meta.id),JSON.stringify(labels.map(nameAt)))
+  }catch{}
   return meta.id
  }catch{return null}
 }

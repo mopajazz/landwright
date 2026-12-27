@@ -1607,7 +1607,7 @@ if(benchmark)runBenchmark().catch(err=>{document.body.textContent='Test stopped 
 else {
  requestAnimationFrame(frame)
  const ownBrush=presets.Land
- if(first)first=firstLand({cam,size:N,sea,home,heights:()=>bed,hasMaps:()=>store.list().length>0,
+ if(first)first=firstLand({cam,size:N,sea,home,heights:()=>bed,touching:()=>points.size>0,hasMaps:()=>store.list().length>0,
   look(view){Object.assign(cam,view);hover=null;redraw=true},
   // A new map of open water, with the Land brush at a set size.
   water(size){presets.Land={...ownBrush||carryOver({grass:2}),size};newMap('water')},
@@ -1642,8 +1642,9 @@ function asWorld(){
 }
 $('#studio').onclick=async()=>{
  if(points.size)return
- cancelPick();panel(false)
+ cancelPick();panel(false);$('#studio').disabled=true
  const sent=await import('lw/to-studio.mjs').then(m=>m.sendToStudio(asWorld(),labels,{idb:globalThis.indexedDB,storage})).catch(()=>null)
+ $('#studio').disabled=false
  if(sent){unsaved=false;location.href='studio.html'}
  else say('This browser can’t keep worlds · Save a copy, then open it in Studio',4200)
 }

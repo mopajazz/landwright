@@ -95,9 +95,10 @@ export function firstLand(pocket){
  pocket.water(BRUSH);pocket.look(near());startHint();offerWaysBack(pocket.hasMaps())
  requestAnimationFrame(()=>requestAnimationFrame(()=>page.classList.add('awake')))
  return {
-  // Whether a touch may draw: one finger or the left button, and nothing else.
+  // Whether a touch may draw: one finger or the left button, and nothing else. A pen and a
+  // resting palm both say they are the first, so what is already down counts too.
   down(e){
-   if(!e.isPrimary||e.button!==0||e.shiftKey||phase==='flying'||phase==='arriving')return false
+   if(pocket.touching()||!e.isPrimary||e.button!==0||e.shiftKey||phase==='flying'||phase==='arriving')return false
    if(phase==='water')run++
    page.classList.add('touched')
    return true

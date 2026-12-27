@@ -53,6 +53,12 @@ test('a second finger during a drag leaves the drag alone',async()=>{
  assert.ok(page.land()>400);assert.equal(page.view(),before);
 });
 
+test('a palm resting beside a stylus leaves the drag alone',async()=>{
+ const page=await openPocket({tag:'palm',url:FRONT}),before=page.view(),pen={pointerType:'pen'},palm={id:2,isPrimary:true};
+ drag(page,undefined,pen);page.touch('down',300,600,palm);page.touch('move',340,700,palm);page.turn(20);
+ page.touch('move',290,420,pen);page.turn(20);page.touch('up',340,700,palm);page.touch('up',290,420,pen);page.turn(50);
+ assert.ok(page.land()>400);assert.equal(page.view(),before);
+});
 test('a drag the browser takes away leaves open sea, and the hint comes back',async()=>{
  const page=await openPocket({tag:'cancel',url:FRONT,still:false}),at=drag(page);
  page.touch('cancel',...at);page.turn(50);

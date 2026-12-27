@@ -42,6 +42,17 @@ test('sending it again makes another world, never an overwritten one',async()=>{
  const names=(await worlds()).map(w=>w.name);
  assert.equal(names.length,4);assert.equal(new Set(names).size,4,names.join(', '));
 });
+test('a double click makes one copy, and the button works again after',async()=>{
+ const page=await withMap('double',{database}),before=(await worlds()).length;
+ page.$('studio').click();await send(page);assert.equal((await worlds()).length,before+1);
+ await send(page);assert.equal((await worlds()).length,before+2);
+});
+test('with Pocket’s own storage full, the copy still opens',async()=>{
+ went.length=0;const page=await withMap('brim',{database,storage:{'landwright-current':'other'}}),before=(await worlds()).length;
+ page.w.Storage.prototype.setItem=()=>{throw Error('QuotaExceededError')};
+ await send(page);assert.equal((await worlds()).length,before+1);assert.deepEqual(went,['studio.html']);
+ assert.equal(page.w.localStorage.getItem('landwright-current'),null,'so Studio opens the newest world, not the last one');
+});
 test('where the browser keeps no worlds, Pocket says how to carry on',async()=>{
  went.length=0;const page=await withMap('no',{database:{open(){throw Error('refused')}}});await send(page);
  assert.deepEqual(went,[]);assert.match(page.$('msg').textContent,/Save a copy/);
