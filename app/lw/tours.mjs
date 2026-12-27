@@ -13,7 +13,7 @@ export const TOURS = [
     {target:parentOf('#mode3d'), title:'2D or 3D', body:'Work from above, or orbit your world in 3D. Every tool works in both.'},
     {target:'#right-panel', title:'World settings', body:'Sea level, the height range, erosion, water and layers live here. The live 3D preview at the top follows every stroke.'},
     {target:'#worlds', title:'Worlds', body:'Every map you make is kept here. New world starts a fresh one, all land or all water.'},
-    {target:'#help', title:'More tours', body:'Four short tours live in Help: sculpting, water, paint and printing. Open them any time.'},
+    {target:'#help', title:'More tours', body:'Four short tours live in Help: sculpting, water, paint and sharing. Open them any time.'},
   ]},
   {id:'sculpt', title:'Sculpt the land', summary:'Raise, Lower, Smooth, Flatten, brush size and strength.', steps:[
     {click:'[data-tool="raise"]', target:'[data-tool="raise"]', title:'Raise and Lower', body:'Raise (R) builds land up and Lower (L) digs it down, for as long as you hold the button. Press Shift to do the opposite.'},
@@ -42,10 +42,11 @@ export const TOURS = [
     {target:['#character-label','#forest-settings','#opacity-label'], title:'A dial for each ground', body:'The next dial belongs to the paint in hand: Growth for grass, Wetness for mud, Ripples for sand, Density for Forest. [ and ] step it.'},
     {target:['#toolkeys','#palette'], title:'Erasing', body:'Hold Shift while you paint to erase.'},
   ], finish:'[data-tool="raise"]'},
-  {id:'share', title:'Views, print and export', summary:'Map styles, printing and downloads.', steps:[
+  {id:'share', title:'Views, sharing and downloads', summary:'Map styles, posting a picture, and files to keep.', steps:[
     {target:parentOf('[data-view="terrain"]'), title:'Map styles', body:'Terrain, Heightmap, Biomes and Parchment, an inked style with its own brushes.'},
     {target:'#preview3d-wrap', title:'Live 3D preview', body:'Drag it to turn the world. Open 3D switches the whole workspace.'},
-    {target:'#print', title:'Print', body:'Prints the map alone on A4, filling the page inside a margin you choose. Pick Save as PDF in the print window to get a file.'},
+    {target:'#share', title:'Share', body:'Makes a picture of the map as you see it from above. Pick a site and the picture is copied for you to paste into your post.'},
+    {target:'#download', title:'Download', body:'Saves the map as a picture, a PDF page to print, or a heightmap for other programs.'},
     {target:'#worlds', title:'Artwork and backups', body:'In Worlds, each world’s menu downloads a map image (small to extra large), a heightmap, or a backup file.'},
     {target:['#save-badge','#save-status'], title:'Saving', body:'Your work saves in this browser as you go. Download a backup file from Worlds to keep a copy anywhere else.'},
   ]},
