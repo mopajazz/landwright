@@ -38,7 +38,8 @@ export const TOURS = [
     {target:'#palette', title:'Brushes by what you paint', body:'Earth & Sediment, Rock & Stone, Land Cover and Biomes. The one you pick is named above them. Point at a swatch, or Tab to it, to see its name first. Ground texture reacts to slope, shelter and nearby water on its own.'},
     {target:['[data-group="cover"]','#palette'], title:'Land cover and forest', body:'Grass, moss, snow and Forest. Forest paints trees as their own layer, with a density control; the ground colour stays underneath.'},
     {target:['[data-group="biomes"]','#palette'], title:'Biome brushes', body:'Jungle, Volcanic Field, Alpine Tundra and Appalachian Cove paint a mix of ground and trees in one stroke. Appalachian Cove fills sheltered hollows with woodland and leaves ridges rocky.'},
-    {target:'#more-settings', title:'More', body:'Click More for the finer settings, such as opacity. Lower opacity builds colour up gradually over several strokes; D and E change it without opening More.'},
+    {target:'#opacity-label', title:'Opacity', body:'Lower opacity builds colour up gradually over several strokes. D and E step it.'},
+    {target:['#character-label','#forest-settings','#opacity-label'], title:'A dial for each ground', body:'The next dial belongs to the paint in hand: Growth for grass, Wetness for mud, Ripples for sand, Density for Forest. [ and ] step it.'},
     {target:['#toolkeys','#palette'], title:'Erasing', body:'Hold Shift while you paint to erase.'},
   ], finish:'[data-tool="raise"]'},
   {id:'share', title:'Views, print and export', summary:'Map styles, printing and downloads.', steps:[
