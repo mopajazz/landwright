@@ -1,7 +1,9 @@
+import {bakeLight} from 'lw/ground-light.mjs';
 import {CANVAS,startGround} from 'lw/new-world.mjs'
 import {brushDefaults,holdAmount} from 'lw/sculpt.mjs'
 import {BRUSHES,brushOutline,brushPatches,SOFT,sweep} from 'lw/brush-shapes.mjs'
 import {brushPictures} from 'lw/brush-pictures.mjs'
+import {settleRough} from 'lw/rough-relief.mjs'
 import {feathered,keepSculpting,linePass,sculpt,sculptAlong} from 'lw/strokes.mjs'
 import {encodeHeightmap16, readHeightmap} from 'lw/heightmap.mjs';
 import {INK_BRUSHES,parchmentRelief} from 'lw/parchment.mjs';
@@ -32,6 +34,7 @@ import{createTerrainPreview,viewDirection}from'lw/preview3d.mjs';
 import{toolIcon}from'lw/icons.mjs';
 import{touchesShape}from'lw/eraser.mjs';
 import {createWaterField, writeWater, seaConnected, SPILL_MARGIN, WET} from 'lw/water-field.mjs';
+import {drawShore,shoreScale} from 'lw/shorelight.mjs';
 import{createGPUTerrain}from'lw/gpu-terrain.mjs';
 import{createTours}from'lw/tours.mjs';
 // The brush in hand, for every tool that takes one, and whether it draws straight lines.
@@ -202,15 +205,22 @@ function updateWater(time){
 // surface for 3D, where the water or the ground has changed.
 function redrawWater(){
  let box=waterBox;waterBox=null;
- if(!oceanImage||oceanMap.width!==N||oceanMap.height!==H){oceanMap.width=N;oceanMap.height=H;oceanImage=oceanContext.createImageData(N,H);oceanVisible=false;}
+ const terrain=view==='terrain',scale=terrain?shoreScale(N,H):1;
+ const width=N*scale,height=H*scale;
+ if(!oceanImage||oceanMap.width!==width||oceanMap.height!==height){oceanMap.width=width;oceanMap.height=height;oceanImage=oceanContext.createImageData(width,height);oceanVisible=false;}
  if(!oceanSurface()){oceanVisible=false;surfaceHeights=baseSurface;return true;}
  if(visibleOceanSurface?.length!==heights.length){visibleOceanSurface=new Float32Array(heights.length);oceanVisible=false;}
  if(!oceanVisible)box=whole(G);
  if(!box)return true;
- const any=writeWater(heights,field,baseSurface,oceanImage.data,visibleOceanSurface,{inland:layers.rivers.visible,sea,wet:wetBox?wet:null,w:N,box});
+ const opts={inland:layers.rivers.visible,sea,wet:wetBox?wet:null,w:N,box};
+ let any=writeWater(heights,field,baseSurface,terrain?null:oceanImage.data,visibleOceanSurface,opts);
+ if(terrain){
+  const patch=drawShore({...opts,bed:heights,field,base:baseSurface,rgba:oceanImage.data,scale,hillShade:shade&&layers.elevation.visible});
+  any=patch.any;box=patch.area;
+ }
  oceanVisible||=any;
  surfaceHeights=oceanVisible?visibleOceanSurface:baseSurface;
- oceanContext.putImageData(oceanImage,0,0,box.x0,box.y0,box.x1-box.x0,box.y1-box.y0);
+ oceanContext.putImageData(oceanImage,0,0,scale*box.x0,scale*box.y0,scale*(box.x1-box.x0),scale*(box.y1-box.y0));
  return true;
 }
 
@@ -227,7 +237,7 @@ function drawMapDetail(t,w,h){
   if(!mapDetail){mapDetailFailed=true;return;}
   mapDetailCanvas.addEventListener('webglcontextlost',()=>{mapDetailFailed=true;});
  }
- mapDetail.render(detailPixels,detailStamp,G,t,w,h,map.width,map.height,shade&&layers.elevation.visible);
+ mapDetail.render(detailPixels,detailStamp,G,t,w,h,map.width,map.height,shade&&layers.elevation.visible?(lowSun?2:1):0);
  ctx.drawImage(mapDetailCanvas,0,0,w,h);
 }
 const groundMap=document.createElement('canvas'),groundContext=groundMap.getContext('2d');groundMap.width=N;groundMap.height=H;
@@ -289,11 +299,48 @@ function updateSurface(){
  putBack(baseSurface,G,win,top,near);
  waterBox=join(waterBox,near);
 }
-function flushTexture(){
+// Studio session preference. Lighting never participates in project state or brush history.
+let lightCache={},lowSun=false,settleLight;
+function lowSunActive(){
+ return lowSun&&shade&&layers.elevation.visible&&view==='terrain';
+}
+// Shadow bounds use inclusive ends, picture windows use exclusive ends.
+function lightWindow(p){
+ return grow({x0:p.x0,y0:p.y0,x1:p.x1+1,y1:p.y1+1},0,G);
+}
+function settleShadows(){
+ if(!lowSunActive()||!lightCache.pending)return;
+ if(down||relief.active){settleLight=setTimeout(settleShadows,120);return}
+ pictureBox=join(pictureBox,lightWindow(lightCache.pending));
+ scheduleFrame();
+}
+$('low-sun').onclick=()=>{
+ lowSun=!lowSun;
+ if(!lowSun){clearTimeout(settleLight);lightCache={}}
+ $('low-sun').setAttribute('aria-pressed',String(lowSun));
+ $('low-sun').classList.toggle('on',lowSun);
+ picture.forget();refresh();
+};
+function flushTexture(interactive=false){
+ // An export can occur between the last deferred stroke and the idle redraw.
+ if(!interactive&&lowSunActive()&&lightCache.pending)pictureBox=join(pictureBox,lightWindow(lightCache.pending));
  if(!pictureBox)return;
  updateSurface();
- const box=pictureBox;pictureBox=null;
- const drawn=picture.draw({n:G,view,sea,water,shade:shade&&layers.elevation.visible,contours:contours&&layers.elevation.visible,surface:layers.surface.visible,forests:layers.forests.visible,oceanShown:oceanSurface(),
+ let box=pictureBox;pictureBox=null;
+ let groundLight;
+ const lit=lowSunActive();
+ $('low-sun').disabled=!shade||!layers.elevation.visible||view!=='terrain';
+ if(lit){
+  const deferred=interactive&&(down||relief.active);
+  const pass=bakeLight(heights,G,lightCache,undefined,{defer:deferred});
+  groundLight=pass.light;
+  if(pass.box)box=join(box,lightWindow(pass.box));
+  if(pass.deferred){
+   clearTimeout(settleLight);
+   settleLight=setTimeout(settleShadows,120);
+  }
+ }
+ const drawn=picture.draw({groundLight,n:G,view,sea,water,shade:shade&&layers.elevation.visible,contours:contours&&layers.elevation.visible,surface:layers.surface.visible,forests:layers.forests.visible,oceanShown:oceanSurface(),
   heights,depth:field.depth,materials:surfaceMaterials,paintAlpha,paintColors,character:surfaceCharacter,beds:forestHabitat.get(routes,G).riverWater,grain:grainNoise,woodland},box);
  surfaceBounds=join(surfaceBounds,drawn);
  if(view!=='terrain'){detailPixels=null;return;}
@@ -423,7 +470,7 @@ function renderFrame(time){
   }
  }
  const changedScene=!!pictureBox||(workspaceMode==='3d'&&(sceneDirty||surfaceBounds!==null));
- flushTexture();
+ flushTexture(true);
  // Wait for the final segment before it displaces water or starts erosion.
  const changedOcean=aimedLine?.pre?(!!waterBox&&redrawWater()):updateWater(time);
  if(!requested&&!changedOcean&&!changedScene)return;
@@ -440,7 +487,7 @@ function renderFrame(time){
     renderer.updateDetail(G,detailPixels);
    }
    renderer.update(surfaceHeights,changedScene?surfaceUpload():null,sceneMarks(),G);
-   if(changedOcean||!rendererOceanReady){renderer.updateOcean(G,oceanVisible?oceanImage.data:null);rendererOceanReady=true;}
+   if(changedOcean||!rendererOceanReady){renderer.updateOcean({w:oceanMap.width,h:oceanMap.height},oceanVisible?oceanImage.data:null);rendererOceanReady=true;}
   }else{
    composeSurface(true);
    surfaceBounds=null;uploadedSurfaceLayout=undefined;
@@ -451,7 +498,7 @@ function renderFrame(time){
   sceneDirty=false;
  }
  mc.clearRect(0,0,w,h);
- if(renderer)renderer.draw(w,h,camera,shade&&layers.elevation.visible&&!isParchment());
+ if(renderer)renderer.draw(w,h,camera,shade&&layers.elevation.visible&&!isParchment()?(lowSun&&view==='terrain'?2:1):0);
  else{renderTerrain(mc,w,h,surfaceHeights,i=>[fallbackPixels[i*4],fallbackPixels[i*4+1],fallbackPixels[i*4+2]],sea,false,camera,orbitPointer?6:3,orbitPointer||view!=='terrain'&&!isParchment()&&!visibleForest()?null:{image:combined,mask:view==='terrain'||isParchment()?new Float32Array(N*H).fill(1):woodland.coverage});if(layers.shapes.visible&&view!=='height'){const project=(x,y)=>projectTerrain(x,y,sampleTerrain(x,y,surfaceHeights,sea,false,G)+.2,w,h,camera);for(let shape of drawings)drawProjectedShape(mc,shape,project);}for(let m of sceneMarks().sort((a,b)=>{let depth=m=>((m.x-N/2)*Math.sin(camera.yaw)+(m.y-H/2)*Math.cos(camera.yaw))*Math.cos(camera.pitch)+(sampleTerrain(m.x,m.y,surfaceHeights,sea,false,G)-62)*verticalScale(G)*Math.sin(camera.pitch);return depth(a)-depth(b);})){let p=projectTerrain(m.x,m.y,sampleTerrain(m.x,m.y,surfaceHeights,sea,false,G),w,h,camera),scale=terrainScale(w,h,camera);let size=m.size*64/44*scale,kind=ATLAS_TYPES.indexOf(m.type);mc.globalAlpha=m.opacity??1;mc.drawImage(landmarkAtlas,kind*64,0,64,64,p.x-size/2,p.y-size/2,size,size);mc.globalAlpha=1;}}
  draw3DBrush();const project=p=>projectTerrain(p.x,p.y,sampleTerrain(p.x,p.y,surfaceHeights,sea,false,G)+.5,w,h,camera);drawRoutePreview(mc,project);drawAimedLine(mc,project);
  let duration=performance.now()-started,delta=time-lastFrameTime;if(lastFrameTime&&delta>0&&delta<200&&(orbitPointer||down)){let fps=1000/delta;averageFps=averageFps?averageFps*.8+fps*.2:fps;}lastFrameTime=time;
@@ -755,9 +802,20 @@ function beginSculpt(p,shift){
 // One dab of the stroke or the line in hand, or a sweep from another point.
 function sculptDab(p,amount=1,from=p){
  const stroke=aimedLine??sculptStroke;
+ if(!stroke.line&&stroke.brush.kind==='rough'&&(stroke.tool==='raise'||stroke.tool==='lower'))stroke.touched??=new Uint8Array(heights.length);
  disturb(from??p,p,stroke.r);
  sculpt(terrainBed(),G,stroke,p,amount,from);
  refresh(null);
+}
+// Finish only a committed stroke, never the temporary straight-line preview.
+function finishRough(stroke){
+ if(!stroke?.touched||!strokeBox)return;
+ const area=grow(strokeBox,0,G);
+ settleRough(relief.target??heights,G,stroke,area);
+ stroke.touched=null;
+ relief.touch(area.x0,area.y0,area.x1-1,area.y1-1);
+ wakeWater(area);
+ if(relief.active)requestFrame();else refresh(area);
 }
 function moveSculpt(p){
  const stroke=sculptStroke;
@@ -797,6 +855,7 @@ function turnBrush(shift){
  if(aimedLine){
   if(aimedLine.shift!==shift&&drawsLine({shiftKey:shift})){aimedLine.shift=shift;aimedLine.pending=true;}
  }else if(sculptStroke&&sculptStroke.shift!==shift){
+  finishRough(sculptStroke);
   sculptStroke.shift=shift;
   if(opposite[tool])Object.assign(sculptStroke,sculptSettings(shift),{pre:terrainBed().slice(),path:null});
  }else if(paintStroke&&paintStroke.shift!==shift)paintStroke=beginPaint(shift);
@@ -858,7 +917,9 @@ function finishLine(event){
  // The saved state leaves the line out until this commit.
  pushUndo(state({exactHeights:true}));
  if(!line.painted){cutPre=line.pre;startSession(tool);}
+ if(line.brush?.kind==='rough'&&(line.tool==='raise'||line.tool==='lower'))line.touched=new Uint8Array(heights.length);
  layLine();
+ finishRough(line);
  aimedLine=null;
 }
 map.onpointerdown=e=>{
@@ -905,7 +966,7 @@ map.onpointermove=e=>{
   last=p;
  }
 };
-function end(event){if(aimedLine)finishLine(event);pouring=false;document.body.classList.remove('panning');if(isRouteTool()&&routeDraft){down=false;last=null;return;}const finishWoodland=down&&!last?.pan,legacyErase=down&&!last?.pan&&tool==='paint';finishCut();if(down&&!last?.pan)persist();down=false;last=null;paintStroke=null;sculptStroke=null;placeReleasedCreek();releaseSession();if(legacyErase||tool==='paint'&&material===4)renderLayers();if(finishWoodland){refresh(join(strokeBox,flowBox));flowBox=null;}}
+function end(event){if(aimedLine)finishLine(event);else finishRough(sculptStroke);pouring=false;document.body.classList.remove('panning');if(isRouteTool()&&routeDraft){down=false;last=null;return;}const finishWoodland=down&&!last?.pan,legacyErase=down&&!last?.pan&&tool==='paint';finishCut();if(down&&!last?.pan)persist();down=false;last=null;paintStroke=null;sculptStroke=null;placeReleasedCreek();releaseSession();if(legacyErase||tool==='paint'&&material===4)renderLayers();if(finishWoodland){refresh(join(strokeBox,flowBox));flowBox=null;}}
 function cancelStroke(){if(aimedLine)cancelLine();pouring=false;document.body.classList.remove('panning');const finishWoodland=down&&!last?.pan,forestEdit=down&&tool==='paint';cancelRoute(false);finishCut();if(down&&!last?.pan)persist();down=false;last=null;paintStroke=null;sculptStroke=null;finishSession();if(forestEdit)renderLayers();if(finishWoodland){refresh(join(strokeBox,flowBox));flowBox=null;}draw();}
 map.onpointerup=e=>{if(!touchUp(e))end(e);};map.onpointercancel=e=>{if(touchUp(e))return;if(down&&!aimedLine)persist();cancelStroke();};map.onpointerleave=()=>{brushPosition=null;$('brush').style.display='none';$('cursor-height').hidden=true;};
 // The height under the cursor, shown beside it while a sculpt tool that cares about height is chosen (v2.19).
@@ -1184,7 +1245,9 @@ function updateBrushUI(){
  if(!takesBrush(tool))return;
  const ink=inkInHand(),color=isSculptTool(tool)?null:tool==='path'?materials[+$('path-material').value-1][2]
   :biomeBrush?BIOME_COLORS[biomeBrush.key]:ink?rgb(ink.swatch):materials[material-1][2];
- showPictures({tool,square:inHand.square,color});
+ const roughButton=$('brush-presets').querySelector('[data-brush="rough"]');
+ roughButton.title=tool==='raise'?'Raise uneven ridges. Valleys settle on release.':tool==='lower'?'Cut uneven channels. Detail settles on release.':BRUSH_TIPS.rough;
+ showPictures({tool,square:inHand.square,color,finish:settleRough});
 }
 // Strength moves 1% below 10% and 5% above; other sliders one step. Shift takes four steps.
 function nudgeSlider(id,dir,big){const el=$(id),v=+el.value,step=id==='strength'?((dir<0?v<=10:v<10)?1:5):+el.step||1,next=+el.value+dir*step*(big?4:1);el.value=String(Math.max(+el.min,Math.min(+el.max,Math.round(next/(+el.step||1))*(+el.step||1))));el.dispatchEvent(new el.ownerDocument.defaultView.Event('input'));}

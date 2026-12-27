@@ -1,8 +1,22 @@
 # Landwright release history
 
+## Studio review — Shorelight (unreleased)
+
+Terrain view uses the same depth, current, wet banks and suspended soil as before. A lookup table brings out submerged shelves. Bank coverage and broken highlights use the surrounding water and a stable cell pattern, with no animation timer. The water surface still comes from writeWater. A small dirty rectangle includes its immediate neighbours so shoreline changes match a full repaint. Larger worlds keep one texel per cell. Check a narrow crossing in plan and 3D, change views, then export the same coastline.
+
+### Soundings (pending review)
+
+Hill shading uses the same four neighbours as the shoreline pass to light underwater slopes and distinguish ridges from channels. A depth table attenuates the contrast. Soil and fast currents further mute it. The effect leaves alpha and surface height alone. Toggle Hill shading or hide Elevation to restore Shorelight alone. Check a submerged ridge as it emerges and compare a small stroke with undo.
+
+## Archive
+
 Engineering notes for each release, moved out of [`handoff.md`](../handoff.md) on November 21, 2026. They are kept for context: why decisions were made, what was measured, and what was rejected. **They are not the current specification.** Later sections supersede earlier ones, and `handoff.md` plus the source and tests describe the app as it is now.
 
 Section numbers match the old handoff so existing references still resolve. Text was kept as written, except that run-together words and numbers were separated and machine-specific `/tmp` and `/workspace` paths were removed.
+
+## Studio material and woodland colour study (pending review)
+
+The Strata study's grass, bedrock, loam and moss pigments now run in Studio's existing material painter. The woodland pass uses the same crown tile and height samples for local contrast. Both work with the existing hill shading independently of the Low Sun proposal. No sample world, comparison screen or extra controls ship with these changes. Check a cut through Bedrock and paint a forest around a clearing in 2D and 3D. Check a physical Chromebook before drawing conclusions about frame pacing.
 
 ## 14. UI review — November 17, 2026 (v2.1)
 
@@ -24,6 +38,10 @@ A critical review of the live app compared the UI against this handoff. The inte
 | "WORLD / Overworld" breadcrumb, OVERWORLD chip, and "Custom terrain · Overworld" implied multiple worlds per project. | Removed in v2.1.1 at the user's request. Chip reads MAP. |
 
 Verified by the full test suite and by screenshots in headless Chromium (Canvas fallback) at 1440×900 in dark and light themes, at 1024px, and at 390px. Real-GPU and touch-device checks are still outstanding (§9 smoke list items 10–12).
+
+## Studio review — Rough relief (unreleased)
+
+Four brushes remain. Studio records the Rough footprint during Raise and Lower. On release an eight-neighbour runoff model carves branching valleys in the added relief, or its inverse for Lower. A feather reduces the round outline on repeated passes. Straight lines settle only on commit. Brush pictures share the finish. No material rules, extra settings or new save fields. Pocket does not request this pass.
 
 ## 15. River Taper, Meander and Reflow upgrade
 
@@ -781,8 +799,36 @@ The user reported the opacity dials as "completely gone", and the texture dials 
 - Windows up to 820 px high get closer spacing: tool buttons 36 px high instead of 44, less padding, and no BRUSH heading. Words keep their size.
 - Paint with Grass in headless Chromium, before and now. The paints end 45 and 43 px below the fold at 1366 × 625, and 30 and 28 at 1280 × 680. At 1366 × 768 and 1280 × 800 everything fits, as before. Not tried on a real Chromebook.
 
+### Pocket: the map as a model on a table
+
+The user disliked the ocean around Pocket's map: it showed a whole world that can't be built on. Of two sketches, a model on a table and paint on paper, they chose the table to try.
+
+- The map is a block cut clean on its four sides, standing on a plain dark table with a soft shade. The cut shows soil, beds of rock, sand under beaches, and the sea in section. All of it is drawn in `pocket-table.mjs` from the heights along the edge, and it follows them as they are sculpted. The layers depend on place alone, so they meet at the corners.
+- Gone: `pocket-surround.mjs` (the coast made up past the edge), woods beyond the map, and the edge that lit up when touched. Haze over the far side is less than half of what it was.
+- Woods cut by the edge stay as full there as further in.
+- Pocket opens, and Center view returns, to the whole model instead of a close view that hid the edges.
+- A touch on a cut side no longer reaches the ground hidden behind it.
+- Time to draw one frame in Chromium without a graphics card, 390 × 664, two runs each: whole map 129 and 136 ms before, 101 and 111 now; close up 80 and 82 before, 73 and 82 now. An edit at the edge no longer costs the 5 ms the coast took. Not tried on a real phone.
+
 ### Deployment checks before v2.21.0
 
 Moved here from the handoff on December 27, 2026, as written.
 
 Desktop app `desktop-v2.18.7` is published (December 7, 2026): https://github.com/mopajazz/landwright/releases/tag/desktop-v2.18.7, with the Mac `.dmg`, Windows installers (x64, arm64, combined) and portable `.exe`, unsigned. Installed copies check for later releases (§ Desktop app). Not yet installed or launched on a real Mac or Windows machine by Claude. Cache `2.18.7` (PR #45: grouped Paint palette, rubble Scree and Appalachian Cove, merged with the character dials) is live: merged as `18d8e4d` on December 6, 2026; Pages run 47703332314 succeeded, the live editor loads `app.mjs?v=2.18.7`, and headless Chromium against the live site (1440×900, no page errors) showed the four palette groups, Scree's Busyness dial stepping with `]`, Forest's Density dial and the Appalachian Cove brush. The source branch `claude/cool-gates-1giroa` was deleted after the merge. Cache `2.18.6` (PR #42: material character dials and `[`/`]`) is live: merged as `78154ba` on December 6, 2026; Pages run 47609276771 succeeded, the live editor loads `app.mjs?v=2.18.6`, and headless Chromium against the live site (1440×900, no page errors) showed Lava's Heat dial in Paint and `]` stepping it from 50% to 55%. Cache `2.18.5` (PR #40: shorter start descriptions) is live: merged as `67575dd` on December 6, 2026; Pages run 47589299914 succeeded, the live editor loads `app.mjs?v=2.18.5`, and headless Chromium against the live site (1440×900 and 390×844, no console errors) showed every start's new description and no chips. Cache `2.18.4` (PR #34: guided tours) went live merged as `9b53a9f` on December 6, 2026; Pages run 47586155580 succeeded, the live editor loads `app.mjs?v=2.18.4`, and headless Chromium against the live site (1440×900 and 390×844, no console errors) showed a fresh visit opening New world with landmark chips, the Welcome tour after the first Create, and five tours in Help. Cache `2.18.3` (PR #37: starter maps) went live merged as `0d80f7b` on December 5, 2026; Pages run 47584975499 succeeded for that commit, and the live editor loads `app.mjs?v=2.18.3`. Checked in headless Chromium before merging (all eight starts show their landmark chips; Breath of the Mild generates as planned; no console errors). Cache `2.18.2` (PR #35: New world on a first visit and from the homepage) went live as `701b356` on December 4, 2026 (Pages run 47412075967). v2.18 itself (cache `2.18.0`, PR #29) went live as `1723489` on December 3, 2026 (Pages run 47009474753).
+
+## Review of Studio's new look (December 27, 2026, not merged)
+
+Drafts [#59](https://github.com/mopajazz/landwright/pull/59) (Low sun), [#60](https://github.com/mopajazz/landwright/pull/60) (creative principles), [#62](https://github.com/mopajazz/landwright/pull/62) (strata, textures, woods) and [#63](https://github.com/mopajazz/landwright/pull/63) (Shorelight), read and run in scratch copies.
+
+- **Tests:** 500 passed with 59 and 62 together. 496 passed with all four and the Pocket table ([#61](https://github.com/mopajazz/landwright/pull/61)). The code merges without conflicts; the notes (both handoff files and this history) need a small tidy when 59 meets 61.
+- **Drawing time** (Chromium, no graphics card, 256 × 256, one Raise stroke, total ms while drawing): `main` 1985–2014, with 62 1898–1973, with 63 1976, with 59 and 62 and Low sun on 2457–2477. The longest pause after that Raise stroke was 49–78 ms on `main` and 124–179 ms with Low sun on. Not tried on a real Chromebook, phone or graphics card.
+- **Shadows on trees:** behind a wall 70 high, Low sun darkens grass by about 25% and the trees beside it by about 1%.
+- **Shadow length:** walls 70 and 110 high cast the same shadow. A wall 1 to 3 blocks wide casts a striped one.
+- **Fixes tried in a scratch copy, not in any branch:** steps of at most one block, a limit of 64 blocks instead of 40, and the ground light handed to the woods. The stripes went, the shadow crossed the trees and the length followed the height further. Calculating the light for a whole map went from 42 to 53 ms, and settling after a short stroke from 2.5 to 5.9 ms.
+
+## Studio low sun (pending review)
+
+Studio adapts #54 to the tiled painter. The original Hill shading remains the default. Low sun is a session switch for Terrain view. The bed, brush mechanics, saved project and Pocket controls are unchanged. The painter caches shadows, updates slope during edits, then refreshes the affected area including the down-sun margin. Close zoom skips the earlier short shadow when the longer cast is active.
+
+In a local Node run on a 256-square bed, 100 edits to a 16-square patch took a median 0.06 ms for the deferred light update and 0.96 ms for the subsequent shadow computation alone. This excludes texture painting and display. A full initial bake took about 27 ms. Verify drawing, settling and orbit on a physical Chromebook before considering a default change.
+

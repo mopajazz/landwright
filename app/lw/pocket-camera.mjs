@@ -24,6 +24,10 @@ export function pickTerrain(sx,sy,w,h,camera,heights,sea,water,patch=null){
   if(px>=0&&py>=0&&px<patch.cols&&py<patch.rows)return patch.z[py*patch.cols+px];
   return sampleTerrain(x/factor,y/factor,heights,sea,water,camera.size);
  }:i=>water?Math.max(sea,heights[i]):heights[i];
+ // A line of sight that comes in below the ground meets the cut side of the map,
+ // not whatever ground lies beyond.
+ {const at=(v,m)=>Math.max(0,Math.min(1,v-m)),u=at(ox+dx*enter,ix),v=at(oy+dy*enter,iy),i=iy*n+ix,a=height(i),d=height(i+n+1),level=u>=v?a+(height(i+1)-a)*u+(d-height(i+1))*v:a+(d-height(i+n))*u+(height(i+n)-a)*v;
+  if(260-enter<level-1e-6)return null;}
  for(let count=0;count<n+gh-3&&ix>=0&&iy>=0&&ix<(n-1)&&iy<(gh-1);count++){
   let tx=Math.abs(dx)<1e-12?Infinity:(ix+(dx>0?1:0)-ox)/dx,ty=Math.abs(dy)<1e-12?Infinity:(iy+(dy>0?1:0)-oy)/dy,end=Math.min(exit,tx,ty),i=iy*n+ix,a=height(i),b=height(i+1),c=height(i+n),d=height(i+n+1),nearest=Infinity;
   for(let first of[true,false]){let gx=first?b-a:d-c,gy=first?d-b:c-a,constant=a+gx*(ox-ix)+gy*(oy-iy)-260,gradient=gx*dx+gy*dy+1;
