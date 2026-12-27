@@ -39,3 +39,33 @@ for(const [w,h,scale] of [[256,256,2],[385,193,1]]){
   assert.deepEqual(a.rgba,rgba);
  });
 }
+
+// Compare the centre at identical depth and water level, varying only
+// adjacent bed heights. The middle cell is clear of the shoreline.
+function sounding({rise=2,depth=8,mud=0,bank=false}={}){
+ const a=lake(3,3);
+ a.bed.fill(62-depth);
+ a.bed[3]-=rise;a.bed[5]+=rise;
+ a.base.set(a.bed);
+ a.field.depth.set(a.bed.map(z=>62-z));
+ if(bank)a.field.depth[3]=a.field.depth[5]=0;
+ a.field.sediment[4]=mud;
+ const read=hillShade=>{
+  drawShore({...a,hillShade});
+  return a.rgba.slice(56,60);
+ };
+ const flat=read(false),lit=read(true);
+ assert.equal(flat[3],lit[3]);
+ return lit[1]-flat[1];
+}
+test('Soundings follows the bed under a level surface with unchanged opacity',()=>{
+ assert.ok(sounding()>0);
+ assert.ok(sounding({rise:-2})<0);
+ assert.equal(sounding({rise:0}),0);
+ assert.equal(sounding({bank:true}),0);
+});
+test('Soundings fades through deeper water and suspended soil',()=>{
+ assert.ok(sounding({depth:35})<sounding());
+ assert.ok(sounding({mud:2})<sounding());
+ assert.equal(sounding({depth:140}),0);
+});
