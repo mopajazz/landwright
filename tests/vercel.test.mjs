@@ -14,23 +14,31 @@ function served(address){
 }
 const found=address=>{const file=served(address);assert.ok(file&&existsSync(new URL(file,root)),`${address} -> ${file}`);return file};
 
-test('the addresses the testers have open the same three pages',()=>{
-  for(const address of ['/','/index.html'])assert.equal(found(address),'app/index.html');
-  for(const page of ['studio','pocket'])for(const address of [`/${page}`,`/${page}.html`])assert.equal(found(address),`app/${page}.html`);
+const PAGES=['studio','pocket','images'];
+const tag=(html,name)=>new RegExp(`(?:property|name)="${name}" content="([^"]*)"`).exec(html)?.[1];
+
+test('the front address opens the water, and the addresses the testers have still work',()=>{
+  for(const address of ['/','/index.html'])assert.equal(found(address),'app/pocket.html');
+  for(const page of PAGES)for(const address of [`/${page}`,`/${page}.html`])assert.equal(found(address),`app/${page}.html`);
 });
 test('everything those pages load is found from the short addresses too',()=>{
-  const html=read('app/index.html'),links=[...html.matchAll(/(?:href|src|poster)="([^"#]+)"/g)].map(m=>m[1]);
-  assert.ok(links.length>=5);
-  for(const link of links)for(const page of ['/','/app/'])found(new URL(link,'https://landwright.test'+page).pathname);
-  for(const page of ['studio','pocket'])assert.match(read(`app/${page}.html`),/"imports":\{"lw\/":"\.\/lw\/"\}/);
+  for(const page of PAGES){
+    const html=read(`app/${page}.html`);
+    for(const [,link] of html.matchAll(/<(?:a|link|img|script)[^>]* (?:href|src)="([^"#:]+)"/g))for(const from of ['/','/app/'])found(new URL(link,'https://landwright.test'+from).pathname);
+    assert.match(html,/"imports":\{"lw\/":"\.\/lw\/"\}/);
+  }
   for(const file of readdirSync(new URL('app/lw/',root)))assert.equal(found('/lw/'+file),'app/lw/'+file);
 });
-test('a link to it that someone shares comes with its picture',()=>{
-  const picture=new URL(read('app/index.html').match(/property="og:image" content="([^"]+)"/)[1]);
-  assert.equal(picture.host,'landwright.vercel.app');found(picture.pathname);
+test('the GitHub homepage leads to the same page, by itself or by its link',()=>{
+  const html=read('index.html'),to=/http-equiv="refresh" content="0;url=([^"]+)"/.exec(html)[1];
+  assert.equal(to,'app/pocket.html?first');assert.ok(existsSync(new URL(to.split('?')[0],root)));
+  assert.match(html,/<a href="app\/pocket\.html\?first">/);
 });
-test('the front page speaks of the apps as they are now',()=>{
-  const words=read('app/index.html');
-  assert.match(words,/open Studio and choose Land or Water/);
-  assert.doesNotMatch(words,/\bseed\b|\d+ × \d+|\.world\.json/);
+test('a shared link shows the name, the line and the empty sea',()=>{
+  for(const [page,host] of [['app/pocket.html','landwright.vercel.app'],['index.html','mopajazz.github.io']]){
+    const html=read(page),picture=new URL(tag(html,'og:image'));
+    assert.equal(tag(html,'og:title'),'Landwright');assert.equal(tag(html,'og:description'),'It’s just water.');
+    assert.equal(tag(html,'twitter:card'),'summary_large_image');
+    assert.equal(picture.host,host);assert.ok(existsSync(new URL(picture.pathname.replace(/^\/(landwright\/)?/,''),root)),picture.href);
+  }
 });
