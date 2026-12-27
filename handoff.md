@@ -323,6 +323,7 @@ Merged on December 27, 2026. Both pages use the modules in `app/lw/`. Many are t
 **Studio** has the same eight tools, views, layers, Worlds library, tours and printing as the Pages editor. The differences:
 
 - **Brushes** (`brush-shapes.mjs`, `strokes.mjs`, shared with Pocket): Soft, Sharp, Rough and Scattered, each with a picture made by the brush itself, plus the switches **Square** and **Straight line**. River, Land and Smooth use their own plain brush.
+- Studio’s Rough brush finishes Raise and Lower with a local drainage pass on release. The pass affects only the stroke’s contribution. It fades toward the edge, scales with brush size and ignores materials. Rough previews use the same finish. Pocket keeps the original stroke.
 - Raise and Lower keep building, and Smooth and Flatten keep working, while the button is held.
 - **Paint** shows Size, Opacity and the paint's own dial, then brushes and paints. *Shift erases* has its own line below them when there is more than one thing to erase. From December 24 to 27, 2026 a closed row called **More** held these settings, and the user took the dials for gone. **Do not put a dial behind a closed row again.** Windows up to 820 px high, such as a school Chromebook's, get closer spacing so that the dials and paints fit (`max-height` rule in `app/studio.html`).
 - It redraws only the part of the map a stroke changed, water included (`windows.mjs`). The Pages editor redraws the whole water layer each time.

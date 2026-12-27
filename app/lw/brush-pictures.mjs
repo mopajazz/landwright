@@ -25,7 +25,7 @@ function painted(tool,color){
  return [green?color[1]>140?LOAM:DUST:GRASS,color]
 }
 // Heights once the tool has been at work, in the units of the map.
-function worked(brush,tool){
+function worked(brush,tool,finish){
  const a=new Float32Array(N*N).fill(LAND)
  if(tool==='flatten')for(let i=0;i<a.length;i++){
   const x=i%N,y=Math.floor(i/N)
@@ -36,11 +36,12 @@ function worked(brush,tool){
   if(tool==='raise'||tool==='lower')raiseGround(a,N,CENTER,REACH,{brush,dir:tool==='raise'?1:-1,push:64,pre,floor:0,ceiling:255,from:null,steepest:spikeSlope(256)})
   if(tool==='flatten')flattenGround(a,N,CENTER,REACH,{brush,push:900,target:LAND})
  }
+ if(finish)finish(a,N,{brush,tool,pre,r:REACH},{x0:0,y0:0,x1:N,y1:N})
  return a
 }
 // Returns wide × high pixels as RGBA. Color is the paint in hand, if any.
-export function brushPicture(wide,high,{kind,square=false,tool,color}){
- const brush={kind,square},ground=worked(brush,tool),weigh=brushShape(brush,REACH),hilly=tool in VIEWS
+export function brushPicture(wide,high,{kind,square=false,tool,color,finish}){
+ const brush={kind,square},ground=worked(brush,tool,finish),weigh=brushShape(brush,REACH),hilly=tool in VIEWS
  const [base,paint]=painted(tool,color),[across,low]=VIEWS[tool]||PAINTED,s=wide/across,level=high*low
  // Only as much ground as can come into view.
  const x0=Math.max(2,Math.floor(CENTER.x-across/2)-1),x1=N-x0,back=Math.min(62,Math.ceil(level/s/SIN)+1),front=Math.min(58,Math.ceil((high-level)/s/SIN)+(tool==='raise'?22:1))

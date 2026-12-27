@@ -2,6 +2,7 @@ import {CANVAS,startGround} from 'lw/new-world.mjs'
 import {brushDefaults,holdAmount} from 'lw/sculpt.mjs'
 import {BRUSHES,brushOutline,brushPatches,SOFT,sweep} from 'lw/brush-shapes.mjs'
 import {brushPictures} from 'lw/brush-pictures.mjs'
+import {settleRough} from 'lw/rough-relief.mjs'
 import {feathered,keepSculpting,linePass,sculpt,sculptAlong} from 'lw/strokes.mjs'
 import {encodeHeightmap16, readHeightmap} from 'lw/heightmap.mjs';
 import {INK_BRUSHES,parchmentRelief} from 'lw/parchment.mjs';
@@ -763,9 +764,20 @@ function beginSculpt(p,shift){
 // One dab of the stroke or the line in hand, or a sweep from another point.
 function sculptDab(p,amount=1,from=p){
  const stroke=aimedLine??sculptStroke;
+ if(!stroke.line&&stroke.brush.kind==='rough'&&(stroke.tool==='raise'||stroke.tool==='lower'))stroke.touched??=new Uint8Array(heights.length);
  disturb(from??p,p,stroke.r);
  sculpt(terrainBed(),G,stroke,p,amount,from);
  refresh(null);
+}
+// Finish only a committed stroke, never the temporary straight-line preview.
+function finishRough(stroke){
+ if(!stroke?.touched||!strokeBox)return;
+ const area=grow(strokeBox,0,G);
+ settleRough(relief.target??heights,G,stroke,area);
+ stroke.touched=null;
+ relief.touch(area.x0,area.y0,area.x1-1,area.y1-1);
+ wakeWater(area);
+ if(relief.active)requestFrame();else refresh(area);
 }
 function moveSculpt(p){
  const stroke=sculptStroke;
@@ -805,6 +817,7 @@ function turnBrush(shift){
  if(aimedLine){
   if(aimedLine.shift!==shift&&drawsLine({shiftKey:shift})){aimedLine.shift=shift;aimedLine.pending=true;}
  }else if(sculptStroke&&sculptStroke.shift!==shift){
+  finishRough(sculptStroke);
   sculptStroke.shift=shift;
   if(opposite[tool])Object.assign(sculptStroke,sculptSettings(shift),{pre:terrainBed().slice(),path:null});
  }else if(paintStroke&&paintStroke.shift!==shift)paintStroke=beginPaint(shift);
@@ -866,7 +879,9 @@ function finishLine(event){
  // The saved state leaves the line out until this commit.
  pushUndo(state({exactHeights:true}));
  if(!line.painted){cutPre=line.pre;startSession(tool);}
+ if(line.brush?.kind==='rough'&&(line.tool==='raise'||line.tool==='lower'))line.touched=new Uint8Array(heights.length);
  layLine();
+ finishRough(line);
  aimedLine=null;
 }
 map.onpointerdown=e=>{
@@ -913,7 +928,7 @@ map.onpointermove=e=>{
   last=p;
  }
 };
-function end(event){if(aimedLine)finishLine(event);pouring=false;document.body.classList.remove('panning');if(isRouteTool()&&routeDraft){down=false;last=null;return;}const finishWoodland=down&&!last?.pan,legacyErase=down&&!last?.pan&&tool==='paint';finishCut();if(down&&!last?.pan)persist();down=false;last=null;paintStroke=null;sculptStroke=null;placeReleasedCreek();releaseSession();if(legacyErase||tool==='paint'&&material===4)renderLayers();if(finishWoodland){refresh(join(strokeBox,flowBox));flowBox=null;}}
+function end(event){if(aimedLine)finishLine(event);else finishRough(sculptStroke);pouring=false;document.body.classList.remove('panning');if(isRouteTool()&&routeDraft){down=false;last=null;return;}const finishWoodland=down&&!last?.pan,legacyErase=down&&!last?.pan&&tool==='paint';finishCut();if(down&&!last?.pan)persist();down=false;last=null;paintStroke=null;sculptStroke=null;placeReleasedCreek();releaseSession();if(legacyErase||tool==='paint'&&material===4)renderLayers();if(finishWoodland){refresh(join(strokeBox,flowBox));flowBox=null;}}
 function cancelStroke(){if(aimedLine)cancelLine();pouring=false;document.body.classList.remove('panning');const finishWoodland=down&&!last?.pan,forestEdit=down&&tool==='paint';cancelRoute(false);finishCut();if(down&&!last?.pan)persist();down=false;last=null;paintStroke=null;sculptStroke=null;finishSession();if(forestEdit)renderLayers();if(finishWoodland){refresh(join(strokeBox,flowBox));flowBox=null;}draw();}
 map.onpointerup=e=>{if(!touchUp(e))end(e);};map.onpointercancel=e=>{if(touchUp(e))return;if(down&&!aimedLine)persist();cancelStroke();};map.onpointerleave=()=>{brushPosition=null;$('brush').style.display='none';$('cursor-height').hidden=true;};
 // The height under the cursor, shown beside it while a sculpt tool that cares about height is chosen (v2.19).
@@ -1192,7 +1207,9 @@ function updateBrushUI(){
  if(!takesBrush(tool))return;
  const ink=inkInHand(),color=isSculptTool(tool)?null:tool==='path'?materials[+$('path-material').value-1][2]
   :biomeBrush?BIOME_COLORS[biomeBrush.key]:ink?rgb(ink.swatch):materials[material-1][2];
- showPictures({tool,square:inHand.square,color});
+ const roughButton=$('brush-presets').querySelector('[data-brush="rough"]');
+ roughButton.title=tool==='raise'?'Raise uneven ridges. Valleys settle on release.':tool==='lower'?'Cut uneven channels. Detail settles on release.':BRUSH_TIPS.rough;
+ showPictures({tool,square:inHand.square,color,finish:settleRough});
 }
 // Strength moves 1% below 10% and 5% above; other sliders one step. Shift takes four steps.
 function nudgeSlider(id,dir,big){const el=$(id),v=+el.value,step=id==='strength'?((dir<0?v<=10:v<10)?1:5):+el.step||1,next=+el.value+dir*step*(big?4:1);el.value=String(Math.max(+el.min,Math.min(+el.max,Math.round(next/(+el.step||1))*(+el.step||1))));el.dispatchEvent(new el.ownerDocument.defaultView.Event('input'));}
