@@ -94,7 +94,20 @@ Landwright is independently implemented. WorldPainter, WorldBox and Inkarnate in
 
 The goal is a **minimalist cartographic terrain builder with complexity behind a small interface**. Terrain behavior comes before decoration. Avoid turning the toolbar into a general illustration application or simulation dashboard.
 
-Decisions in force:
+### Four tests for a creative tool
+
+**Beautiful on modest hardware. Extraordinary on capable hardware.**
+
+1. **My hand is in it.** Keep the bend I drew in the ridge and the clearing I left in the trees.
+2. **It came out better than I expected.** Let the terrain supply details I would have struggled to place, like a forest thinning as it climbs onto exposed rock.
+3. **I could do it again on purpose.** Make the connection between a gesture and its result clear enough that I can repeat it on another hillside.
+4. **My computer can handle it.** Keep the brush responsive on a school Chromebook. Let more capable hardware add depth to the light, shadows and surface detail.
+
+When reviewing a graphics change, open the same world at both quality levels. Check that the ridge, shoreline and forest boundaries stay put. Replay the same stroke and compare the saved terrain and paint. If drawing lags, simplify or defer the visual effect first.
+
+Check a long brush stroke, release and camera turn on a physical Chromebook. Record what you tested and flag any device you could not check. A desktop timing alone cannot establish how drawing feels on that Chromebook.
+
+### Existing decisions
 
 - Eight tools. Brush footprint and material are separate choices and never switch the tool.
 - The palette, Opacity and Sculpt controls are contextual: each appears only for tools that use it.
