@@ -8,12 +8,45 @@ This document describes **the app as it is now**. It is edited in place whenever
 
 ## 0. Start here
 
+### In short, for a reader without the code
+
+Landwright is a map builder that runs in the browser. You start on a square of level land or open water and shape it by hand: raise and lower ground, draw coasts, carve rivers, paint ground and woods, then look at it from above or in 3D, print it or save a picture.
+
+**There are three apps, all live and all free of accounts, servers and build steps:**
+
+| App | For | Address | How it differs |
+| --- | --- | --- | --- |
+| **Pages editor** | Desktop | https://mopajazz.github.io/landwright/editor.html | The original. The homepage and the desktop download lead here. Seven brush icons. |
+| **Studio** | Desktop | https://mopajazz.github.io/landwright/app/studio.html | A newer copy of the same editor: four named brushes (Soft, Sharp, Rough, Scattered), tools that keep building while held, a slimmer Paint panel, and less redrawing after each stroke. |
+| **Pocket** | Phone | https://mopajazz.github.io/landwright/app/pocket.html | Its own simple interface with four groups: Land, Sculpt, Paint, Water. Shares Studio's terrain code. |
+
+No page links to Studio or Pocket yet. More in §4.9.
+
+**What just changed (December 27, 2026).** The user found the app substantially slower and confusing, and asked to return to WorldPainter's way: a canvas of a set size to start on. Every new world is now one 256 × 256 square that starts as Land or Water. The map that grew as you drew, the brush that followed the zoom, the premade worlds, the 1K to 8K sizes and the instructions are gone. New land comes out of the sea dry, and the page rests when nothing moves.
+
+**What any new idea has to respect**
+
+- A small interface over deep behaviour. If a label is vague, it goes. A first-time visitor should not need instructions.
+- "Paint intent, terrain decides": the user likes tools where the land works out the detail, such as woods that grow only where they can.
+- Freehand drawing. No points to place, no draft to finish.
+- It must stay fast on an ordinary computer. Drawing cost grows with the number of points on the map, which is why the canvas is small.
+- §3 lists what was tried and removed. Bringing any of it back is the user's call.
+
+**Not settled**
+
+1. **Two desktop editors.** The Pages editor and Studio now start the same way, use the same water and share one Worlds library. Keep both, or make Studio the only one?
+2. **Speed on real computers.** All measurements come from a cloud machine without a graphics card. The user has not yet said whether it feels faster.
+3. **Settlements and named places.** Parked, with a rough study in [#55](https://github.com/mopajazz/landwright/pull/55) to react to.
+4. **Light and shadow.** The next agreed visual step is written but not merged ([#54](https://github.com/mopajazz/landwright/pull/54)).
+
+### Contracts
+
 | Contract | Current state |
 | --- | --- |
-| Release | **v2.21.0** (December 27, 2026, not merged yet) makes every new world one set canvas that starts as Land or Water. The sizes, page shapes, premade worlds and automatic Welcome tour are gone. The number 2.20.0 is used by the open pull request [#51](https://github.com/mopajazz/landwright/pull/51). |
-| Live deployment | Desktop app `desktop-v2.18.7` is published (December 7, 2026): https://github.com/mopajazz/landwright/releases/tag/desktop-v2.18.7, with the Mac `.dmg`, Windows installers (x64, arm64, combined) and portable `.exe`, unsigned. Installed copies check for later releases (§ Desktop app). Not yet installed or launched on a real Mac or Windows machine by Claude. Cache `2.18.7` (PR #45: grouped Paint palette, rubble Scree and Appalachian Cove, merged with the character dials) is live: merged as `18d8e4d` on December 6, 2026; Pages run 47703332314 succeeded, the live editor loads `app.mjs?v=2.18.7`, and headless Chromium against the live site (1440×900, no page errors) showed the four palette groups, Scree's Busyness dial stepping with `]`, Forest's Density dial and the Appalachian Cove brush. The source branch `claude/cool-gates-1giroa` was deleted after the merge. Cache `2.18.6` (PR #42: material character dials and `[`/`]`) is live: merged as `78154ba` on December 6, 2026; Pages run 47609276771 succeeded, the live editor loads `app.mjs?v=2.18.6`, and headless Chromium against the live site (1440×900, no page errors) showed Lava's Heat dial in Paint and `]` stepping it from 50% to 55%. Cache `2.18.5` (PR #40: shorter start descriptions) is live: merged as `67575dd` on December 6, 2026; Pages run 47589299914 succeeded, the live editor loads `app.mjs?v=2.18.5`, and headless Chromium against the live site (1440×900 and 390×844, no console errors) showed every start's new description and no chips. Cache `2.18.4` (PR #34: guided tours) went live merged as `9b53a9f` on December 6, 2026; Pages run 47586155580 succeeded, the live editor loads `app.mjs?v=2.18.4`, and headless Chromium against the live site (1440×900 and 390×844, no console errors) showed a fresh visit opening New world with landmark chips, the Welcome tour after the first Create, and five tours in Help. Cache `2.18.3` (PR #37: starter maps) went live merged as `0d80f7b` on December 5, 2026; Pages run 47584975499 succeeded for that commit, and the live editor loads `app.mjs?v=2.18.3`. Checked in headless Chromium before merging (all eight starts show their landmark chips; Breath of the Mild generates as planned; no console errors). Cache `2.18.2` (PR #35: New world on a first visit and from the homepage) went live as `701b356` on December 4, 2026 (Pages run 47412075967). v2.18 itself (cache `2.18.0`, PR #29) went live as `1723489` on December 3, 2026 (Pages run 47009474753). |
-| Runtime | Static HTML/CSS/ES modules served by GitHub Pages from `main:/`. No build step, backend, accounts or runtime packages. |
-| Project format | Writes **9 or 10**, imports **1–10**. Saved: terrain, paint, material coverage, forest density, routes, basin fills, **water sources** (droplet pours as released amounts, springs, basin levels; water itself is never saved), legacy drawings/landmarks, layer flags. |
+| Release | **v2.21.0** (December 27, 2026), merged in [#56](https://github.com/mopajazz/landwright/pull/56) and [#57](https://github.com/mopajazz/landwright/pull/57): one set canvas that starts as Land or Water, calm sea, and Studio and Pocket added under `app/`. The number 2.20.0 is used by the open pull request [#51](https://github.com/mopajazz/landwright/pull/51). |
+| Live deployment | **v2.21.0 is live** (merge `34c8b22`, December 27, 2026). All 90 HTML, CSS and module files served by the site matched the merge, and drawing land on a Water start worked in the live Pages editor and Studio in headless Chromium with no page errors. **The desktop app is older:** `desktop-v2.18.7` (December 7, 2026) is still the latest [release](https://github.com/mopajazz/landwright/releases/tag/desktop-v2.18.7), unsigned, and has not been run on a real Mac or Windows computer by Claude. Checks of earlier deployments are in the [release history](docs/release-history.md). |
+| Runtime | Static HTML/CSS/ES modules served by GitHub Pages from `main:/`. No build step, backend, accounts or runtime packages. The Pages editor imports `./x.mjs?v=…`; Studio and Pocket import `lw/x.mjs` through an import map in the page. |
+| Project format | Writes **9 or 10** (11 for other shapes), imports **1–11**. Saved: terrain, paint, material coverage, forest density, routes, basin fills, **water sources** (droplet pours as released amounts, springs, basin levels; water itself is never saved), legacy drawings/landmarks, layer flags. |
 | Toolbar | **Eight** tools: Raise, Lower, Smooth, Flatten, River, Land, Path, Paint. |
 | Erasing | **Shift + Paint** with Paint's *Shift erase target*. There is no Erase tool. |
 | D / E keys | Strength for Raise/Lower/Smooth (1% steps up to 10%, then 5%), River Carve per stroke (0.25), Paint/Path Opacity (5%), Flatten target (1). Shift = four steps (Flatten: 10). Land ignores them. In Flatten, **[ / ]** adjusts Strength. In Paint, **[ / ]** step the material's character dial or Forest Density (5%, Shift 20%). |
@@ -22,7 +55,7 @@ This document describes **the app as it is now**. It is edited in place whenever
 | Height | Hard limits 0–255. Each world has a working range, *Seabed floor* (default 20) to *Highest peak* (default 190), that Raise, Lower and Flatten never pass. 3D draws every size with the same proportions. |
 | Water | **One live water field with momentum** (`water-field.mjs`, Dec 1, 2026): sea, lakes and running water flow together and refill visibly from their sources on reopen; **creeks flow for good**; **edit-window erosion** with an Off · Gentle · Lively · Wild setting; **River strokes** that carve a channel and leave a still-water **creek** (a river route record), plus a little running water from a short-lived spring; the **droplet** for deliberate extra water; basin fill/drain; and rivers from older maps (fixed levels, Reflow). |
 | Look | Eleven earthen ground materials with terrain-responsive texture; terrain-integrated woodland; close-zoom surface detail. Static: no ambient animation (Walk and Living World were removed on December 1, 2026). |
-| Worlds | Every world is stored in the browser's IndexedDB (§8). The app reopens the last world; **Worlds** (header, Ctrl/Cmd+O) is the only way to create, switch, import, copy, delete or download. |
+| Worlds | Every world is stored in the browser's IndexedDB (§8). **The Pages editor and Studio share one library** on the live site; Pocket keeps its own maps (§4.9). The app reopens the last world; **Worlds** (header, Ctrl/Cmd+O) is the only way to create, switch, import, copy, delete or download. |
 | Exports | From each world's menu in Worlds: Small / Medium / Large / Extra large map image (1024 / 2048 / 4096 / 8192 px wide), 8-bit or 16-bit Heightmap PNG at grid size with bed elevations only, and the editable project JSON ("backup file"). Works for closed worlds too. |
 | Tests | `npm test`: **495 passed, 0 failed** (December 27, 2026). |
 | Settlements | **Parked.** Removed in v2.9; the user may want them back in a different form (§12). |
@@ -36,7 +69,7 @@ Several agents and people change this repository. These rules exist because earl
 - **Roles** (set by the user on December 1, 2026). The user decides product direction. **Claude owns the code**: it implements, reviews and merges changes, and keeps the tests and this handoff current. **ChatGPT/Codex handles art direction** (look and visual style: materials, palettes, textures, illustration, map style). Codex still contributes, including code for art work, but through a branch and PR that Claude reviews and merges; Codex does not merge to `main` itself. Before starting work, check open PRs so two agents do not change the same files at once.
 - **Branches and pull requests.** Every change goes through a branch and a PR; do not push to `main` directly. A PR description says what changed, how it was verified, and what was not verified (real GPU, touch, etc.).
 - **This document.** The agent that changes behavior updates the relevant section here in the same PR, by editing it. Add release notes, measurements and rationale to `docs/release-history.md` instead of new sections here. Keep the skill snapshot (§10) in sync.
-- **No CI yet.** There is no `.github/workflows`. Run `npm test` before every PR. Adding a test workflow is an open item (§11).
+- **No test workflow yet.** The only workflow builds the desktop app (`.github/workflows/desktop.yml`); it also runs on pull requests that touch `desktop/`. Run `npm test` before every PR. Adding a test workflow is an open item (§11).
 - **Evidence.** Never cite machine-local paths (`/tmp/...`, `/workspace/...`) as evidence; others cannot open them. Cite commits, Pages run IDs, test counts, or files committed to the repository.
 
 ## 2. Identity and hosting
@@ -48,7 +81,8 @@ Several agents and people change this repository. These rules exist because earl
 | Live application | https://mopajazz.github.io/landwright/ (the old `/worldpainter-studio/` Pages path returns 404) |
 | Branch | `main` |
 | Homepage | `index.html` |
-| Terrain editor | `editor.html` |
+| Pages editor | `editor.html` |
+| Studio and Pocket | `app/studio.html`, `app/pocket.html` (§4.9). Not linked from the homepage, and not part of the desktop app. |
 | Hosting | GitHub Pages, branch `main`, directory `/`, legacy build type |
 | Desktop app | `desktop/`: Electron shell for Windows and macOS that serves the repository root at `app://landwright/` (its own IndexedDB library, separate from the website's). Built by the **Desktop app** workflow. **Releasing:** Actions → Desktop app → **Run workflow** on `main` ("Make a draft release" ticked) builds both platforms and makes a draft release named `desktop-v<version>` from `desktop/package.json`; a matching tag push also works, though Claude sessions can't push tags (proxy 403) and can press the button through the API instead. Publishing the draft creates the tag and rolls the update out. **First release:** `desktop-v2.18.7`, published December 7, 2026 (run 47719454869, from `dd8e34f`); `latest.yml` and the releases API both resolve without authentication. Publishing the draft rolls the update out (`desktop/updater.mjs`): the Windows installer updates itself through electron-updater (`latest.yml` on the release), while macOS and the portable `.exe` check the latest release and offer the download, because unsigned Mac apps can't install updates. The app version in `desktop/package.json` must equal the web cache revision (a desktop test enforces it), and the tag must match it. Unsigned for now. See [desktop/README.md](desktop/README.md). |
 
@@ -75,7 +109,7 @@ Decisions in force:
 - Maintain the tutorial and knowledge base with every user-visible change.
 - **Clarity filter (user, December 9, 2026): if a label is vague, it goes.** Name things so a first-time visitor or a print shop understands them without a tour. This is why New world only asks Land or Water, and why the toolbox labels are large. Readability came from a first-time tester who found the interface busy and the text too small.
 
-Do not restore: New world sizes (1K–8K), page shapes, seed and relief, the premade worlds, the New world instructions or the automatic Welcome tour (all removed at the user's request, December 27, 2026), Drawing, Details, Forest Scatter, generated tree stamps, the settlement right-panel editor, settlement selection cards, the old *static* preview thumbnail, or preset-driven tool switching. (The live **3D preview** in the right panel, §4, was requested by the user on November 30, 2026; it replaces that thumbnail and is not a restoration of it.) Legacy modules and historical tests are not a reason to restore them.
+Do not restore: the map that grew as you drew, the brush that followed the zoom and the message at the map's edge (all undone at the user's request, December 27, 2026: slow and confusing), New world sizes (1K–8K), page shapes, seed and relief, the premade worlds, the New world instructions or the automatic Welcome tour (all removed at the user's request, December 27, 2026), Drawing, Details, Forest Scatter, generated tree stamps, the settlement right-panel editor, settlement selection cards, the old *static* preview thumbnail, or preset-driven tool switching. (The live **3D preview** in the right panel, §4, was requested by the user on November 30, 2026; it replaces that thumbnail and is not a restoration of it.) Legacy modules and historical tests are not a reason to restore them.
 
 ## 4. Feature inventory
 
@@ -253,6 +287,31 @@ Work estimate: `(1 + Σ max(1, ceil(segmentLength × 2))) × (ceil(width × 1.5)
 - **Rasters** keep the grid's proportions: `width` is pixels across, the height follows (`rasterHeight`). GPU textures and the mesh are `w × h`; `u_cells` and `u_center` are vec2. Map image exports are the chosen width with a proportional height; Heightmap is `w × h`.
 - **Print** (`#print` → `#printdialog`): paper defaults to the world's page (A4 for square worlds), orientation follows the world, margin None/Narrow/Wide (0/10/20 mm). `preparePrint()` composes the map at about 300 dpi of the printable width (1024–4096 px) into `#print-sheet` and writes `@page{size;margin}` into `#print-page`; print CSS hides everything else and forces a light colour scheme so margins print white. `beforeprint` prepares a default sheet for Ctrl/Cmd+P; `afterprint` clears it. Verified as a one-page A4 PDF from headless Chromium.
 
+### 4.9 Studio and Pocket (`app/`)
+
+Merged on December 27, 2026. Both pages use the modules in `app/lw/`. Many are the same files as at the root apart from import paths (`water-field`, `new-world`, `river-wand`, `terrain3d`, `gpu-terrain`, `library` and others), but `app.mjs`, `terrain.mjs`, `brushes.mjs`, `earthen.mjs` and about a dozen more differ. **A fix at the root does not reach Studio by itself, and the other way round.** Tests keep `water-field.mjs` and `new-world.mjs` equal; nothing checks the rest.
+
+**Studio** has the same eight tools, views, layers, Worlds library, tours and printing as the Pages editor. The differences:
+
+- **Brushes** (`brush-shapes.mjs`, `strokes.mjs`, shared with Pocket): Soft, Sharp, Rough and Scattered, each with a picture made by the brush itself, plus the switches **Square** and **Straight line**. River, Land and Smooth use their own plain brush.
+- Raise and Lower keep building, and Smooth and Flatten keep working, while the button is held.
+- **Paint** shows size, brushes and paints. Opacity, the paint's own dial and *Shift erases* are behind one row, **More**.
+- It redraws only the part of the map a stroke changed, water included (`windows.mjs`). The Pages editor redraws the whole water layer each time.
+- It opens worlds up to 769 points a side. The Pages editor stops at 512: if the last open world is wider, it shows Worlds instead and leaves that world untouched.
+- Its footer still says v2.19.2. It has no version number of its own.
+
+**Pocket** (`pocket.mjs` and `pocket-*.mjs`) has four groups: **Land** (Add, Remove), **Sculpt** (Raise, Lower, Smooth, Flatten), **Paint**, and **Water** (River, Lake). Views: 3D, 2D, Heightmap, Parchment, Biome.
+
+- Land draws a coast with a beach and a sloping seabed. The sea carries on past the edge of the map, and land that touches the edge gets a natural coast beyond it. That is drawn, never saved.
+- Only the map can be edited. A touch wholly past the edge does nothing, and the edge lights up for a moment.
+- Woods are single crowns seen from above, and always grow back the same way.
+- Maps live in the browser's local storage, which holds only a handful. They are **not** in the Worlds library. To move a map, download it (`.world.json`) and open it in the other app. Pocket opens 256 × 256 worlds only.
+- Maps from the days when Pocket's map could grow are turned into ordinary ones at the next start (`pocket-grown.mjs`). Land beyond the canvas is left out; the original stays in the browser's database.
+
+Designs, in order: [land first](docs/superpowers/specs/2026-12-23-land-first-design.md), [Pocket's brushes](docs/superpowers/specs/2026-12-24-brushes-design.md), [the same in Studio](docs/superpowers/specs/2026-12-24-studio-brushes-design.md), [slim Paint panel](docs/superpowers/specs/2026-12-24-slim-paint-design.md), [set canvas](docs/superpowers/specs/2026-12-27-set-canvas-design.md).
+
+**Speed.** Main-thread work in Studio for the same actions, growing map against set canvas (Chromium, no graphics card, one run each, ms): new map 879 → 145, Raise up close 2072 → 1368, Raise zoomed out 5314 → 3345, undo 359–455 → 165–174. Pocket was not measured.
+
 ## 5. Iconography and accessibility
 
 Tool icons are original inline SVG from `icons.mjs`: 24×24 viewBox, **one plain mark per tool** (v2.19, at the user's request), stroke 2.4–2.8, rounded caps/joins, drawn in the foreground colour at 20px in the tool grid (28px in the collapsed rail). Marks: Raise caret up, Lower caret down, Smooth wave, Flatten line, River one winding line, Land island outline, Path dashed line, Paint solid dot; Settings stays sliders. Raise and Lower differ only by direction, so the large label beside each mark carries the meaning (the older rule against arrow-only distinctions is met by the labels, accessible names, key badges, tooltips and pressed states). Icons are decorative (`aria-hidden`). Toolbox labels, the New world size/shape/start choices and the cursor height use **Atkinson Hyperlegible** (Google Fonts, falling back to DM Sans), chosen for legibility at small sizes.
@@ -306,6 +365,7 @@ Semantic color tokens live in `theme.css`, loaded after `style.css`:
 | `icons.mjs` | Tool and settings icons |
 | `landmarks.mjs`, `shapes.mjs`, `eraser.mjs` | Legacy landmark atlas, legacy drawing geometry and hit testing |
 | `contrast.mjs` | Contrast utilities for tests |
+| `app/` | Studio and Pocket with their own modules in `app/lw/` (§4.9) |
 | `docs/`, `studies/earthen/` | Tutorial, knowledge base, plans, release history, the approved material study |
 | `.agents/skills/landwright-development/` | Reusable development skill with a snapshot of this document |
 
@@ -369,7 +429,7 @@ type Project = {
 };
 ```
 
-- `normalizeProject` accepts versions 1–9 and returns v9. Older versions get empty material coverage, forest density, fills and pours. v1/v2 paint IDs migrate using the frozen original six colors; v3+ require explicit RGB/alpha.
+- `normalizeProject` accepts versions 1–11 and returns 9, 10 or 11. Older versions get empty material coverage, forest density, fills and pours. v1/v2 paint IDs migrate using the frozen original six colors; v3+ require explicit RGB/alpha.
 - **Settlement data is dropped on import.** Version 6–8 `settlements` records and `layers.settlements`, and legacy `town` landmarks, are ignored. The original file on disk is unchanged, but the next save or autosave no longer contains them (§12).
 - River points carry fixed `level`s; levels must be non-increasing. Missing `taper` means a uniform-width legacy river.
 - Validation happens before replacing the active project or history; invalid files leave the current project and redo stack untouched.
@@ -383,7 +443,7 @@ Worlds live in IndexedDB database `landwright` (version 1):
 | Store | Key | Contents |
 | --- | --- | --- |
 | `worlds` | `id` | `{ id, name, size, created, edited, bytes, thumb?, deleted? }`. `thumb` is a 192² PNG data URL; `deleted` is a timestamp. |
-| `projects` | world id | The v9 project as a JSON string (the same text as a backup file) |
+| `projects` | world id | The project as a JSON string (the same text as a backup file) |
 
 | Browser key | Contents |
 | --- | --- |
@@ -393,7 +453,7 @@ Worlds live in IndexedDB database `landwright` (version 1):
 | `landwright-erosion` | `off` / `gentle` (default) / `lively` / `wild` |
 | `landwright-tours` | `{ [tourId]: 'done' \| 'skipped' }`; a finished tour stays `done` if a replay is skipped |
 
-Startup: the editor draws (hidden for up to 1.5 s), the library opens, worlds deleted 30+ days ago are purged, then the remembered world (or the most recently edited) loads. If IndexedDB is empty, whatever the editor shows (the old single save, or the default island) is stored as the first world. If every world is in Recently deleted, Worlds opens and cannot be dismissed until one is restored or created.
+Startup: the editor draws (hidden for up to 1.5 s), the library opens, worlds deleted 30+ days ago are purged, then the remembered world (or the most recently edited) loads. If IndexedDB is empty, an old single save becomes the first world; without one, New world opens and nothing is stored until a world is created (§4.1). If every world is in Recently deleted, Worlds opens and cannot be dismissed until one is restored or created.
 
 Autosave is debounced by 600 ms and writes only the open world; the thumbnail refreshes at most every 4 s and whenever the world is closed or Worlds opens. Switching worlds saves the current one first. Saving also flushes on `pagehide` and when the tab is hidden. Failure shows "Not saved · open Worlds" instead of claiming success. If IndexedDB is missing or refuses to open, a memory library keeps the session working, the old single-slot key keeps the open world, and the library footer says only the open world survives a visit. There is no cloud sync or account recovery, so backup files matter.
 
@@ -423,7 +483,7 @@ Open `http://localhost:8000/` for the homepage or `http://localhost:8000/editor.
 
 ### Tests
 
-298 tests in `tests/` (Node unit tests plus jsdom interaction tests with stubbed canvas). They verify data, events, history and rendering logic, not GPU pixels, PNG encoding, touch, or perceived quality. Notes:
+495 tests in `tests/`, for all three apps (Node unit tests plus jsdom interaction tests with stubbed canvas). They verify data, events, history and rendering logic, not GPU pixels, PNG encoding, touch, or perceived quality. Notes:
 
 - `interactions.test.mjs` compares whole project states. A failing `deepEqual` on large arrays can exhaust memory and kill the process instead of printing a diff; run the file alone with `node --test --test-reporter=spec tests/interactions.test.mjs` to find the test.
 
@@ -433,10 +493,10 @@ Also run `node --check` on changed modules and `git diff --check`.
 
 ### Manual checks before a release
 
-1. Worlds: create at each size, switch, rename, duplicate, import, delete + Undo, Restore, Delete forever; reload reopens the last world; a v2.12 single save migrates.
+1. Worlds: create on Land and on Water, switch, rename, duplicate, import, delete + Undo, Restore, Delete forever; reload reopens the last world; a v2.12 single save migrates.
 2. Paint each material and Forest; footprints never switch tools; Shift erase each target.
 3. Raise/Lower/Smooth/Flatten and Land near edges; Flatten rim opt-out; D/E behavior per tool.
-4. Path and River drafts in 2D and 3D: Enter, double-click, Finish, Escape, one-point no-op, middle-pan during a draft, undo during a held drag.
+4. Path and River strokes in 2D and 3D: one drag is one undo step, middle-pan during a stroke, Shift + River dries, undo during a held drag.
 5. Water: cut a channel into a dry basin, fill/drain a basin, pour and remove water, Water off, River water hidden/locked, Reflow.
 6. Both themes, collapsed rail, narrow sidebar, ~500px window, settings flyout.
 7. Map PNG at each size and Heightmap PNG in a real browser, for the open world and a closed one.
@@ -446,7 +506,7 @@ Also run `node --check` on changed modules and `git diff --check`.
 
 GitHub Pages builds `main:/` automatically (legacy build; no workflow file). Before merging a release PR:
 
-- Bump the cache revision **everywhere at once**: the `?v=` query on `style.css`, `theme.css` and `app.mjs` in `editor.html`, and on every local module import. `assets.test.mjs` checks they match. Current value: `2.19.2`. The desktop app version (`desktop/package.json`) must match. Update the footer version when appropriate. Documentation-only changes need no bump.
+- Bump the cache revision **everywhere at once**: the `?v=` query on `style.css`, `theme.css` and `app.mjs` in `editor.html`, and on every local module import. `assets.test.mjs` checks they match. Current value: `2.21.0`. Studio and Pocket have no cache revision. The desktop app version (`desktop/package.json`) must match. Update the footer version when appropriate. Documentation-only changes need no bump.
 - Check help text, tutorial and KB against the implemented controls.
 
 After merging, find the Pages run for the exact merge commit, wait for success, then load the live site and confirm the footer and the changed flow. A push is not a deployment. To roll back, revert the faulty commits through a PR and verify Pages again; note any schema implications for files saved by the newer version.
@@ -462,40 +522,50 @@ Fresh-session prompt: **"Use landwright-development to continue Landwright. Read
 Limitations (facts, not promises):
 
 1. Finished routes cannot be edited point by point; Path records persist after their paint is erased and count toward limits.
-2. Water is authored or approximated: no momentum, volume conservation in the ocean, erosion, watershed detection, or automatic river recomputation after sculpting.
+2. Water flows and erodes, but it is not hydrology: no rain, no watersheds, no rivers that work themselves out after sculpting. Erosion happens only while drawing and for a few seconds after. The open sea is held at its level rather than conserved.
 3. Erasing river water keeps the carved channel; undo the original commit to restore both.
 4. 512 is experimental: CPU-bound sculpting misses frame budgets; storage quota can be exceeded.
-5. Desktop-first. Touch and comprehensive accessibility are unaudited (two-finger pan is covered by jsdom tests only; mobile testing is on the roadmap).
-6. Browser-local persistence only; no backups, collaboration or multi-project library.
+5. The two desktop editors are not made for touch (two-finger pan is covered by jsdom tests only); Pocket is the phone app. Nothing in v2.21.0 was tried on a real phone. Accessibility beyond colour contrast is unaudited.
+6. Worlds stay in one browser: no accounts, sync or collaboration, and no backup unless the user downloads files. Clearing the site's data erases them.
 7. No Minecraft/WorldPainter formats, no WorldBox-style simulation.
-8. Old CSS selectors remain (legacy tools, `.breadcrumb`, `.smallgreen`); remove deliberately with visual checks.
+8. The Pages editor and Studio are two copies that drift apart (§4.9).
+9. Painted Scree looks blotchy in Pocket.
+10. Old CSS selectors remain (legacy tools, `.breadcrumb`, `.smallgreen`); remove deliberately with visual checks.
 
 Open UI items from reviews (not yet assigned):
 
-- Export dialog cards are buttons but look like information panels; add a download affordance.
 - Paint's footer hint mentions W/S but not D/E.
 - Paint repeats the Shift-erase message three times and shows a one-option target dropdown; hide the dropdown until there is a choice.
 - "Made for world builders" filler remains in the right panel.
 - Land = C (reads as Coastline) and Smooth = Q are hard to recall.
 - The toggle dot, layer icons and selected-tool ring are outside the contrast tests.
-
-
 - **Creek width is fixed at stroke time** (60% of the brush diameter). Wider rivers come from a bigger brush or the droplet; there is no way to widen an existing creek's water yet.
 - **Dead route-drafting code** in `app.mjs` (see §4.6) can be removed in a cleanup PR, keeping legacy route loading, rendering and Reflow.
 
 Process items:
 
 - Add a GitHub Actions workflow that runs `npm test` on pull requests.
-- Close the stale draft PR for settlement brushes (#3), superseded by v2.9.
+- Publish a desktop release for v2.21.0 if the user wants one (§2).
 
-Regression-tested behaviors to protect: imports accept 512 creeks and reject 513; parallel Shift + Land passes leave no thin wall; removeSpikes fixes walls, pits and two-cell slots but keeps wider ridges, valleys and one-sided cliffs, and is idempotent; one River pass makes a readable creek that stays behind a low lip while a deliberate droplet pour floods the meadow; creeks are continuous and never rise downstream; the river wand's carving is bounded per stroke, erosion happens only while drawing, deltas stay below sea level, the sea drains water, one stroke undoes in one step, and Relief locks block it; Path never changes heights and clears trees; Raise/Lower Strength strokes keep building, never pass the height range and never create needles past `spikeSlope`; 3D proportions are size-independent; Walk starts on lowland, hovers, and never flies below eye height or above its ceiling; zero paint opacity never disables sculpting; no preset-driven tool switching; per-stroke opacity caps; Flatten perimeter protection; coalesced frames and no per-pointer rasterization; real 3D picking at the water/canopy surface; safe route-draft cancellation; no route→sculpt fallthrough; middle-pan ordering; delayed erase-target reconciliation; clouds invisible before wrapping; water marks jittered, evenly spread and fully faded at cycle ends.
+Open pull requests (December 27, 2026):
+
+| PR | What | State |
+| --- | --- | --- |
+| [#55](https://github.com/mopajazz/landwright/pull/55) | Rough study for settlements, stamps and walls, outside the editor | Draft; no conflicts |
+| [#54](https://github.com/mopajazz/landwright/pull/54) | Cast shadows and ambient occlusion (visual pass, Feature 2 step A) | Draft; conflicts, written for v2.19 |
+| [#51](https://github.com/mopajazz/landwright/pull/51) | Bigger, more readable type on every screen (v2.20) | Conflicts, written for v2.19 |
+| [#49](https://github.com/mopajazz/landwright/pull/49) | Land rises out of the sea faster | Its settings are already on `main`; can be closed |
+| [#33](https://github.com/mopajazz/landwright/pull/33), [#22](https://github.com/mopajazz/landwright/pull/22), [#18](https://github.com/mopajazz/landwright/pull/18) | Older documentation | Check what still applies, then close |
+| [#3](https://github.com/mopajazz/landwright/pull/3) | First settlement brushes | Superseded by v2.9; can be closed |
+
+Regression-tested behaviors to protect: imports accept 512 creeks and reject 513; parallel Shift + Land passes leave no thin wall; removeSpikes fixes walls, pits and two-cell slots but keeps wider ridges, valleys and one-sided cliffs, and is idempotent; one River pass makes a readable creek that stays behind a low lip while a deliberate droplet pour floods the meadow; creeks are continuous and never rise downstream; the river wand's carving is bounded per stroke, erosion happens only while drawing, deltas stay below sea level, the sea drains water, one stroke undoes in one step, and Relief locks block it; Path never changes heights and clears trees; Raise/Lower Strength strokes keep building, never pass the height range and never create needles past `spikeSlope`; 3D proportions are size-independent; zero paint opacity never disables sculpting; no preset-driven tool switching; per-stroke opacity caps; Flatten perimeter protection; coalesced frames and no per-pointer rasterization; real 3D picking at the water/canopy surface; safe route-draft cancellation; no route→sculpt fallthrough; middle-pan ordering; delayed erase-target reconciliation; clouds invisible before wrapping; water marks jittered, evenly spread and fully faded at cycle ends.
 
 ## 12. Parked and deferred topics
 
-**Settlements — parked.** Two implementations were rejected: a right-panel editor with stamp placement (v2.5) and terrain-shaped settlement brushes with illustrated selection cards (v2.8). v2.9 removed all settlement code, layers, rendering and data. The user has said settlements are *parked*, not abandoned, and is uncertain about any stamp-style tool. If they return, discuss the shape first; a direction consistent with §3 would be painting settled land and letting terrain decide where buildings appear, rather than placing objects. Note that current imports drop old settlement records (§7); if old data must survive, that needs a code change before anyone relies on it.
+**Settlements — parked.** (A rough standalone study is open in [#55](https://github.com/mopajazz/landwright/pull/55): painted villages, a few stamps and walls. It exists to be reacted to and is not an agreed design.) Two implementations were rejected: a right-panel editor with stamp placement (v2.5) and terrain-shaped settlement brushes with illustrated selection cards (v2.8). v2.9 removed all settlement code, layers, rendering and data. The user has said settlements are *parked*, not abandoned, and is uncertain about any stamp-style tool. If they return, discuss the shape first; a direction consistent with §3 would be painting settled land and letting terrain decide where buildings appear, rather than placing objects. Note that current imports drop old settlement records (§7); if old data must survive, that needs a code change before anyone relies on it.
 
 **Holler Maps assets — not integrated.** The user's source library lives on their own computer and in their ChatGPT library, neither of which agents can reach. Reference images seen in chat are not source files. Do not claim the library was found, imported or licensed. Next step: the user provides a ZIP or a reachable repository; inventory files, dimensions, transparency, categories and license before designing any integration, and confirm with the user that these are the exact assets.
 
 **Storytelling — deferred** until the terrain tools are complete. Nothing is implemented or specified. Before building, revisit audience, structure, location linking, authoring, export and persistence with the user. Do not add narrative UI, AI services or accounts as an assumed next step.
 
-**Next work.** The agreed next direction (December 9, 2026) is the visual pass in [docs/plans/2026-12-09-visual-pass.md](docs/plans/2026-12-09-visual-pass.md): GPU lighting, graceful water, strata, detail and a carving tune-up. **Phase 0 is done** (December 10, 2026): the ground repaint dominates a River stroke, so Feature 2 (GPU lighting) comes next. Every visual-pass PR reruns `node studies/river-stroke-profile/profile.mjs` and compares with the *River stroke baseline* in `docs/release-history.md`. Its open questions for the user are listed at the end of that plan. Earlier candidates: Candidates on record: reduce CPU cost of brush edits so 512 can leave experimental ([docs/terrain-resolution-512.md](docs/terrain-resolution-512.md)); the open UI items in §11; a CI workflow. Ask the user before starting any of them.
+**Next work.** The agreed next direction (December 9, 2026) is the visual pass in [docs/plans/2026-12-09-visual-pass.md](docs/plans/2026-12-09-visual-pass.md): GPU lighting, graceful water, strata, detail and a carving tune-up. **Phase 0 is done** (December 10, 2026): the ground repaint dominates a River stroke, so Feature 2 (GPU lighting) comes next; its first step is written in the open draft [#54](https://github.com/mopajazz/landwright/pull/54), which needs bringing up to date with `main`. The plan was written for the Pages editor; whether it should land there or in Studio depends on the two-editors question in §0. Every visual-pass PR reruns `node studies/river-stroke-profile/profile.mjs` and compares with the *River stroke baseline* in `docs/release-history.md`. Its open questions for the user are listed at the end of that plan. Earlier candidates on record: reduce CPU cost of brush edits so 512 can leave experimental ([docs/terrain-resolution-512.md](docs/terrain-resolution-512.md)); the open UI items in §11; a CI workflow. Ask the user before starting any of them.
