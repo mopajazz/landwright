@@ -799,6 +799,17 @@ The user reported the opacity dials as "completely gone", and the texture dials 
 - Windows up to 820 px high get closer spacing: tool buttons 36 px high instead of 44, less padding, and no BRUSH heading. Words keep their size.
 - Paint with Grass in headless Chromium, before and now. The paints end 45 and 43 px below the fold at 1366 × 625, and 30 and 28 at 1280 × 680. At 1366 × 768 and 1280 × 800 everything fits, as before. Not tried on a real Chromebook.
 
+### Pocket: the map as a model on a table
+
+The user disliked the ocean around Pocket's map: it showed a whole world that can't be built on. Of two sketches, a model on a table and paint on paper, they chose the table to try.
+
+- The map is a block cut clean on its four sides, standing on a plain dark table with a soft shade. The cut shows soil, beds of rock, sand under beaches, and the sea in section. All of it is drawn in `pocket-table.mjs` from the heights along the edge, and it follows them as they are sculpted. The layers depend on place alone, so they meet at the corners.
+- Gone: `pocket-surround.mjs` (the coast made up past the edge), woods beyond the map, and the edge that lit up when touched. Haze over the far side is less than half of what it was.
+- Woods cut by the edge stay as full there as further in.
+- Pocket opens, and Center view returns, to the whole model instead of a close view that hid the edges.
+- A touch on a cut side no longer reaches the ground hidden behind it.
+- Time to draw one frame in Chromium without a graphics card, 390 × 664, two runs each: whole map 129 and 136 ms before, 101 and 111 now; close up 80 and 82 before, 73 and 82 now. An edit at the edge no longer costs the 5 ms the coast took. Not tried on a real phone.
+
 ### Deployment checks before v2.21.0
 
 Moved here from the handoff on December 27, 2026, as written.
@@ -820,3 +831,4 @@ Drafts [#59](https://github.com/mopajazz/landwright/pull/59) (Low sun), [#60](ht
 Studio adapts #54 to the tiled painter. The original Hill shading remains the default. Low sun is a session switch for Terrain view. The bed, brush mechanics, saved project and Pocket controls are unchanged. The painter caches shadows, updates slope during edits, then refreshes the affected area including the down-sun margin. Close zoom skips the earlier short shadow when the longer cast is active.
 
 In a local Node run on a 256-square bed, 100 edits to a 16-square patch took a median 0.06 ms for the deferred light update and 0.96 ms for the subsequent shadow computation alone. This excludes texture painting and display. A full initial bake took about 27 ms. Verify drawing, settling and orbit on a physical Chromebook before considering a default change.
+
