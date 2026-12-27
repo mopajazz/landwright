@@ -29,7 +29,7 @@ Studio and Pocket are also at https://landwright.vercel.app, for the user's focu
 - A small interface over deep behaviour. If a label is vague, it goes. A first-time visitor should not need instructions.
 - "Paint intent, terrain decides": the user likes tools where the land works out the detail, such as woods that grow only where they can.
 - Freehand drawing. No points to place, no draft to finish.
-- **Studio and Pocket move together** (user, December 27, 2026: "Assume that if changes apply to studio and pocket that they should always be updated."). A change that suits both is made in both. When something goes live, both apps go live, at both addresses, without asking about each one.
+- **Studio and Pocket move together** (user, December 27, 2026: "Assume that if changes apply to studio and pocket that they should always be updated."). A change that suits both is made in both. When something goes live, both apps go live, at both addresses, without asking about each one. **One exception so far:** Studio's height number stays beside the brush, although Pocket's stands at the top. The user was asked and chose it the same day; don't move it to match.
 - It must stay fast on an ordinary computer. Drawing cost grows with the number of points on the map, which is why the canvas is small.
 - §3 lists what was tried and removed. Bringing any of it back is the user's call.
 
