@@ -38,18 +38,18 @@ test('a brush that slides off the edge carries on at the height of the edge',()=
   }
 });
 test('the opening view shows all four sides of the map, with no bar or tool over any of them',()=>{
-  for(const [w,h] of [[390,664],[360,740],[430,932],[844,390],[568,320],[820,1180],[1440,900]])for(const pitch of [1.05,.88,Math.PI/2]){
-    const camera={size:N,yaw:0,pitch,...wholeMap(w,h,pitch)};
+  for(const [w,h] of [[390,664],[360,740],[430,932],[844,390],[568,320],[820,1180],[1440,900]])for(const pitch of [1.05,.88,Math.PI/2])for(const tools of ['left','bottom','right']){
+    const camera={size:N,yaw:0,pitch,...wholeMap(w,h,pitch,tools)},where=`${w}x${h}, tools ${tools}`;
     const points=[0,255].flatMap(x=>[0,255].flatMap(y=>[BASE,71].map(z=>projectTerrain(x,y,z,w,h,camera))));
-    const xs=points.map(p=>p.x),ys=points.map(p=>p.y),top=60,bottom=w<h?80:143; // the header; the tools, or the size bar above them
-    // Upright, the tools stand along the left, 12 to 74.
-    assert.ok(Math.min(...xs)>=(w<h?80:8)&&Math.max(...xs)<=w-8,`${w}x${h}: ${Math.min(...xs)}..${Math.max(...xs)}`);
-    assert.ok(Math.min(...ys)>=top&&Math.max(...ys)<=h-bottom,`${w}x${h}: ${Math.min(...ys)}..${Math.max(...ys)}`);
+    const xs=points.map(p=>p.x),ys=points.map(p=>p.y),top=60,bottom=tools==='bottom'?143:80; // the header; the size bar, above the tools or by itself
+    // At a side the tools stand 12 to 74 from the edge.
+    assert.ok(Math.min(...xs)>=(tools==='left'?80:8)&&Math.max(...xs)<=w-(tools==='right'?80:8),`${where}: ${Math.min(...xs)}..${Math.max(...xs)}`);
+    assert.ok(Math.min(...ys)>=top&&Math.max(...ys)<=h-bottom,`${where}: ${Math.min(...ys)}..${Math.max(...ys)}`);
     // And no smaller than it has to be.
-    assert.ok(Math.max(...xs)-Math.min(...xs)>w-(w<h?100:40)||Math.max(...ys)-Math.min(...ys)>h-top-bottom-20,`${w}x${h} is too small`);
+    assert.ok(Math.max(...xs)-Math.min(...xs)>w-(tools==='bottom'?40:100)||Math.max(...ys)-Math.min(...ys)>h-top-bottom-20,`${where} is too small`);
     assert.ok(camera.zoom>=.5&&terrainScale(w,h,camera)>0);
     const middle=pickAround(w/2,h/2,w,h,camera,()=>SEA,SEA,SEA); // or the first touch would shift the view
-    assert.ok(middle.x>0&&middle.x<255&&middle.y>0&&middle.y<255,`${w}x${h}: the middle is at ${JSON.stringify(middle)}`);
+    assert.ok(middle.x>0&&middle.x<255&&middle.y>0&&middle.y<255,`${where}: the middle is at ${JSON.stringify(middle)}`);
   }
 });
 test('the cut goes below the deepest ground, so it never runs out',()=>{assert.ok(BASE<0);});
@@ -65,7 +65,7 @@ test('nothing is drawn past the edge any more: no sea, no invented coast',async(
 // The part of the screen a shared picture is made of.
 const flat={size:N,yaw:0,pitch:Math.PI/2};
 test('a flat map is shared as the map alone, to its very edge',()=>{
-  const camera={...flat,...wholeMap(390,844,Math.PI/2)},r=mapOnScreen(390,844,camera,map(()=>71),SEA,true);
+  const camera={...flat,...wholeMap(390,844,Math.PI/2,'left')},r=mapOnScreen(390,844,camera,map(()=>71),SEA,true);
   assert.ok(Math.abs(r.w-r.h)<=2,`${r.w} by ${r.h}`);
   const a=projectTerrain(0,0,71,390,844,camera),b=projectTerrain(255,255,71,390,844,camera);
   assert.ok(Math.abs(r.x-a.x)<=1&&Math.abs(r.y-a.y)<=1&&Math.abs(r.x+r.w-b.x)<=1&&Math.abs(r.y+r.h-b.y)<=1,JSON.stringify([r,a,b]));
@@ -73,7 +73,7 @@ test('a flat map is shared as the map alone, to its very edge',()=>{
 test('in 3D the picture holds the whole block with its highest peak, and a little room',()=>{
   const bed=map((x,y)=>71+150*Math.max(0,1-Math.hypot(x-128,y-10)/20));
   for(const [w,h] of [[390,844],[1280,800]])for(const yaw of [0,.7,2.4]){
-    const camera={size:N,yaw,pitch:.9,...wholeMap(w,h,.9)},r=mapOnScreen(w,h,camera,bed,SEA,false),peak=projectTerrain(128,10,221,w,h,camera);
+    const camera={size:N,yaw,pitch:.9,...wholeMap(w,h,.9,'bottom')},r=mapOnScreen(w,h,camera,bed,SEA,false),peak=projectTerrain(128,10,221,w,h,camera);
     const all=[peak,...[0,255].flatMap(x=>[0,255].flatMap(y=>[BASE,71].map(z=>projectTerrain(x,y,z,w,h,camera))))];
     for(const p of all)assert.ok(p.x<0||p.x>w||p.y<0||p.y>h||p.x>r.x&&p.x<r.x+r.w&&p.y>r.y&&p.y<r.y+r.h,`${w}x${h} turned ${yaw}: ${p.x},${p.y} in ${JSON.stringify(r)}`);
     assert.ok(r.x>=0&&r.y>=0&&r.x+r.w<=w&&r.y+r.h<=h);

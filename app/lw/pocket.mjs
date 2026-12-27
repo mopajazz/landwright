@@ -17,6 +17,7 @@ const field=Float32Array.from({length:65536},rand)
 function noise(x,y){let i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j;u*=u*(3-2*u);v*=v*(3-2*v);let a=(i+j*256)&65535;return mix(mix(field[a],field[a+1&65535],u),mix(field[a+256&65535],field[a+257&65535],u),v)}
 import {biomeCell,coveSetting} from 'lw/biome-paint.mjs'
 import {coastStroke} from 'lw/pocket-coast.mjs'
+import {createMover,PLACES,usualPlace} from 'lw/pocket-tools.mjs'
 import {BACKDROP,edgeFs,edgeVs,mapOnScreen,wholeMap} from 'lw/pocket-edge.mjs'
 import {createCrowns,FIR_FOOT} from 'lw/pocket-crowns.mjs'
 import {createForest,mapBeds,PLANT,DETAIL,SUN} from 'lw/pocket-forest.mjs'
@@ -787,8 +788,12 @@ function upload(){
 }
 let cam={size:N},W,H,D,dirty=true,redraw=true,hover=null
 // Is the whole map in view, just as home() leaves it?
-function atHome(){const all=wholeMap(W,H,cam.pitch);return !cam.yaw&&Object.keys(all).every(key=>cam[key]===all[key])}
-function home(){const pitch=viewID?Math.PI/2:W<H?1.05:.88;Object.assign(cam,{yaw:0,pitch,...wholeMap(W,H,pitch)});redraw=true}
+function atHome(){const all=wholeMap(W,H,cam.pitch,tools);return !cam.yaw&&Object.keys(all).every(key=>cam[key]===all[key])}
+function home(){const pitch=viewID?Math.PI/2:W<H?1.05:.88;Object.assign(cam,{yaw:0,pitch,...wholeMap(W,H,pitch,tools)});redraw=true}
+// Where the toolbar stands: where its owner put it, or the usual place on this screen.
+let tools,chosen
+try{chosen=PLACES.find(place=>place===localStorage.pocketTools)}catch{}
+function stand(){tools=chosen||usualPlace(W,H);document.body.dataset.tools=tools}
 const budgets=[640000,1050000,1750000,2600000]
 let quality=2,slow=0,fast=0,lastActive=0,step=1
 function resolution(dots=Math.min(Math.max(1,devicePixelRatio),2.25,Math.sqrt(budgets[quality]/(W*H)))){
@@ -796,7 +801,7 @@ function resolution(dots=Math.min(Math.max(1,devicePixelRatio),2.25,Math.sqrt(bu
  canvas.width=Math.round(W*D);canvas.height=Math.round(H*D)
  g.viewport(0,0,canvas.width,canvas.height)
 }
-function resize(){W=innerWidth;H=innerHeight;resolution();home()}
+function resize(){W=innerWidth;H=innerHeight;stand();resolution();home()}
 function adapt(t){
  const dt=t-lastActive
  lastActive=t
@@ -816,7 +821,7 @@ function meshStep(){
  // Increase tessellation as the view narrows, earlier on small screens.
  return scale<Math.min([12,10,8,6][quality],Math.max(4.5,Math.max(W,H)/160))?2:1
 }
-onresize=resize;resize()
+onresize=()=>{mover.close();resize()};resize()
 const still=matchMedia('(prefers-reduced-motion: reduce)')
 still.addEventListener('change',()=>{redraw=true})
 // The camera and brush, which everything drawn shares.
@@ -1079,6 +1084,18 @@ function ui(open=false){
  panel(open&&!land);hover=null;redraw=true
 }
 for(let key of ['home','undo','redo','hide'])$('#'+key).innerHTML=icon(key)
+const mover=createMover({
+ toolbar:$('section'),grip:$('#grip'),spots:$('#spots'),fixed:bar,place:()=>tools,ready:()=>!points.size,calm:()=>still.matches,
+ move(to){
+  const whole=atHome()
+  chosen=to;try{localStorage.pocketTools=to}catch{}
+  stand();if(whole)home()
+ },
+ lift(){
+  const open=bar.classList.contains('open')
+  cancelPick();panel(false);return()=>{if(open)panel(true)}
+ }
+})
 $('#home').onclick=home
 const views=['3D','2D','Heightmap','Parchment','Biome']
 const maps=$('#maps')
@@ -1222,14 +1239,14 @@ function download(blob,name){
 }
 const openShare=createShare(document,{draw:drawPicture,fileName:()=>fileName(mapName||'New map')+(viewID?'-map.png':'-3d.png'),save:download})
 $('#share').onclick=()=>{if(points.size)return;cancelPick();panel(false);openShare()}
-function hide(){maps.close();lastTap=null;ui();let off=document.body.classList.toggle('clean');if(off)say('Double-tap to restore tools',1350)}
+function hide(){maps.close();mover.close();lastTap=null;ui();let off=document.body.classList.toggle('clean');if(off)say('Double-tap to restore tools',1350)}
 $('#hide').onclick=hide
 const past=[],future=[],snap=()=>[bed.slice(),paint.slice(),baseCoat.slice(),coverage.slice(),new Map(extraCoats)]
 function history(){ $('#undo').disabled=!past.length;$('#redo').disabled=!future.length }
 function restore(s){[bed,paint,baseCoat,coverage,extraCoats]=s;refreshMaterials=true;dirty=true;history()}
 function travel(a,b){if(a.length&&!points.size){b.push(snap());restore(a.pop());save()}}
 $('#undo').onclick=()=>travel(past,future);$('#redo').onclick=()=>travel(future,past)
-onkeydown=e=>{if(e.target.tagName==='INPUT'||sharing.open)return;if(e.key==='Tab'&&!e.repeat){e.preventDefault();hide()}if(e.key==='Escape')ui();if(e.key.toLowerCase()==='c'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!maps.open){mode='Land';choices.Land=e.shiftKey?'Remove':'Add';ui()}if(e.key==='z'&&(e.ctrlKey||e.metaKey)){e.preventDefault();e.shiftKey?$('#redo').click():$('#undo').click()}}
+onkeydown=e=>{if(e.target.tagName==='INPUT'||sharing.open)return;if(e.key==='Tab'&&!e.repeat){e.preventDefault();hide()}if(e.key==='Escape'){mover.close();ui()}if(e.key.toLowerCase()==='c'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!maps.open){mode='Land';choices.Land=e.shiftKey?'Remove':'Add';ui()}if(e.key==='z'&&(e.ctrlKey||e.metaKey)){e.preventDefault();e.shiftKey?$('#redo').click():$('#undo').click()}}
 ui();history()
 let pendingTap=null,points=new Map(),stroke,gesture,orbit,lastTap,previous=0,lastFrame=0
 const pick=p=>{
@@ -1347,8 +1364,11 @@ function readPoint(q){
  heightBox.querySelector('b').textContent=h
  note.hidden=stroke.k!=='Flatten'
  note.textContent=note.hidden?'':off?Math.abs(off)+(off>0?' above target':' below target'):'at target'
- // Clear of the header, and in portrait of the tools along the left.
- stroke.room??={x0:W<H?$('section').getBoundingClientRect().right+8:12,y0:$('header').getBoundingClientRect().bottom+10,x1:W-12,y1:H-12}
+ // Clear of the header, and of the tools when they stand at a side.
+ if(!stroke.room){
+  const box=$('section').getBoundingClientRect()
+  stroke.room={x0:Math.max(12,tools==='left'?box.right+8:0),y0:$('header').getBoundingClientRect().bottom+10,x1:Math.min(W-12,tools==='right'?box.left-8:W),y1:H-12}
+ }
  const place=besideBrush(points.values().next().value,radius*terrainScale(W,H,cam),{w:heightBox.offsetWidth,h:heightBox.offsetHeight},stroke.room,stroke.beside)
  stroke.beside=place.side
  heightBox.style.left=place.x+'px';heightBox.style.top=place.y+'px'

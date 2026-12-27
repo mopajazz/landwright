@@ -20,7 +20,7 @@ export async function openPocket({wide=390,high=844}={}){
  };
  w.HTMLCanvasElement.prototype.getContext=type=>type==='2d'?paper:type==='webgl2'?card:null;
  w.HTMLCanvasElement.prototype.toBlob=function(give){give(new Blob(['image'],{type:'image/png'}))};
- w.HTMLCanvasElement.prototype.setPointerCapture=()=>{};
+ w.HTMLElement.prototype.setPointerCapture=()=>{};
  w.HTMLDialogElement.prototype.showModal=function(){this.open=true};
  w.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new w.Event('close'))};
  w.matchMedia=query=>({matches:query.includes('coarse')||query.includes('reduced-motion'),addEventListener(){}});

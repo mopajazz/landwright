@@ -9,10 +9,11 @@ const UP=.325 // map cells per unit of height
 const real=v=>v.toFixed(3)
 const thick=(62-BASE)*UP
 
-// The view that shows all four sides of the map, clear of the bars. Upright, the
-// tools stand along the left; on a wide screen they lie along the bottom.
-export function wholeMap(w,h,pitch){
- const top=Math.min(68,h*.2),bottom=Math.min(w<h?84:152,h*.46),left=w<h?84:12,right=12,side=thick*Math.cos(pitch)
+// The view that shows all four sides of the map, clear of the bars. The size bar is at
+// the bottom, above the tools if they stand there too.
+export function wholeMap(w,h,pitch,tools){
+ const top=Math.min(68,h*.2),bottom=Math.min(tools==='bottom'?152:84,h*.46)
+ const left=tools==='left'?84:12,right=tools==='right'?84:12,side=thick*Math.cos(pitch)
  const scale=Math.min((w-left-right)/255,(h-top-bottom)/(255*Math.sin(pitch)+side))
  return{zoom:scale/terrainScale(w,h,{zoom:1,size:256}),panX:(left-right+scale)/2,panY:(top+h-bottom)/2-h*.57-side/2*scale}
 }
