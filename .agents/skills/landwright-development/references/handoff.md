@@ -34,20 +34,22 @@ No page links to Studio or Pocket yet. More in §4.9.
 
 **Not settled**
 
-1. **Two desktop editors.** The Pages editor and Studio now start the same way, use the same water and share one Worlds library. Keep both, or make Studio the only one?
-2. **Speed on real computers.** All measurements come from a cloud machine without a graphics card. The user has not yet said whether it feels faster.
+1. **Two desktop editors.** The Pages editor and Studio now start the same way, use the same water and share one Worlds library. Studio is the current test target and has all the new visual work. That is not a decision to retire the Pages editor. Keep both, or make Studio the only one?
+2. **Speed on real computers.** The user finds the set canvas "insanely faster and more responsive" (December 27, 2026). The v2.21.0 measurements still come from a cloud machine without a graphics card, and nothing has been tried on a school Chromebook.
 3. **Settlements and named places.** Parked, with a rough study in [#55](https://github.com/mopajazz/landwright/pull/55) to react to.
-4. **Studio visuals and brushes.** The December 27 studies are ready for review. See §11 for the branches and the order of the water changes.
+4. **Releasing the Studio prototypes.** The user approves their direction and changes. Release sign-off is still pending. See the checkpoint below, the drafts at the end of §4.9, and §11 for the branches and their order.
 
 ### Studio checkpoint · December 27, 2026
 
-**Pause here.** The live baseline is v2.21.0. The Studio experiments below are open drafts. The user asked for a handoff and is comfortable with the current delay while terrain settles. No further feature work was requested.
+**Approved as prototypes, not released.** The live version is v2.21.0 and has none of the work below. The user approves the direction and the changes in Low Sun, Strata and woodland, Shorelight, Soundings and the four-brush Rough refinement. They need more time to test by hand in real time and to share the prototypes with a focus group. Until they sign off, the drafts stay open: do not merge or deploy them. The user runs the focus group; agents do not contact it. No further feature work was requested.
 
 **Keep four brushes.** Soft, Sharp, Rough and Scattered keep their visible names and previews. The user liked the branching landforms from the Ridge experiment and chose to improve Rough. Preserve the existing size and strength controls. The artist should be able to anticipate a stroke, get a better result than expected and repeat it deliberately. Paint can respond visually to slope and elevation. Changing sand to rock must leave the same sculpting gesture predictable.
 
-**What to try.** In the standalone `Landwright-Rough.html` preview, choose **Start on flat land**, draw a crooked line, lift and retrace it. The example uses three passes with Rough Raise at 116 blocks and 95% strength under Low Sun. These are demo settings. Compare a small shoreline cut and check that Undo restores each stroke. The file combines several studies and keeps its own local worlds. The individual PRs each cover a smaller change.
+**What to try.** `Landwright-Rough.html` is a standalone preview that the user keeps outside the repository. A checkout does not need it. In it, choose **Start on flat land**, draw a crooked line, lift and retrace it. The example uses three passes with Rough Raise at 116 blocks and 95% strength under Low Sun. These are demo settings. Compare a small shoreline cut and check that Undo restores each stroke. The file combines several studies and keeps its own local worlds. The individual pull requests each cover a smaller change.
 
 **What happens on release.** Rough changes elevation while drawing. In [#65](https://github.com/mopajazz/landwright/pull/65), releasing Raise or Lower shapes branching detail within the stroke, with a lighter effect on small brushes. The existing ground animation takes about 0.7 seconds to settle when motion is enabled. With [#59](https://github.com/mopajazz/landwright/pull/59) enabled, slope lighting updates during drawing and cast shadows and ambient occlusion catch up afterward. Progressive erosion and reduced-resolution lighting during a stroke were discussed only.
+
+**Open question: predictability after lift.** Rough adds its branching detail when the artist lets go, so the finished ground differs from what they saw while drawing. The user said the current timing is fine for now. Keep the release pass as the baseline for testing, and watch whether people can still predict and repeat a stroke. Nobody has asked for the detail to be worked out live during the stroke.
 
 **Why the earlier examples looked different.** The Shorelight coast started with a generated heightmap (seed 4821, 29 erosion passes). The practice brush settings alone cannot reproduce it. Divide let a drawn spine guide generation, but replaced the entire landscape. The user rejected that interaction. Retain local edits, one-step undo and predictable behaviour across materials. No decision was made to launch a separate Pro edition.
 
@@ -122,6 +124,8 @@ Decisions in force:
 - **Clarity filter (user, December 9, 2026): if a label is vague, it goes.** Name things so a first-time visitor or a print shop understands them without a tour. This is why New world only asks Land or Water, and why the toolbox labels are large. Readability came from a first-time tester who found the interface busy and the text too small.
 
 Do not restore: the map that grew as you drew, the brush that followed the zoom and the message at the map's edge (all undone at the user's request, December 27, 2026: slow and confusing), New world sizes (1K–8K), page shapes, seed and relief, the premade worlds, the New world instructions or the automatic Welcome tour (all removed at the user's request, December 27, 2026), Drawing, Details, Forest Scatter, generated tree stamps, the settlement right-panel editor, settlement selection cards, the old *static* preview thumbnail, or preset-driven tool switching. (The live **3D preview** in the right panel, §4, was requested by the user on November 30, 2026; it replaces that thumbnail and is not a restoration of it.) Legacy modules and historical tests are not a reason to restore them.
+
+**Decided for Pocket, not live yet (December 27, 2026).** The user chose to show the map as a model on a table instead of in a sea without end, because the sea showed off a world that can't be built on. The table is written in the draft [#61](https://github.com/mopajazz/landwright/pull/61). The live Pocket still draws the endless sea and a made-up coast past the edge. Do not build on either, and do not bring them back once [#61](https://github.com/mopajazz/landwright/pull/61) is merged.
 
 ## 4. Feature inventory
 
@@ -323,6 +327,28 @@ Merged on December 27, 2026. Both pages use the modules in `app/lw/`. Many are t
 Designs, in order: [land first](https://github.com/mopajazz/landwright/blob/main/docs/superpowers/specs/2026-12-23-land-first-design.md), [Pocket's brushes](https://github.com/mopajazz/landwright/blob/main/docs/superpowers/specs/2026-12-24-brushes-design.md), [the same in Studio](https://github.com/mopajazz/landwright/blob/main/docs/superpowers/specs/2026-12-24-studio-brushes-design.md), [slim Paint panel](https://github.com/mopajazz/landwright/blob/main/docs/superpowers/specs/2026-12-24-slim-paint-design.md), [set canvas](https://github.com/mopajazz/landwright/blob/main/docs/superpowers/specs/2026-12-27-set-canvas-design.md).
 
 **Speed.** Main-thread work in Studio for the same actions, growing map against set canvas (Chromium, no graphics card, one run each, ms): new map 879 → 145, Raise up close 2072 → 1368, Raise zoomed out 5314 → 3345, undo 359–455 → 165–174. Pocket was not measured.
+
+#### Drafts: not on `main`, not live
+
+Everything above describes the live apps. Each draft below was made separately from `main`, except Soundings, which sits on Shorelight. The user has approved the Studio ones as prototypes; release sign-off is pending (§0).
+
+The Studio visuals are drawn, never saved: heights, paint, woods, water and undo stay as they are. Rough does change heights, like any sculpting brush. The Pages editor doesn't change, so a world opened in both desktop editors will look different in each.
+
+- **Strata** ([#62](https://github.com/mopajazz/landwright/pull/62)). Bedrock is drawn as tilted layers of warm and cool rock instead of plain grey. The layers follow height and place, so a cut through a ridge shows the same bands on both sides. Bare ground between heights 145 and 180 is drawn as bedrock, so mountains in existing worlds change colour too, painted or not.
+- **Ground colours and woodland** (also [#62](https://github.com/mopajazz/landwright/pull/62)). Grass runs from dry shoulders to greener hollows, loam darkens where it is damp or sheltered, and moss has new colours. Woods have warmer tops and darker, cooler gaps.
+- **Low Sun** ([#59](https://github.com/mopajazz/landwright/pull/59)). A switch under Hill shading, off at each start. It works in Terrain view with Relief and Hill shading on, in 2D and 3D. Hills cast long shadows and hollows darken (`ground-light.mjs`). During a stroke only the slope light follows the brush; the shadows settle just after. It carries the earlier draft [#54](https://github.com/mopajazz/landwright/pull/54) over to Studio. It has three open issues, listed below.
+- **Shorelight** ([#63](https://github.com/mopajazz/landwright/pull/63)). Shallow shelves show as jade fading to deep blue, and fast water is brighter. Terrain view only.
+- **Soundings** ([#64](https://github.com/mopajazz/landwright/pull/64)). Hill shading carries on across the ground under water and fades with depth, mud and current. It needs [#63](https://github.com/mopajazz/landwright/pull/63) first.
+- **Rough** ([#65](https://github.com/mopajazz/landwright/pull/65)). Letting go after Raise or Lower shapes branching drainage inside the stroke, lighter on small brushes and the same on every material. The Rough pictures use the same finish. Pocket keeps the original stroke.
+- **Pocket: the map is a model on a table** ([#61](https://github.com/mopajazz/landwright/pull/61)). A block of ground cut clean on all four sides stands on a plain dark table. The cut shows soil, rock and the sea in section, drawn and never saved. Pocket opens with the whole model in view. A touch on the table or the cut side does nothing, unless the brush still reaches the map.
+
+**Before Low Sun merges**, fix or settle these three. All were still there on December 27, 2026, at `dd74029`:
+
+1. **Thin ridges cast striped shadows.** The shadow test takes longer steps the further it looks, and steps over them. Walls 1 to 3 blocks wide cast broken shadows; one 8 blocks wide casts a whole one.
+2. **Shadows stop at the edge of a forest.** The new light reaches the ground but not the woods.
+3. **Tall ground all casts the same short shadow with a blunt end.** The test stops at 40 blocks, which anything about 70 above its surroundings already reaches. Walls 70 and 110 high cast shadows 37 and 38 blocks long.
+
+A fix for all three was tried in a scratch copy and is in no branch. Its cost and the other measurements are in the [release history](https://github.com/mopajazz/landwright/blob/main/docs/release-history.md).
 
 ## 5. Iconography and accessibility
 
@@ -563,21 +589,24 @@ Open pull requests (December 27, 2026):
 
 | PR | What | State |
 | --- | --- | --- |
-| [#65](https://github.com/mopajazz/landwright/pull/65) | Studio Rough on Raise and Lower, local drainage and matching previews | Draft · Review on flat land and existing terrain |
-| [#64](https://github.com/mopajazz/landwright/pull/64) | Soundings extends Hill shading under water | Draft · Based on #63. Review #63 first, then retarget #64 to main after #63 merges |
-| [#63](https://github.com/mopajazz/landwright/pull/63) | Shorelight adds shallow shelves, banks and current highlights | Draft · Uses existing water physics |
-| [#62](https://github.com/mopajazz/landwright/pull/62) | Strata materials and woodland colour | Draft · Studio |
-| [#61](https://github.com/mopajazz/landwright/pull/61) | Pocket map presentation | Draft · Separate Pocket work |
-| [#60](https://github.com/mopajazz/landwright/pull/60) | Four creative principles | Draft · Documentation |
-| [#59](https://github.com/mopajazz/landwright/pull/59) | Optional Low Sun for Studio | Draft · Adapts #54. Off by default in the PR |
+| [#66](https://github.com/mopajazz/landwright/pull/66) | Handoff checkpoint for the Studio studies | Draft · Text only · Included in this version of the handoff |
+| [#65](https://github.com/mopajazz/landwright/pull/65) | Studio Rough on Raise and Lower, local drainage and matching previews | Draft · Approved as a prototype · Baseline for testing; predictability after lift is open (§0) |
+| [#64](https://github.com/mopajazz/landwright/pull/64) | Soundings extends Hill shading under water | Draft · Approved as a prototype · Based on [#63](https://github.com/mopajazz/landwright/pull/63). Merge [#63](https://github.com/mopajazz/landwright/pull/63) first, then retarget this to `main` |
+| [#63](https://github.com/mopajazz/landwright/pull/63) | Shorelight adds shallow shelves, banks and current highlights | Draft · Approved as a prototype · Uses existing water physics |
+| [#62](https://github.com/mopajazz/landwright/pull/62) | Strata materials, ground colours and woodland | Draft · Approved as a prototype |
+| [#61](https://github.com/mopajazz/landwright/pull/61) | Pocket: the map is a model on a table | Draft · The user chose the table and has yet to try it · Its handoff text is included here, marked as a draft |
+| [#60](https://github.com/mopajazz/landwright/pull/60) | Four creative principles, for §3 | Draft · Text only · Not included here |
+| [#59](https://github.com/mopajazz/landwright/pull/59) | Optional Low Sun for Studio | Draft · Approved as a prototype · **Three issues to fix or settle before merging** (§4.9) |
 | [#55](https://github.com/mopajazz/landwright/pull/55) | Rough study for settlements, stamps and walls, outside the editor | Draft; no conflicts |
-| [#54](https://github.com/mopajazz/landwright/pull/54) | Cast shadows and ambient occlusion (visual pass, Feature 2 step A) | Draft; conflicts, written for v2.19 |
+| [#54](https://github.com/mopajazz/landwright/pull/54) | Cast shadows and ambient occlusion (visual pass, Feature 2 step A) | Draft; conflicts, written for v2.19 and the Pages editor. Adapted for Studio in [#59](https://github.com/mopajazz/landwright/pull/59) |
 | [#51](https://github.com/mopajazz/landwright/pull/51) | Bigger, more readable type on every screen (v2.20) | Conflicts, written for v2.19 |
 | [#49](https://github.com/mopajazz/landwright/pull/49) | Land rises out of the sea faster | Its settings are already on `main`; can be closed |
 | [#33](https://github.com/mopajazz/landwright/pull/33), [#22](https://github.com/mopajazz/landwright/pull/22), [#18](https://github.com/mopajazz/landwright/pull/18) | Older documentation | Check what still applies, then close |
 | [#3](https://github.com/mopajazz/landwright/pull/3) | First settlement brushes | Superseded by v2.9; can be closed |
 
-**Review status.** The Rough branch passed 499 automated tests on its own. The combined offline preview passed module loading, sculpting and undo checks in a simulated browser. Physical Chromebook, stylus, touch and real GPU rendering remain unverified. Review on modest hardware before claiming real-time performance. Reconcile both handoff copies when bringing the drafts together and rerun the suite on the combined code.
+**Review status.** [#59](https://github.com/mopajazz/landwright/pull/59) to [#65](https://github.com/mopajazz/landwright/pull/65) merged together in a scratch copy on December 27, 2026: no conflicts in the code, and 502 tests passed. Only this handoff, its snapshot and the release history needed tidying by hand. The combined offline preview passed module loading, sculpting and undo checks in a simulated browser. A physical Chromebook, stylus, touch and real GPU rendering remain unverified. Review on modest hardware before claiming real-time performance.
+
+**When a draft is released,** move its description from the drafts in §4.9 into the text about the live app, update the test count, refresh the snapshot (§10) and rerun the suite on the combined code. [#61](https://github.com/mopajazz/landwright/pull/61) also needs its Pocket lines to replace the endless sea in §4.9.
 
 Regression-tested behaviors to protect: imports accept 512 creeks and reject 513; parallel Shift + Land passes leave no thin wall; removeSpikes fixes walls, pits and two-cell slots but keeps wider ridges, valleys and one-sided cliffs, and is idempotent; one River pass makes a readable creek that stays behind a low lip while a deliberate droplet pour floods the meadow; creeks are continuous and never rise downstream; the river wand's carving is bounded per stroke, erosion happens only while drawing, deltas stay below sea level, the sea drains water, one stroke undoes in one step, and Relief locks block it; Path never changes heights and clears trees; Raise/Lower Strength strokes keep building, never pass the height range and never create needles past `spikeSlope`; 3D proportions are size-independent; zero paint opacity never disables sculpting; no preset-driven tool switching; per-stroke opacity caps; Flatten perimeter protection; coalesced frames and no per-pointer rasterization; real 3D picking at the water/canopy surface; safe route-draft cancellation; no route→sculpt fallthrough; middle-pan ordering; delayed erase-target reconciliation; clouds invisible before wrapping; water marks jittered, evenly spread and fully faded at cycle ends.
 
