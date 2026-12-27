@@ -794,6 +794,29 @@ The user asked to add Share to Pocket and a height indicator while sculpting.
 - `tests/support/pocket.mjs` opens all of Pocket in a test for the first time, with a graphics card that draws nothing.
 - Checked in headless Chromium as a phone, a phone on its side, a tablet and a laptop. **Not tried:** a real phone, and its real share menu.
 
+### Pocket: a border around the map, and black beyond it
+
+The user: "there must be a border around the drawable area. I made the wrong call by surrounding the canvas with ocean. The affordances must be crystal clear where the map boundaries lie."
+
+- Built on the draft [#61](https://github.com/mopajazz/landwright/pull/61), a model on a table: the ocean and the made-up coast (`pocket-surround.mjs`) are gone, and the map is a block cut clean on four sides. The table, its light and its shadow are left out, and so is the haze over the far side: all three softened the edge. #61 is replaced by this.
+- The border is drawn as four strips just outside the map, always 2 px wide on screen. In 3D it is drawn twice: faintly over everything, then at full strength where nothing stands in front. Without the first, woods on the far side broke the line.
+- The whole map is now in view at the start, with no bar or tool over any side.
+- The view could wander 24 cells past the map. That was harmless over the sea; close up on black it left an empty screen. The middle of the screen now stays on the map.
+- From the opening view, a flat view kept the zoom of 3D, and its taller square slid under the bars on a wide screen. It now shows the whole map.
+- Shared pictures are cropped to the map, without the border. On an upright phone the picture was mostly black otherwise.
+- Checked in headless Chromium with touch: phone, phone on its side, tablet and laptop, all five views. **Not tried:** a real phone.
+
+### Pocket: a toolbar you can move
+
+The user: "the toolbar should be a movable object, to the left bottom or right. it could concievably become an expandable window on ipad."
+
+- Three places, and no free floating: the map, the size bar, the settings and the height number can then all make room, and nothing ever covers the map's border. The window on an iPad is left for later.
+- The first version kept its shape while dragged. Held by the grip and pulled to the bottom, most of it hung off the screen. It now turns as soon as another place is nearest, keeps the same tool under the finger, and stays on screen.
+- A tap on the grip offers the other two places, for anyone who can't or won't drag.
+- The starting places are swapped (the user's choice): it was left when upright and bottom when wide. Width of the whole map in view, in px, tools at a side and at the bottom: phone 390 × 844, 294 and 366; the same phone on its side, 288 and 206; tablet 1180 × 820, 809 and 726. So it now starts at the bottom when upright and at the left when wide.
+- The Land size bar no longer sticks out of a screen 320 px wide.
+- Checked in headless Chromium on nine screens from 320 × 568 to 1280 × 800, all three places, all four groups: nothing off screen, nothing on top of anything else. With touch: dragging, tapping, scrolling the settings, hiding the tools, opening Pocket again. **Not tried:** a real phone or iPad.
+
 ### Studio: the dials back in view
 
 The user reported the opacity dials as "completely gone", and the texture dials with them. Nothing had stopped working: on December 24 both went behind a closed row, More, to make room for the paints.

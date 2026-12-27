@@ -30,11 +30,28 @@ test('it shows the picture, and one button that hands it to the phone',async()=>
  $('share-apps').click();await finish();
  assert.equal(sent.length,1);assert.equal(sent[0].type,'image/png');assert.equal(sent[0].name,'New map-3d.png');
 });
-test('the picture has the shape of the screen, and the screen is as sharp as before',async()=>{
- const before=[world.width,world.height];browser();await share();
+const zoom=way=>{for(let i=0;i<12;i++)world.onwheel({preventDefault(){},clientX:220,clientY:420,deltaY:way*200});turn(50)};
+test('up close, the picture has the shape of the screen, and the screen is as sharp as before',async()=>{
+ zoom(-1);const before=[world.width,world.height];browser();await share();
  const {from,wide,high}=drawn[0];
  assert.equal(from,world);assert.equal(high,2048);assert.ok(Math.abs(wide/high-390/844)<.002,wide+' by '+high);
  assert.deepEqual([world.width,world.height],before);
+ $('sharedialog').close();$('home').onclick();turn(50);
+});
+test('with the whole map in view, the picture is the map and not the black around it',async()=>{
+ const before=[world.width,world.height];browser();await share();
+ const {wide,high}=drawn[0];
+ assert.ok(wide/high>.85&&wide/high<1.3,wide+' by '+high+', on a screen of 390 by 844');assert.ok(Math.max(wide,high)>1500);
+ assert.deepEqual([world.width,world.height],before);
+});
+test('the border is for drawing, so it is not in the picture; it is back on screen afterwards',async()=>{
+ browser();const lit=calls=>calls.filter(([name,a,b])=>name==='uniform1f'&&a==='line'&&b>0).length;
+ $('sharedialog').close();const calls=await phone.listen(share);
+ const frames=[[]];
+ for(const c of calls){if(c[0]==='viewport')frames.push([]);frames.at(-1).push(c)}
+ assert.equal(frames.length,3,'the screen, the picture, the screen again');
+ assert.equal(lit(frames[1]),0,'the picture');assert.ok(lit(frames[2])>0,'the screen again');
+ $('sharedialog').close();
 });
 test('the flat views are saved as a map, under the name of the map',async()=>{
  touch('down',250,400);turn(300);touch('up',250,400);turn(50);await settle(); // drawing on it saves it

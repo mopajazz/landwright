@@ -1,10 +1,10 @@
 <!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1, viewport-fit=cover,user-scalable=no"><title>Landwright Pocket</title>
 <style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
-:root{color-scheme:dark;--gold:#bddb91;--ink:#f5f4ee;--muted:#c2c8c7;--blue:#8ed3ff;--gap:10px;--edge: max(12px,env(safe-area-inset-left));--pad:max(12px,env(safe-area-inset-bottom))}
-body{margin:0;background:#afc7c5;color:var(--ink);font:13px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;overscroll-behavior:none;overflow:hidden}
+:root{color-scheme:dark;--gold:#bddb91;--ink:#f5f4ee;--muted:#c2c8c7;--blue:#8ed3ff;--gap:10px;--edge: max(12px,env(safe-area-inset-left));--far:max(12px,env(safe-area-inset-right));--pad:max(12px,env(safe-area-inset-bottom))}
+body{margin:0;background:#000;color:var(--ink);font:13px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;overscroll-behavior:none;overflow:hidden}
 [hidden]{display:none!important}
 canvas,#shade{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
-#shade{background:linear-gradient(#0d1a21a6,transparent 19%,transparent 77%,#101c2540);pointer-events:none}
+#shade{background:linear-gradient(#000000a6,transparent 60px,transparent 77%,#00000040);pointer-events:none}
 button{appearance:none;color:inherit;font:inherit;background:none;cursor:pointer;border:0;padding:0;min-width:40px;min-height:40px;display:flex;align-items:center;justify-content:center;gap:5px;border-radius:10px;touch-action:manipulation}
 button:disabled{opacity:.38;cursor:default}button:active:enabled{background:#ffffff24}
 @media(hover:hover){button:hover:enabled{background:#ffffff16}}
@@ -17,8 +17,11 @@ header>*{pointer-events:auto}
 .row,section,nav,aside,#tips,.heading,#tufts,.ends,.caption,#flatten{display:flex;align-items:center}
 .row{padding:3px}#home{color:var(--gold)}.row svg{width:20px}
 section{position:fixed;bottom:var(--pad);left:50%;transform:translateX(-50%);padding:5px;gap:6px}
+section,nav,nav button,#adjust,#grip{touch-action:none}
+#grip{min-width:0;min-height:0;width:22px;align-self:stretch;cursor:grab}
+#grip:before{content:'';width:4px;height:28px;border-radius:2px;background:#ffffff66}
 nav,aside{gap:3px}
-nav button,#adjust,aside button{flex-direction:column;font-size:11px;font-weight:520;width:72px;height:56px;line-height:1.1;gap:4px}
+nav button,#adjust,aside button{flex-direction:column;font-size:11px;font-weight:520;width:min(72px,calc((100vw - 82px)/5));height:56px;line-height:1.1;gap:4px}
 nav svg,#adjust svg{width:25px;height:25px}
 nav button.sel,nav button.sel:hover{background:var(--gold);color:#182322}
 #adjust{background:#ffffff0e;color:var(--gold)}
@@ -56,19 +59,34 @@ summary{cursor:pointer;padding:7px 0;color:var(--muted);font-size:12px}#flatten{
 #height span{display:block;color:var(--gold)}
 #height.gone{opacity:0;transition:opacity .3s .8s}
 .clean header{transform:translateY(-260%)}.clean section{transform:translate(-50%,240%)}.clean #shade,.clean #height{opacity:0}
-@media(orientation:portrait){
- section,nav{flex-direction:column}
- section{left:var(--edge);top:52%;bottom:auto;transform:translateY(-50%)}
- nav button,#adjust{height:clamp(49px,7.6dvh,65px);width:52px}
- #bar{left:calc(100% + 8px);bottom:auto;top:50%;width:min(318px,calc(100vw - var(--edge) - 82px));transform:translate(-42px,-50%);max-height:calc(88dvh - 82px)}
- #bar.open{transform:translate(0,-50%)}
- .columns{grid-template-columns:minmax(0,1fr);gap:8px}.shelf{gap:6px;border-bottom:1px solid #ffffff1a;padding-bottom:6px}
- .clean section{transform:translate(-220%,-50%)}
-}
+/* The toolbar at the left or the right. */
+body:not([data-tools=bottom]) :is(section,nav){flex-direction:column}
+body:not([data-tools=bottom]) section{left:var(--edge);top:52%;bottom:auto;transform:translateY(-50%)}
+body:not([data-tools=bottom]) :is(nav button,#adjust){height:clamp(49px,7.6dvh,65px);width:52px}
+body:not([data-tools=bottom]) #grip{width:auto;height:20px}
+body:not([data-tools=bottom]) #grip:before{width:28px;height:4px}
+body:not([data-tools=bottom]) #bar{left:calc(100% + 8px);bottom:auto;top:50%;width:min(318px,calc(100vw - var(--edge) - 82px));transform:translate(-42px,-50%);max-height:calc(88dvh - 82px)}
+body:not([data-tools=bottom]) #bar.open{transform:translate(0,-50%)}
+.clean:not([data-tools=bottom]) section{transform:translate(-220%,-50%)}
+body[data-tools=right] section{left:auto;right:var(--far)}
+body[data-tools=right] #bar{left:auto;right:calc(100% + 8px);width:min(318px,calc(100vw - var(--far) - 82px));transform:translate(42px,-50%)}
+.clean[data-tools=right] section{transform:translate(220%,-50%)}
+@media(max-width:599px){.columns{grid-template-columns:minmax(0,1fr);gap:8px}.shelf{gap:6px;border-bottom:1px solid #ffffff1a;padding-bottom:6px}}
+@media(min-height:481px){body:not([data-tools=bottom]) .columns{grid-template-columns:minmax(0,1fr);gap:8px}body:not([data-tools=bottom]) .shelf{gap:6px;border-bottom:1px solid #ffffff1a;padding-bottom:6px}}
+/* Moving it: the three places it can stand. */
+.moving section{transition:none;z-index:2;cursor:grabbing;box-shadow:0 14px 34px #000a,inset 0 0 0 1px #ffffff3d}
+.moving #quick{opacity:.15}
+#spots{position:fixed;inset:0;pointer-events:none}
+#spots.choosing{pointer-events:auto;z-index:1}
+#spots button{position:fixed;min-width:0;min-height:0;border-radius:16px;border:2px dashed #ffffff73;background:#20291fd9;color:var(--muted);font-size:13px;font-weight:600}
+#spots.choosing button,#spots .near{border-color:var(--gold);color:var(--gold)}
+#spots .near{border-style:solid;background:#3c4a30e6}
 @media(max-width:370px){#logo svg{display:none}.control{grid-template-columns:51px minmax(0,1fr) 43px;gap:5px}#bar{padding:0 9px 9px}}
 @media(orientation:landscape) and (max-height:480px){
- section{bottom:max(6px,env(safe-area-inset-bottom))}nav button,#adjust{height:47px;width:64px}nav svg,#adjust svg{width:21px;height:21px}
+ section{bottom:max(6px,env(safe-area-inset-bottom))}nav button,#adjust{height:47px;width:min(64px,calc((100vw - 82px)/5))}nav svg,#adjust svg{width:21px;height:21px}
+ body:not([data-tools=bottom]) section{top:calc(50dvh + 27px)}body:not([data-tools=bottom]) :is(nav button,#adjust){height:clamp(34px,calc((100dvh - 128px)/5),47px);min-height:0}
  #bar{max-height:calc(100dvh - 131px - env(safe-area-inset-bottom));width:min(610px,85vw)}.heading{height:39px;margin-bottom:3px}
+ body:not([data-tools=bottom]) #bar{width:min(560px,calc(100vw - var(--edge) - var(--far) - 82px));max-height:calc(100dvh - 78px)}
  .control{min-height:32px}input[type=range]{height:31px}
 }
 @media(pointer:coarse){input[type=number]{font-size:16px}}
@@ -132,7 +150,8 @@ aside.palette{display:block}
 #quickModes .sel,#quickModes .sel:hover{background:var(--gold);color:#182322}
 #quick label{display:flex;align-items:center;gap:10px;font-size:12px}#quickSize{width:min(26vw,170px)}
 .clean #quick{transform:translate(-50%,240%)}
-@media(orientation:landscape){#quick{bottom:calc(var(--pad) + 78px)}}
+@media(max-width:350px){#quick{gap:8px;padding-right:11px}#quickModes button{min-width:76px}}
+[data-tools=bottom] #quick{bottom:calc(var(--pad) + 78px)}
 .fresh section,.fresh #quick,.fresh header{visibility:hidden}
 #maps strong{outline:none}
 #sharedialog .frame{display:grid;place-items:center;height:min(300px,42dvh);border-radius:12px;background:#10141885;overflow:hidden}
@@ -148,7 +167,7 @@ aside.palette{display:block}
 #maps .name{display:flex;align-items:center;gap:12px;margin:14px 4px;font-size:13px;color:var(--muted)}
 .name input{flex:1;min-width:0;font:16px system-ui;color:var(--ink);background:#10141885;border:0;border-radius:8px;padding:10px;user-select:text}
 .p1.preview:before,.p2.preview:before{height:86px}
-</style></head><body>
+</style></head><body data-tools="bottom">
 <canvas id="world" aria-label="Terrain"></canvas><div id="shade"></div>
 <header><button id="logo" aria-label="Maps"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 104 56">
   <title>Landwright Rivercut</title>
@@ -161,7 +180,9 @@ aside.palette{display:block}
 </svg>
 Landwright <small>⌄</small></button><div class="actions"><div class="row" role="group" aria-label="History"><button id="undo" aria-label="Undo"></button><button id="redo" aria-label="Redo"></button></div><div class="row" role="group" aria-label="View controls"><button id="viewPicker" aria-haspopup="dialog" aria-label="Map view"></button><button id="home" aria-label="Center view"></button><button id="hide" aria-label="Hide tools"></button></div><div class="row"><button id="share" aria-label="Share" title="Share a picture of your map" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8M8 11.5H5.5v9h13v-9H16"/></svg><span>Share</span></button></div></div></header>
 
+<div id="spots" role="group" aria-label="Where the tools stand" hidden></div>
 <section aria-label="Toolbox">
+<button id="grip" aria-label="Move the tools" title="Move the tools"></button>
 <nav aria-label="Tools"></nav>
 <button id="adjust" aria-controls="bar" aria-label="Brush settings"></button>
 <div id="bar" role="region" aria-label="Brush settings">
