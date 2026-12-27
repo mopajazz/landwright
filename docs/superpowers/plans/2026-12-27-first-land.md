@@ -82,4 +82,4 @@
 **Files:** Modify `handoff.md` and its snapshot, `docs/release-history.md`, `README.md` if it names the homepage. Delete `studies/first-land/`.
 
 - [x] In Chromium at 390 × 844, 844 × 390, 1366 × 768 and 1920 × 1080: open, draw, pull back, Forge ahead, scroll to zoom, right-drag to turn, reload, Open in Studio. No page errors, and nothing overlaps. Fix what is wrong.
-- [ ] Run the whole suite; expect no failures. Commit, push, and make a new preview for the owner.
+- [x] Run the whole suite; expect no failures. Commit, push, and make a new preview for the owner.
