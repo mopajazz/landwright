@@ -2,7 +2,8 @@
 // puts it. Drag it by the grip or by any tool: the three places show, the nearest one
 // lights up, and it settles there. Or tap the grip, then a place.
 export const PLACES=['left','bottom','right']
-export const usualPlace=(w,h)=>w<h?'left':'bottom'
+// Until it is moved it stands where the whole map comes out largest.
+export const usualPlace=(w,h)=>w<h?'bottom':'left'
 // The side nearest to a finger, measured in shares of the screen, so that the bottom of
 // a tall phone is as easy to reach as its sides.
 export function sideOf(x,y,w,h){

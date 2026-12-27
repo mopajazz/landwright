@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {openPocket} from './support/pocket.mjs';
 const phone=await openPocket(),{w,doc,$,turn,listen,press}=phone;
 const {carried,sideOf,usualPlace}=await import('../app/lw/pocket-tools.mjs');
+const {wholeMap}=await import('../app/lw/pocket-edge.mjs'),{terrainScale}=await import('../app/lw/pocket-camera.mjs');
 phone.start('Land','Land');
 const toolbar=doc.querySelector('section'),spots=$('spots'),place=()=>doc.body.dataset.tools;
 const tool=name=>[...doc.querySelectorAll('nav button')].find(b=>b.textContent===name);
@@ -21,6 +22,18 @@ const across=()=>{
   const [scale]=said.scale,[W,,px]=said.screen,k=390/W;return [(px+W/2-128*scale)*k,(px+W/2+127*scale)*k];
 };
 
+test('until someone moves it, it stands where the map comes out largest: at the bottom upright, at the left on a wide screen',()=>{
+  assert.equal(place(),'bottom');
+  innerWidth=844;innerHeight=390;onresize();assert.equal(place(),'left');
+  innerWidth=390;innerHeight=844;onresize();assert.equal(place(),'bottom');
+  assert.equal(w.localStorage.pocketTools,undefined,'nothing is remembered until it is moved');
+  for(const [wide,high] of [[390,844],[360,740],[820,1180],[844,390],[667,375],[1180,820],[1280,800]]){
+    const size=tools=>{const camera={size:256,...wholeMap(wide,high,wide<high?1.05:.88,tools)};return terrainScale(wide,high,camera)},usual=usualPlace(wide,high);
+    for(const other of ['left','bottom','right'])assert.ok(size(usual)>=size(other)-1e-9,`${wide}x${high}: ${other} would give a larger map than ${usual}`);
+  }
+  // The tests below begin with it at the left.
+  drag($('grip'),[60,800],[20,400]).drop();assert.equal(place(),'left');
+});
 test('the nearest side is the one the finger is closest to',()=>{
   for(const [x,y,side] of [[40,430,'left'],[350,430,'right'],[195,800,'bottom'],[60,810,'bottom'],[340,820,'bottom'],[30,600,'left'],[180,300,'left'],[210,300,'right']])
     assert.equal(sideOf(x,y,390,844),side,x+','+y);
@@ -40,9 +53,6 @@ test('it takes the shape of the place it is nearest to, before it is let go',()=
   const held=drag($('grip'),[40,300],[195,790]);assert.equal(place(),'bottom');
   finger('move',$('grip'),380,400);assert.equal(place(),'right');
   held.cancel();assert.equal(place(),'left');
-});
-test('until someone moves it, it stands at the left upright and along the bottom on a wide screen',()=>{
-  assert.equal(usualPlace(390,844),'left');assert.equal(usualPlace(844,390),'bottom');assert.equal(place(),'left');
 });
 test('the grip says what it is for',()=>{
   const grip=$('grip');
