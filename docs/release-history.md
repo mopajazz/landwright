@@ -836,6 +836,15 @@ The user reported the opacity dials as "completely gone", and the texture dials 
 - Windows up to 820 px high get closer spacing: tool buttons 36 px high instead of 44, less padding, and no BRUSH heading. Words keep their size.
 - Paint with Grass in headless Chromium, before and now. The paints end 45 and 43 px below the fold at 1366 × 625, and 30 and 28 at 1280 × 680. At 1366 × 768 and 1280 × 800 everything fits, as before. Not tried on a real Chromebook.
 
+### Studio: trees instead of a texture
+
+The user: "The trees in studio look terrible...please fix". Studio drew woodland as one noise texture: crowns under two cells wide at four dots a cell, all at one height and in nearly one green, faded out at the edges. It read as embossed turf, and in 3D it was stretched down the slopes. Draft [#62](https://github.com/mopajazz/landwright/pull/62) gave the same texture stronger colours, which made it look like beads; the shapes were the trouble, not the colours. Pocket already had single trees that match the approved picture in `docs/design/`, so Studio now uses those.
+
+- **Tuning.** The first try was too loud (yellow and teal), had gaps between crowns and shed specks around every wood. Colours were brought closer together, crowns deep in a wood grow up to 24% wider so that they close up, and density below 4% grows nothing.
+- **Pocket is unchanged.** The shared forest module, before and after, gives identical trees and shade on a 256 × 256 map.
+- **Speed** in headless Chromium with software graphics, one run each, main-thread ms before → after on a map with three woods: paint Forest at size 24 2650 → 3043, at size 80 5442 → 5722, Raise under trees 6446 → 7475, undo 495 → 699, pan up close 3752 → 4343, orbit in 3D 3268 → 4227, paint Forest in 3D 4854 → 6497. Slowest frames were within about 70 ms of the old ones. Not measured on a real graphics card or a Chromebook.
+- **Fallbacks**, looked at in headless Chromium: without WebGL 2, and without WebGL at all, the crowns are drawn on the ground. A 512 × 384 world works in 2D and 3D. **Not tried:** a real graphics card, a real Chromebook, touch, high-density screens.
+
 ### Deployment checks before v2.21.0
 
 Moved here from the handoff on December 27, 2026, as written.

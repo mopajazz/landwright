@@ -23,6 +23,10 @@ Trees avoid heights below sea level +2, neighboring height changes over 6 blocks
 
 Density is retained beneath unsuitable terrain: flood or steepen a woodland and trees disappear; restore suitable land and they return. Erase Forests to remove that saved density. Path blockers follow saved route geometry, so surface-erasing a path does **not** release its corridor; undo the Path commit to remove that record. Finished route editing/management is still future work.
 
+### In Studio
+
+Studio draws single trees, the same kind as Pocket: leafy trees, firs on high and steep ground, and bushes around the edge. In 3D they stand on the ground. Density goes from an open glade (about 25%) to a closed canopy (100%), and trees keep to the same land as above. The same map always grows the same trees. Brushes follow the ground under the trees. Wherever this page speaks of a canopy surface, it means the editor on GitHub Pages.
+
 ## Saves, exports and compatibility
 
 New project downloads/autosaves use **schema v5**, including a density value per map cell and a Forests visibility/lock state. Versions 1–4 still import. Their old dark-green Forest paint remains unchanged; it is not automatically converted into trees. Paint Forest over it to add woodland deliberately. Older application versions do not load v5 projects.
