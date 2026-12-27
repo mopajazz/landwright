@@ -3,7 +3,6 @@ import {BRUSHES,SOFT,box,brushShape,carryOver,raiseGround,sweep} from 'lw/brush-
 import {feathered,keepSculpting,linePass,sculpt,sculptAlong} from 'lw/strokes.mjs'
 import {brushPictures} from 'lw/brush-pictures.mjs'
 import {terrainScale,pickTerrain,pickAround,projectTerrain,sampleTerrain} from 'lw/pocket-camera.mjs'
-import {besideBrush} from 'lw/pocket-height.mjs'
 import {createShare} from 'lw/share-map.mjs'
 const $=s=>document.querySelector(s), canvas=$('canvas'), msg=$('#msg')
 let timer
@@ -1364,14 +1363,6 @@ function readPoint(q){
  heightBox.querySelector('b').textContent=h
  note.hidden=stroke.k!=='Flatten'
  note.textContent=note.hidden?'':off?Math.abs(off)+(off>0?' above target':' below target'):'at target'
- // Clear of the header, and of the tools when they stand at a side.
- if(!stroke.room){
-  const box=$('section').getBoundingClientRect()
-  stroke.room={x0:Math.max(12,tools==='left'?box.right+8:0),y0:$('header').getBoundingClientRect().bottom+10,x1:Math.min(W-12,tools==='right'?box.left-8:W),y1:H-12}
- }
- const place=besideBrush(points.values().next().value,radius*terrainScale(W,H,cam),{w:heightBox.offsetWidth,h:heightBox.offsetHeight},stroke.room,stroke.beside)
- stroke.beside=place.side
- heightBox.style.left=place.x+'px';heightBox.style.top=place.y+'px'
 }
 function anchor(p){
  let q=pick(p)
