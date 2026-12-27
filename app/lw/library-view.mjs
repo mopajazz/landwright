@@ -31,7 +31,7 @@ export function renderWorldCards(grid,model,actions){
    input.addEventListener('blur',()=>{if(input.isConnected)finish(true);});
    text.append(input);
   }else text.append(make(doc,'div',{class:'world-name',title:world.name},world.name));
-  text.append(make(doc,'div',{class:'world-sub'},`${relativeTime(world.edited,model.now)}`));
+  text.append(make(doc,'div',{class:'world-sub'},relativeTime(world.edited,model.now)));
   card.append(make(doc,'div',{class:'world-meta'},text,make(doc,'button',{type:'button',class:'world-more','data-action':'menu','aria-label':`Options for ${world.name}`,'aria-haspopup':'menu','aria-expanded':'false',onclick:e=>actions.menu(world.id,e.currentTarget)},'⋯')));
   grid.append(card);
  }

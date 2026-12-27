@@ -18,16 +18,16 @@ const PAINTS={
   path:()=>tool('path')
 };
 async function fresh(pick=PAINTS.sand){
-  await newMap({size:N});pick();set('size',24);set('opacity',100);brush('soft');
+  await newMap({w:N});pick();set('size',24);set('opacity',100);brush('soft');
   return state();
 }
 test('paint covers what its brush covers',async()=>{
   const before=await fresh();
   for(const kind of KINDS)for(const square of [false,true]){
     brush(kind,{square});press(64,64);turn(400);lift(64,64);
-    const after=state(),weigh=brushShape({kind,square},12),home=studio.size();let n=0;
+    const after=state(),weigh=brushShape({kind,square},12);let n=0;
     for(let i=0;i<N*N;i++){
-      const x=i%N,y=Math.floor(i/N),want=weigh(home.x+x,home.y+y,x-64,y-64);if(want)n++; // patterns are counted from the corner of the world
+      const x=i%N,y=Math.floor(i/N),want=weigh(x,y,x-64,y-64);if(want)n++;
       assert.ok(Math.abs(after.paintAlpha[i]-want)<.0002,`${kind} ${square?'square':'round'}: ${after.paintAlpha[i]} instead of ${want} at ${x}, ${y}`);
     }
     assert.ok(n>120);assert.equal(after.paint[cell(64,64)]===2||kind==='scattered',true);
@@ -95,7 +95,7 @@ test('River and Land work as always, whatever brush is in hand',async()=>{
   for(const [t,shiftKey] of [['river',false],['land',false],['land',true]]){
     const results=[];
     for(const [kind,options] of [['soft',{}],['scattered',{square:true,straight:true}],['sharp',{}]]){
-      await newMap({size:N});tool('raise');set('size',24);brush(kind,options);tool(t);
+      await newMap({w:N});tool('raise');set('size',24);brush(kind,options);tool(t);
       press(40,60,{shiftKey});move([40,60],[80,70],{ms:200,shiftKey});lift(80,70,{shiftKey});turn(100);
       const s=state();results.push(s.heights);assert.ok(s.heights.some(h=>Math.abs(h-80)>1),`${t} did nothing`);
     }

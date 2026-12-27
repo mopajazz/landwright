@@ -54,8 +54,8 @@ const shapes={
  },
  // Few and far between in a wide brush. A small one leaves more, or most taps
  // would fall in the gaps and do nothing.
- scattered(r,relief,grain){
-  const s=2.6*grain+r*.03,sparse=.50-.20*clamp((10-r/grain)/8)
+ scattered(r,relief){
+  const s=2.6+r*.03,sparse=.50-.20*clamp((10-r)/8)
   return (d,x,y)=>{
    const n=drift(x/s+17,y/s+40)*.74+drift(x/s*1.85+3,y/s*1.85+90)*.26,bar=sparse+.34*d*d*d
    return relief?.55*ease(bar,bar+.34,n)*Math.min(1,(1-d)*r):ease(bar,bar+.10,n)
@@ -63,10 +63,9 @@ const shapes={
  }
 }
 // Returns how strongly a brush of reach r acts, 0 to 1, on map cell (x, y),
-// which lies (dx, dy) from the middle of the brush. In Pocket a brush seen from
-// afar covers more ground, and grain says how many times more than up close.
-export function brushShape({kind,square=false,grain=1},r,relief=false){
- const shape=(Object.hasOwn(shapes,kind)?shapes[kind]:shapes.soft)(r,relief,grain)
+// which lies (dx, dy) from the middle of the brush.
+export function brushShape({kind,square=false},r,relief=false){
+ const shape=(Object.hasOwn(shapes,kind)?shapes[kind]:shapes.soft)(r,relief)
  return (x,y,dx,dy)=>{
   const d=(square?Math.max(Math.abs(dx),Math.abs(dy)):Math.sqrt(dx*dx+dy*dy))/r
   return d<1?shape(d,x,y):0
@@ -163,10 +162,6 @@ export function brushPatches(n,brush,r,relief,x,y){
 const LIFT={soft:1.35,rough:1.5}
 const dabHeight=(kind,r)=>15.7*r/(r+4)*(LIFT[kind]||1)
 
-// How far the front of a moving Soft brush takes to fade. Seen from afar it is as
-// long on screen as close by.
-export const tipOf=(brush,r)=>Math.min(r,10*(brush?.grain||1))
-
 // Raises (dir 1) or lowers (dir -1) the ground. It ends up at least so far from
 // pre, the ground before the stroke, and going over it again adds nothing. With
 // from null, the dab adds to what is there. A taper eases the front of a moving
@@ -174,7 +169,7 @@ export const tipOf=(brush,r)=>Math.min(r,10*(brush?.grain||1))
 // default about 68 degrees, so it makes cliffs and not needles.
 export function raiseGround(a,n,p,r,{brush,dir=1,push,pre,floor,ceiling,from=p,taper=false,steepest=spikeSlope(n)}){
  const start=from||p,tall=push/100*dabHeight(brush.kind,r),base=from?pre:a
- const dx=p.x-start.x,dy=p.y-start.y,long=Math.hypot(dx,dy),front=taper&&long?1/(long*tipOf(brush,r)):0
+ const dx=p.x-start.x,dy=p.y-start.y,long=Math.hypot(dx,dy),front=taper&&long?1/(long*Math.min(r,10)):0
  sweep(n,start,p,r,brush,(i,w,x,y)=>{
   if(front){
    const ahead=((x-p.x)*dx+(y-p.y)*dy)*front
@@ -216,8 +211,8 @@ const dabShare=(r,push)=>push*Math.max(1,12/r)**.6
 // for a bigger brush. A running total makes that quick at any size. One step can
 // only go as far as that average, so a strong push takes several.
 let total=new Float64Array(0)
-export function smoothGround(a,n,p,r,{push,from=p,grain=1}){
- const share=dabShare(r,push)/500,steps=clamp(Math.ceil(share),1,8),reach=clamp(Math.round(r*.36),2,Math.round(9*grain))
+export function smoothGround(a,n,p,r,{push,from=p}){
+ const share=dabShare(r,push)/500,steps=clamp(Math.ceil(share),1,8),reach=clamp(Math.round(r*.36),2,9)
  const {x0,y0,x1,y1}=box(n,from,p,r),{w:gw,h:gh}=dims(n)
  if(x1<x0||y1<y0)return
  const left=Math.max(0,x0-reach),top=Math.max(0,y0-reach),wide=Math.min(gw-1,x1+reach)-left+2,high=Math.min(gh-1,y1+reach)-top+2
