@@ -17,7 +17,7 @@ export const feathered=stroke=>raises(stroke)&&stroke.brush.kind==='soft'&&!stro
 // Works heights a, on map n, at p or all the way there from another point.
 export function sculpt(a,n,stroke,p,amount=1,from=p){
  const {tool,brush,r,strength,pre,floor,ceiling,target,edges}=stroke,push=strength*amount
- if(raises(stroke))raiseGround(a,n,p,r,{brush,dir:tool==='raise'?1:-1,push,pre,floor,ceiling,from,taper:feathered(stroke)})
+ if(raises(stroke))raiseGround(a,n,p,r,{brush,dir:tool==='raise'?1:-1,push,pre,floor,ceiling,from,taper:feathered(stroke),touched:stroke.touched})
  else if(tool==='smooth')smoothGround(a,n,p,r,{push,from})
  else flattenGround(a,n,p,r,{brush,push,from,target:Math.max(floor,Math.min(ceiling,target)),edges})
 }
