@@ -291,6 +291,9 @@ function pigment(k,f,atlas,p,out){
       t=clamp(.3+shelter*.65-slope*.2+ch*.12);
       r=mix(146,91,t);v=mix(139,115,t);b=mix(86,66,t);
       tone+=(atlas.tuft[p]-.2)*.16*(1+ch*.9);
+      // Let dry shoulders and sheltered grass read at the landscape scale.
+      const lush=clamp(.25+1.55*(shelter-.4)+wet*.36-slope*.77+(low-.5)*1.13+(m-.5)*.31);
+      r=mix(r,mix(171,59,lush),.42);v=mix(v,mix(150,98,lush),.42);b=mix(b,mix(94,67,lush),.46);
       if(up){t=up*clamp((m-.5)*3.5)*.55;r=mix(r,176,t);v=mix(v,160,t);b=mix(b,94,t);tone+=(atlas.tuft[fine]-.2)*.22*up;}
       break;
     case 2: // Ripples: flat pan ... crisp ripples over broad dunes
@@ -298,9 +301,22 @@ function pigment(k,f,atlas,p,out){
       if(up)tone+=Math.sin(y*.13+x*.05+low*5)*.07*up;
       t=wet*.24;r=mix(r,145,t);v=mix(v,137,t);b=mix(b,100,t);break;
     case 3: // Fractures: polished slab ... shattered, jointed rock
-      t=(1+Math.sin((h*.16+x*.027+y*.008+low*.35)*tau))*.5*(1-down*.7);
-      r=mix(117,158,t*.45);v=mix(126,155,t*.45);b=mix(119,137,t*.45);
-      tone+=g*.055*(1-down*.8)-shelter*.06-t**16*.12;
+      // Tilt the whole formation in world space. The same bed can surface
+      // on opposite walls of a cut. Suppress fine seams on very steep faces.
+      {
+        const exposure=clamp(slope*3.4+.12-shelter*.27);
+        const bed=h+.19*x-.095*y+2.2*(low-.5)+.42*(m-.5);
+        const phase=bed/23, unit=phase-Math.floor(phase);
+        const ledge=clamp(1-Math.abs(unit-.58)*10);
+        const seam=clamp(1-Math.abs(unit-.47)*16);
+        const thin=clamp(1-Math.abs(unit-.19)*22);
+        const mineral=clamp(.5+.45*Math.sin(phase*2.38)+.36*(low-.5)+.22*(m-.5));
+        const breakage=(1-.76*down)*(.42+.58*exposure);
+        const stain=clamp((shelter-.32)*1.7+wet*.45+(m-.5)*.72-slope*.25);
+        r=mix(95,178,mineral);v=mix(108,157,mineral);b=mix(112,125,mineral);
+        r=mix(r,86,stain*.62);v=mix(v,101,stain*.62);b=mix(b,66,stain*.62);
+        tone+=breakage*(.18*ledge-.27*seam-.16*thin*(1-slope)+.17*(m-.5))-.11*stain;
+      }
       if(up){
         const joints=atlas.crack[p]**2*clamp(up*1.6),hairline=atlas.crack[fine]**3*clamp(up*2-.8);
         tone+=atlas.rubble[p]*up*.4-joints*.46-hairline*.3;
@@ -312,6 +328,8 @@ function pigment(k,f,atlas,p,out){
       t=shelter*.035;r=mix(r,159,t);v=mix(v,182,t);b=mix(b,188,t);
       tone+=(g-.5)*.02*(1+down*3);break;
     case 6: // Clods: fine tilth ... rough clodded earth
+      const damp=clamp(wet*.62+shelter*.86+(low-.5)*.75);
+      r=mix(162,87,damp);v=mix(119,74,damp);b=mix(73,55,damp);
       tone+=(g-.5)*.16*(1+ch*.8)-shelter*.065;
       if(g>.78-up*.14){t=.35*(1+ch*.5);r=mix(r,164,t);v=mix(v,139,t);b=mix(b,104,t);}
       if(up)tone+=atlas.rubble[p]*up*.4;
@@ -337,7 +355,7 @@ function pigment(k,f,atlas,p,out){
     }
     case 10: // Cover: patchy moss over soil ... thick cushion
       t=clamp((low*.45+m*.28+wet*.24+shelter*.20-slope*.27-.26+ch*.3)*3.2);
-      r=mix(67,119,t);v=mix(72,143,t);b=mix(41,61,t);
+      r=mix(72,119,t);v=mix(70,144,t);b=mix(54,66,t);tone+=.14*(low-.5)-wet*.085;
       tone+=(atlas.tuft[p]-.16)*.33*(1+up*.6)+(g-.5)*.14;break;
     case 11: { // Heat: a dark crust with dull seams ... wide incandescent flows
       const fissure=clamp((atlas.crack[p]-.32+up*.22)*1.6*(1-down*.55))*(0.48+low*.52);
