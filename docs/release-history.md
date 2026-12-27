@@ -794,6 +794,18 @@ The user asked to add Share to Pocket and a height indicator while sculpting.
 - `tests/support/pocket.mjs` opens all of Pocket in a test for the first time, with a graphics card that draws nothing.
 - Checked in headless Chromium as a phone, a phone on its side, a tablet and a laptop. **Not tried:** a real phone, and its real share menu.
 
+### Pocket: a border around the map, and black beyond it
+
+The user: "there must be a border around the drawable area. I made the wrong call by surrounding the canvas with ocean. The affordances must be crystal clear where the map boundaries lie."
+
+- Built on the draft [#61](https://github.com/mopajazz/landwright/pull/61), a model on a table: the ocean and the made-up coast (`pocket-surround.mjs`) are gone, and the map is a block cut clean on four sides. The table, its light and its shadow are left out, and so is the haze over the far side: all three softened the edge. #61 is replaced by this.
+- The border is drawn as four strips just outside the map, always 2 px wide on screen. In 3D it is drawn twice: faintly over everything, then at full strength where nothing stands in front. Without the first, woods on the far side broke the line.
+- The whole map is now in view at the start. Upright, the tools stand along the left, so the map is drawn beside them and about a fifth smaller than the full width of a phone would allow. Moving the tools to the bottom would give that back.
+- The view could wander 24 cells past the map. That was harmless over the sea; close up on black it left an empty screen. The middle of the screen now stays on the map.
+- From the opening view, a flat view kept the zoom of 3D, and its taller square slid under the bars on a wide screen. It now shows the whole map.
+- Shared pictures are cropped to the map, without the border. On an upright phone the picture was mostly black otherwise.
+- Checked in headless Chromium with touch: phone, phone on its side, tablet and laptop, all five views. **Not tried:** a real phone.
+
 ### Studio: the dials back in view
 
 The user reported the opacity dials as "completely gone", and the texture dials with them. Nothing had stopped working: on December 24 both went behind a closed row, More, to make room for the paints.

@@ -7,7 +7,7 @@
 - **New world** in Studio asks for a name and **Land** or **Water**, like Pocket. Nothing else: no size, shape, theme, seed or relief, and nothing to read. No tour starts by itself; the tours are in Help.
 - Every new map is the same square, 256 × 256 points, so it opens in both apps. The numbers aren't shown.
 - A brush is a size on the map, whatever the zoom.
-- Nothing is said at the edge. In Pocket the edge lights up when a touch lands beyond it.
+- Nothing is said at the edge. In Pocket the edge lights up when a touch lands beyond it (replaced the same day by a border that always shows).
 - Downloads are named small, medium, large and extra large.
 
 ## Why it was slow
