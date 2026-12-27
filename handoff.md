@@ -37,7 +37,19 @@ No page links to Studio or Pocket yet. More in §4.9.
 1. **Two desktop editors.** The Pages editor and Studio now start the same way, use the same water and share one Worlds library. Keep both, or make Studio the only one?
 2. **Speed on real computers.** All measurements come from a cloud machine without a graphics card. The user has not yet said whether it feels faster.
 3. **Settlements and named places.** Parked, with a rough study in [#55](https://github.com/mopajazz/landwright/pull/55) to react to.
-4. **Light and shadow.** The next agreed visual step is written but not merged ([#54](https://github.com/mopajazz/landwright/pull/54)).
+4. **Studio visuals and brushes.** The December 27 studies are ready for review. See §11 for the branches and the order of the water changes.
+
+### Studio checkpoint · December 27, 2026
+
+**Pause here.** The live baseline is v2.21.0. The Studio experiments below are open drafts. The user asked for a handoff and is comfortable with the current delay while terrain settles. No further feature work was requested.
+
+**Keep four brushes.** Soft, Sharp, Rough and Scattered keep their visible names and previews. The user liked the branching landforms from the Ridge experiment and chose to improve Rough. Preserve the existing size and strength controls. The artist should be able to anticipate a stroke, get a better result than expected and repeat it deliberately. Paint can respond visually to slope and elevation. Changing sand to rock must leave the same sculpting gesture predictable.
+
+**What to try.** In the standalone `Landwright-Rough.html` preview, choose **Start on flat land**, draw a crooked line, lift and retrace it. The example uses three passes with Rough Raise at 116 blocks and 95% strength under Low Sun. These are demo settings. Compare a small shoreline cut and check that Undo restores each stroke. The file combines several studies and keeps its own local worlds. The individual PRs each cover a smaller change.
+
+**What happens on release.** Rough changes elevation while drawing. In [#65](https://github.com/mopajazz/landwright/pull/65), releasing Raise or Lower shapes branching detail within the stroke, with a lighter effect on small brushes. The existing ground animation takes about 0.7 seconds to settle when motion is enabled. With [#59](https://github.com/mopajazz/landwright/pull/59) enabled, slope lighting updates during drawing and cast shadows and ambient occlusion catch up afterward. Progressive erosion and reduced-resolution lighting during a stroke were discussed only.
+
+**Why the earlier examples looked different.** The Shorelight coast started with a generated heightmap (seed 4821, 29 erosion passes). The practice brush settings alone cannot reproduce it. Divide let a drawn spine guide generation, but replaced the entire landscape. The user rejected that interaction. Retain local edits, one-step undo and predictable behaviour across materials. No decision was made to launch a separate Pro edition.
 
 ### Contracts
 
@@ -551,12 +563,21 @@ Open pull requests (December 27, 2026):
 
 | PR | What | State |
 | --- | --- | --- |
+| [#65](https://github.com/mopajazz/landwright/pull/65) | Studio Rough on Raise and Lower, local drainage and matching previews | Draft · Review on flat land and existing terrain |
+| [#64](https://github.com/mopajazz/landwright/pull/64) | Soundings extends Hill shading under water | Draft · Based on #63. Review #63 first, then retarget #64 to main after #63 merges |
+| [#63](https://github.com/mopajazz/landwright/pull/63) | Shorelight adds shallow shelves, banks and current highlights | Draft · Uses existing water physics |
+| [#62](https://github.com/mopajazz/landwright/pull/62) | Strata materials and woodland colour | Draft · Studio |
+| [#61](https://github.com/mopajazz/landwright/pull/61) | Pocket map presentation | Draft · Separate Pocket work |
+| [#60](https://github.com/mopajazz/landwright/pull/60) | Four creative principles | Draft · Documentation |
+| [#59](https://github.com/mopajazz/landwright/pull/59) | Optional Low Sun for Studio | Draft · Adapts #54. Off by default in the PR |
 | [#55](https://github.com/mopajazz/landwright/pull/55) | Rough study for settlements, stamps and walls, outside the editor | Draft; no conflicts |
 | [#54](https://github.com/mopajazz/landwright/pull/54) | Cast shadows and ambient occlusion (visual pass, Feature 2 step A) | Draft; conflicts, written for v2.19 |
 | [#51](https://github.com/mopajazz/landwright/pull/51) | Bigger, more readable type on every screen (v2.20) | Conflicts, written for v2.19 |
 | [#49](https://github.com/mopajazz/landwright/pull/49) | Land rises out of the sea faster | Its settings are already on `main`; can be closed |
 | [#33](https://github.com/mopajazz/landwright/pull/33), [#22](https://github.com/mopajazz/landwright/pull/22), [#18](https://github.com/mopajazz/landwright/pull/18) | Older documentation | Check what still applies, then close |
 | [#3](https://github.com/mopajazz/landwright/pull/3) | First settlement brushes | Superseded by v2.9; can be closed |
+
+**Review status.** The Rough branch passed 499 automated tests on its own. The combined offline preview passed module loading, sculpting and undo checks in a simulated browser. Physical Chromebook, stylus, touch and real GPU rendering remain unverified. Review on modest hardware before claiming real-time performance. Reconcile both handoff copies when bringing the drafts together and rerun the suite on the combined code.
 
 Regression-tested behaviors to protect: imports accept 512 creeks and reject 513; parallel Shift + Land passes leave no thin wall; removeSpikes fixes walls, pits and two-cell slots but keeps wider ridges, valleys and one-sided cliffs, and is idempotent; one River pass makes a readable creek that stays behind a low lip while a deliberate droplet pour floods the meadow; creeks are continuous and never rise downstream; the river wand's carving is bounded per stroke, erosion happens only while drawing, deltas stay below sea level, the sea drains water, one stroke undoes in one step, and Relief locks block it; Path never changes heights and clears trees; Raise/Lower Strength strokes keep building, never pass the height range and never create needles past `spikeSlope`; 3D proportions are size-independent; zero paint opacity never disables sculpting; no preset-driven tool switching; per-stroke opacity caps; Flatten perimeter protection; coalesced frames and no per-pointer rasterization; real 3D picking at the water/canopy surface; safe route-draft cancellation; no route→sculpt fallthrough; middle-pan ordering; delayed erase-target reconciliation; clouds invisible before wrapping; water marks jittered, evenly spread and fully faded at cycle ends.
 
@@ -568,4 +589,4 @@ Regression-tested behaviors to protect: imports accept 512 creeks and reject 513
 
 **Storytelling — deferred** until the terrain tools are complete. Nothing is implemented or specified. Before building, revisit audience, structure, location linking, authoring, export and persistence with the user. Do not add narrative UI, AI services or accounts as an assumed next step.
 
-**Next work.** The agreed next direction (December 9, 2026) is the visual pass in [docs/plans/2026-12-09-visual-pass.md](docs/plans/2026-12-09-visual-pass.md): GPU lighting, graceful water, strata, detail and a carving tune-up. **Phase 0 is done** (December 10, 2026): the ground repaint dominates a River stroke, so Feature 2 (GPU lighting) comes next; its first step is written in the open draft [#54](https://github.com/mopajazz/landwright/pull/54), which needs bringing up to date with `main`. The plan was written for the Pages editor; whether it should land there or in Studio depends on the two-editors question in §0. Every visual-pass PR reruns `node studies/river-stroke-profile/profile.mjs` and compares with the *River stroke baseline* in `docs/release-history.md`. Its open questions for the user are listed at the end of that plan. Earlier candidates on record: reduce CPU cost of brush edits so 512 can leave experimental ([docs/terrain-resolution-512.md](docs/terrain-resolution-512.md)); the open UI items in §11; a CI workflow. Ask the user before starting any of them.
+**Visual pass reference.** The December 9 plan [docs/plans/2026-12-09-visual-pass.md](docs/plans/2026-12-09-visual-pass.md) was written for the Pages editor. Phase 0 identified ground repainting as the main River stroke cost. The Studio review now includes the lighting adaptation in [#59](https://github.com/mopajazz/landwright/pull/59) and the drafts in §11. The choice between desktop editors remains open. Every visual-pass PR reruns `node studies/river-stroke-profile/profile.mjs` and compares with the *River stroke baseline* in `docs/release-history.md`. Its open questions for the user are listed at the end of that plan. Earlier candidates on record: reduce CPU cost of brush edits so 512 can leave experimental ([docs/terrain-resolution-512.md](docs/terrain-resolution-512.md)); the open UI items in §11; a CI workflow. Ask the user before starting any of them.
