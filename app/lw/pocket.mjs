@@ -22,10 +22,10 @@ import {createCrowns,FIR_FOOT} from 'lw/pocket-crowns.mjs'
 import {createForest,mapBeds,PLANT,DETAIL,SUN} from 'lw/pocket-forest.mjs'
 import {mapStore,startHeights} from 'lw/pocket-maps.mjs'
 import {bringBack,grownReader} from 'lw/pocket-grown.mjs'
-import {firstLand} from 'lw/first-land.mjs'
+import {firstLand,withoutGraphics} from 'lw/first-land.mjs'
 // On the front page the tools are out of sight, and first-land.mjs has a say in what a
 // touch, a key and the wheel do.
-let first=document.body.classList.contains('intro')?{}:null
+let first=document.body.classList.contains('intro')?{}:null,storing=!first
 let viewID=0
 let extraCoats=new Map()
 let bed=new Float32Array(L),paint=new Float32Array(L),baseCoat=new Uint32Array(L),coverage=new Uint8Array(L).fill(255)
@@ -103,14 +103,15 @@ function showMap(s){labels=s.labels||[];special="";
  if(s.base){baseCoat.set(s.base);coverage.set(s.alpha);extraCoats=s.extra}
 }
 bed.set(startHeights('water',N))
+async function bringOldMaps(){if(store.list().some(m=>m.vault))await bringBack(store,grownReader(globalThis.indexedDB,storage),encodeWorld)}
 if(benchmark)started=true
 else if(!first){
- if(store.list().some(m=>m.vault))await bringBack(store,grownReader(globalThis.indexedDB,storage),encodeWorld)
+ await bringOldMaps()
  const id=store.active(),saved=id===null?null:readMap(id)
  if(saved){showMap(saved);project=id;mapName=store.list().find(m=>m.id===id).name;started=true}
 }
 function save(){
- if(first)return true
+ if(!storing)return true
  if(source){unsaved=true;return true}
  if(benchmark)return false
  if(project===null){
@@ -121,7 +122,7 @@ function save(){
  return false
 }
 const g=canvas.getContext('webgl2',{alpha:false,antialias:true})
-if(!g){say('Enable WebGL 2 to sculpt this landscape',1e8);throw Error('WebGL2 required')}
+if(!g){if(first)withoutGraphics();say('Enable WebGL 2 to sculpt this landscape',1e8);throw Error('WebGL2 required')}
 // Shared by the ground and the plants.
 const noiseCode=`
 float hash(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
@@ -1605,10 +1606,17 @@ function frame(t){
 if(benchmark)runBenchmark().catch(err=>{document.body.textContent='Test stopped · '+err.message})
 else {
  requestAnimationFrame(frame)
- if(first)first=firstLand({cam,size:N,sea,heights:()=>bed,
+ const ownBrush=presets.Land
+ if(first)first=firstLand({cam,size:N,sea,home,heights:()=>bed,
   look(view){Object.assign(cam,view);hover=null;redraw=true},
   // A new map of open water, with the Land brush at a set size.
-  water(size){presets.Land={...presets.Land||carryOver({grass:2}),size};newMap('water')}
+  water(size){presets.Land={...ownBrush||carryOver({grass:2}),size};newMap('water')},
+  // The island becomes a map like any other, and the visitor's own Land brush comes back.
+  keep(){
+   if(ownBrush)presets.Land=ownBrush;else delete presets.Land
+   storing=true;ui();save();bringOldMaps()
+  },
+  done(){first=null;ui()}
  })
  else if(!started)startScreen()
  if(new URLSearchParams(location.search).has('feather'))say('Soft sculpt · Drag to shape',2500)

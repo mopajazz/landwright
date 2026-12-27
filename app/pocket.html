@@ -192,11 +192,12 @@ body:not([data-tools=bottom]) nav button{height:clamp(40px,calc((100dvh - 232px)
 }
 /* The front page (lw/first-land.mjs): everything else is out of sight until Forge ahead. */
 #first{display:none}
-.intro #first{display:block;position:fixed;inset:0;z-index:5;pointer-events:none;color:#f8f4e7}
+:is(.intro,.arriving) #first{display:block;position:fixed;inset:0;z-index:5;pointer-events:none;color:#f8f4e7;transition:opacity .45s}
+.arriving #first{opacity:0}.arriving>:is(header,section,#quick){transition:opacity .7s .35s}
 body.intro{background:#0f3f4e}
 .intro>:not(#world,#first){visibility:hidden!important;opacity:0!important;pointer-events:none!important}
 .intro #world{opacity:0;transition:opacity .5s}.intro.awake #world{opacity:1}
-#first a{pointer-events:auto;color:inherit;font:500 14px system-ui,sans-serif;text-underline-offset:4px}
+#first a{color:inherit;font:500 14px system-ui,sans-serif;text-underline-offset:4px}
 #first :focus-visible{outline:3px solid #efbd68;outline-offset:4px}
 #skip{position:absolute;left:50%;top:14px;transform:translate(-50%,-80px);padding:12px 18px;border-radius:7px;background:#e4edc9;color:#16281c}
 #skip:focus{transform:translate(-50%,0)}
@@ -206,6 +207,12 @@ body.intro{background:#0f3f4e}
 #line{position:absolute;left:20px;right:20px;top:76%;margin:0;text-align:center;font:clamp(28px,3vw,38px) Georgia,serif;letter-spacing:-.02em;text-shadow:0 1px 14px #04161c;transition:opacity .5s}
 #hint{position:absolute;left:50%;top:46%;width:clamp(240px,64vmin,400px);height:auto;transform:translate(-50%,-50%);overflow:visible;stroke-width:inherit;transition:opacity .25s}
 .touched #line,.touched #hint{opacity:0}
+#first #forge{position:absolute;left:50%;top:82%;transform:translate(-50%,8px);display:flex;align-items:center;min-height:48px;padding:0 30px;border-radius:7px;background:#e4edc9;color:#16281c;font:600 16px system-ui,sans-serif;text-decoration:none;white-space:nowrap;visibility:hidden;opacity:0;transition:opacity .5s,transform .5s,visibility 0s .5s}
+#first #forge:hover{background:#fff5dc}#first #forge:active{background:#d3dfb2}
+.intro #skip{pointer-events:auto}
+.intro:is(.revealed,.plain) #forge{pointer-events:auto;visibility:visible;opacity:1;transform:translate(-50%,0);transition:opacity .5s,transform .5s}
+/* No WebGL 2: the name and a way in, and nothing that doesn't work. */
+.plain :is(#hint,#line){display:none}
 </style></head><body data-tools="bottom">
 <script>if(/\/(index\.html)?$/.test(location.pathname)||/[?&]first\b/.test(location.search)){document.body.classList.add('intro');document.title='Landwright'}</script>
 <div id="first">
@@ -213,6 +220,7 @@ body.intro{background:#0f3f4e}
 <div id="wordmark"><svg viewBox="0 0 104 56" aria-hidden="true"><use href="#rivercut"/></svg>Landwright</div>
 <svg id="hint" viewBox="72 300 256 226" aria-hidden="true"><path fill="none" stroke="#f6ecc6" stroke-width="5" opacity="0" d="M112 482C92 392 142 326 200 326C264 326 312 388 288 462C280 488 256 498 238 486"/><circle r="24" fill="#f6ecc622" stroke="#f3e2ae" stroke-width="1.6" opacity="0"/></svg>
 <p id="line">It’s just water.</p>
+<a id="forge" href="pocket.html">Forge ahead</a>
 </div>
 <canvas id="world" aria-label="Terrain"></canvas><div id="shade"></div><div id="placenames"></div><dialog id="labeler"><form><label>Place name<input required maxlength="60" autocomplete="off"></label><div><button type="button" id="deleteName">Delete</button><button type="button" id="cancelName">Cancel</button><button>Apply</button></div></form></dialog>
 <header><button id="logo" aria-label="Maps"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 104 56">

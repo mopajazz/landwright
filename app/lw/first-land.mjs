@@ -1,8 +1,16 @@
-// The front page: open water, with Pocket's tools out of sight. The first drag makes land.
-// Pocket draws everything and hands over what this needs; nothing here is stored.
-import {terrainScale} from 'lw/pocket-camera.mjs'
-const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>x<.5?4*x**3:1-(-2*x+2)**3/2
+// The front page: open water, with Pocket's tools out of sight. The first drag makes land,
+// the view pulls back to show the whole block, and Forge ahead brings the tools in around it.
+// Pocket draws everything and hands over what this needs. Nothing is stored before Forge ahead.
+import {projectTerrain,terrainScale} from 'lw/pocket-camera.mjs'
+const clamp=x=>Math.max(0,Math.min(1,x)),mix=(a,b,t)=>a+(b-a)*t,ease=x=>x<.5?4*x**3:1-(-2*x+2)**3/2
 const BRUSH=24,STEEP=1.3 // the size of the Land brush here, and how steeply the sea is seen
+const REAL=2.2*Math.PI*(BRUSH/2)**2 // a real piece of land, in cells: more than a tap or two
+const SOON=1100,LATER=4500,AWAY=2300,HOME=1000 // the waits after a lift, and the two flights, in ms
+// Pocket needs WebGL 2. Studio doesn't.
+export function withoutGraphics(){
+ document.body.classList.add('plain')
+ for(const id of ['skip','forge'])document.getElementById(id).setAttribute('href','studio.html')
+}
 export function firstLand(pocket){
  const {cam,size:N,sea}=pocket,page=document.body,$=id=>document.getElementById(id)
  const still=matchMedia('(prefers-reduced-motion: reduce)')
@@ -11,7 +19,59 @@ export function firstLand(pocket){
   const W=innerWidth,H=innerHeight,cover=Math.max(W/(N-1),H/((N-1)*Math.sin(STEEP)))*1.08
   return {yaw:0,pitch:STEEP,panX:0,panY:-H*.07,zoom:cover/terrainScale(W,H,{zoom:1,size:N})}
  }
- const landed=()=>pocket.heights().some(h=>h>sea)
+ function island(){
+  let n=0,x=0,y=0
+  pocket.heights().forEach((h,i)=>{if(h>sea){n++;x+=i%N;y+=i/N|0}})
+  return {n,x:n?x/n:N/2,y:n?y/n:N/2}
+ }
+ // The whole block, turned, leaning towards the island. On a phone its corners run off the sides.
+ function far(){
+  const W=innerWidth,H=innerHeight,view={size:N,yaw:-.5,pitch:.62,panX:0,panY:0}
+  view.zoom=Math.min(.56*H/215,1.45*W/347)/terrainScale(W,H,{zoom:1,size:N})
+  const land=island(),middle=projectTerrain(mix(N/2,land.x,.6),mix(N/2,land.y,.6),sea,W,H,view)
+  return {...view,panX:W/2-middle.x,panY:H*.37-middle.y}
+ }
+ // One thing happens at a time: a wait or a flight, and starting another ends it. They run on
+ // the frame clock, so nothing plays out in a tab nobody is looking at.
+ let phase='water',run=0
+ function wait(ms,then){
+  const mine=++run,until=performance.now()+ms
+  const look=()=>{if(mine===run)performance.now()<until?requestAnimationFrame(look):then()}
+  requestAnimationFrame(look)
+ }
+ function fly(to,ms,then){
+  const mine=++run,from={...cam},began=performance.now()
+  if(still.matches)ms=0
+  const move=()=>{
+   if(mine!==run)return
+   const u=ms?clamp((performance.now()-began)/ms):1,e=ease(u),view={zoom:from.zoom*(to.zoom/from.zoom)**e}
+   for(const key of ['yaw','pitch','panX','panY'])view[key]=mix(from[key],to[key],e)
+   pocket.look(view)
+   if(u<1)requestAnimationFrame(move);else then()
+  }
+  move()
+ }
+ // The wordmark leaves its corner and settles under the block.
+ function settleName(ms){
+  const mark=$('wordmark'),W=innerWidth,scale=Math.min(2.15,(W-48)/mark.offsetWidth)
+  mark.style.transition=ms&&!still.matches?`transform ${ms}ms cubic-bezier(.6,0,.2,1) ${ms*.45}ms`:'none'
+  mark.style.transform=`translate(${(W-mark.offsetWidth*scale)/2}px,${innerHeight*.73-mark.offsetHeight*scale/2}px) scale(${scale})`
+ }
+ function onBlock(){phase='block';page.classList.add('revealed')}
+ function pullBack(){phase='flying';settleName(1500);fly(far(),AWAY,onBlock)}
+ function arrive(){
+  $('first').remove();page.classList.remove('arriving','touched','revealed','awake');pocket.done()
+ }
+ $('forge').onclick=e=>{
+  e.preventDefault()
+  if(phase!=='block')return
+  phase='arriving';pocket.keep()
+  const here={...cam};pocket.home();const whole={...cam};pocket.look(here)
+  page.classList.add('arriving');page.classList.remove('intro')
+  // From here on this is Pocket, and a reload opens the island.
+  window.history.replaceState(null,'','pocket.html');document.title='Landwright Pocket'
+  fly(whole,HOME,arrive)
+ }
  // The hint: a ring presses the water and glides along an open hook, then rests. It never draws.
  const [trail,ring]=$('hint').children
  let from=performance.now()+900,hinting=false
@@ -34,11 +94,23 @@ export function firstLand(pocket){
  return {
   // Whether a touch may draw: one finger or the left button, and nothing else.
   down(e){
-   if(!e.isPrimary||e.button!==0||e.shiftKey)return false
+   if(!e.isPrimary||e.button!==0||e.shiftKey||phase==='flying'||phase==='arriving')return false
+   if(phase==='water')run++
    page.classList.add('touched')
    return true
   },
-  lifted(){if(!landed()){page.classList.remove('touched');startHint()}},
-  resized(){pocket.look(near())}
+  lifted(){
+   if(phase!=='water')return
+   const {n}=island()
+   if(n)wait(n>REAL?SOON:LATER,pullBack)
+   else{page.classList.remove('touched');startHint()}
+  },
+  // Pocket has just centred the map for the new window.
+  resized(){
+   if(phase==='water')return pocket.look(near())
+   run++
+   if(phase==='arriving')return arrive()
+   pocket.look(far());settleName(0);onBlock()
+  }
  }
 }
