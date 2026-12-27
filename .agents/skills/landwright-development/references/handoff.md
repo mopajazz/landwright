@@ -35,9 +35,9 @@ No page links to Studio or Pocket yet. More in §4.9.
 **Not settled**
 
 1. **Two desktop editors.** The Pages editor and Studio now start the same way, use the same water and share one Worlds library. Keep both, or make Studio the only one?
-2. **Speed on real computers.** All measurements come from a cloud machine without a graphics card. The user has not yet said whether it feels faster.
+2. **Speed on real computers.** The user finds the set canvas "insanely faster and more responsive" (December 27, 2026). All measurements still come from a cloud machine without a graphics card, and nothing has been tried on a school Chromebook.
 3. **Settlements and named places.** Parked, with a rough study in [#55](https://github.com/mopajazz/landwright/pull/55) to react to.
-4. **Light and shadow.** The next agreed visual step is written but not merged ([#54](https://github.com/mopajazz/landwright/pull/54)).
+4. **Studio's new look.** Low sun lighting, strata, ground textures and shorelines are written as drafts and not merged ([#59](https://github.com/mopajazz/landwright/pull/59), [#62](https://github.com/mopajazz/landwright/pull/62), [#63](https://github.com/mopajazz/landwright/pull/63)). See the end of §4.9.
 
 ### Contracts
 
@@ -313,6 +313,15 @@ Designs, in order: [land first](https://github.com/mopajazz/landwright/blob/main
 
 **Speed.** Main-thread work in Studio for the same actions, growing map against set canvas (Chromium, no graphics card, one run each, ms): new map 879 → 145, Raise up close 2072 → 1368, Raise zoomed out 5314 → 3345, undo 359–455 → 165–174. Pocket was not measured.
 
+**Waiting for review: Studio's new look.** None of this is on `main` or live yet. Four drafts from ChatGPT/Codex, each made separately from `main`. All of it is drawn, never saved: heights, paint, woods, water and undo stay as they are. Pocket and the Pages editor don't change, so a world opened in both desktop editors will look different in each.
+
+- **Strata** ([#62](https://github.com/mopajazz/landwright/pull/62)). Bedrock is drawn as tilted layers of warm and cool rock instead of plain grey. The layers follow height and place, so a cut through a ridge shows the same bands on both sides. Bare ground between heights 145 and 180 is drawn as bedrock, so mountains in existing worlds change colour too, painted or not.
+- **Creative textures** (also [#62](https://github.com/mopajazz/landwright/pull/62)). Grass runs from dry shoulders to greener hollows, loam darkens where it is damp or sheltered, and moss has new colours. Woods have warmer tops and darker, cooler gaps.
+- **Low sun** ([#59](https://github.com/mopajazz/landwright/pull/59)). A switch under Hill shading, off at each start. It works in Terrain view with Relief and Hill shading on, in 2D and 3D. Hills cast long shadows and hollows darken (`ground-light.mjs`). During a stroke only the slope light follows the brush; the shadows settle just after. It carries the earlier draft [#54](https://github.com/mopajazz/landwright/pull/54) over to Studio. **To fix before merging:** thin ridges cast striped shadows, because the shadow test steps over them; shadows stop at the edge of a forest; and everything taller than about 70 above its surroundings casts the same short shadow with a blunt end.
+- **Shorelight** ([#63](https://github.com/mopajazz/landwright/pull/63)). Shallow shelves show as jade fading to deep blue, and fast water is brighter. Terrain view only.
+
+The four merge with each other without conflicts in the code. Measurements are in the [release history](https://github.com/mopajazz/landwright/blob/main/docs/release-history.md).
+
 ## 5. Iconography and accessibility
 
 Tool icons are original inline SVG from `icons.mjs`: 24×24 viewBox, **one plain mark per tool** (v2.19, at the user's request), stroke 2.4–2.8, rounded caps/joins, drawn in the foreground colour at 20px in the tool grid (28px in the collapsed rail). Marks: Raise caret up, Lower caret down, Smooth wave, Flatten line, River one winding line, Land island outline, Path dashed line, Paint solid dot; Settings stays sliders. Raise and Lower differ only by direction, so the large label beside each mark carries the meaning (the older rule against arrow-only distinctions is met by the labels, accessible names, key badges, tooltips and pressed states). Icons are decorative (`aria-hidden`). Toolbox labels, the New world size/shape/start choices and the cursor height use **Atkinson Hyperlegible** (Google Fonts, falling back to DM Sans), chosen for legibility at small sizes.
@@ -552,8 +561,13 @@ Open pull requests (December 27, 2026):
 
 | PR | What | State |
 | --- | --- | --- |
+| [#63](https://github.com/mopajazz/landwright/pull/63) | Studio: shallow shelves and shoreline (Shorelight) | Draft; §4.9 |
+| [#62](https://github.com/mopajazz/landwright/pull/62) | Studio: strata, ground textures and deeper woods | Draft; §4.9 |
+| [#61](https://github.com/mopajazz/landwright/pull/61) | Pocket: the map is a model on a table | Draft; waiting for the user to try it |
+| [#60](https://github.com/mopajazz/landwright/pull/60) | Four tests for a creative tool, for §3 of this handoff | Draft; text only |
+| [#59](https://github.com/mopajazz/landwright/pull/59) | Studio: optional Low sun lighting | Draft; three fixes needed first, §4.9 |
 | [#55](https://github.com/mopajazz/landwright/pull/55) | Rough study for settlements, stamps and walls, outside the editor | Draft; no conflicts |
-| [#54](https://github.com/mopajazz/landwright/pull/54) | Cast shadows and ambient occlusion (visual pass, Feature 2 step A) | Draft; conflicts, written for v2.19 |
+| [#54](https://github.com/mopajazz/landwright/pull/54) | Cast shadows and ambient occlusion (visual pass, Feature 2 step A) | Replaced by [#59](https://github.com/mopajazz/landwright/pull/59) for Studio; close it once that is merged |
 | [#51](https://github.com/mopajazz/landwright/pull/51) | Bigger, more readable type on every screen (v2.20) | Conflicts, written for v2.19 |
 | [#49](https://github.com/mopajazz/landwright/pull/49) | Land rises out of the sea faster | Its settings are already on `main`; can be closed |
 | [#33](https://github.com/mopajazz/landwright/pull/33), [#22](https://github.com/mopajazz/landwright/pull/22), [#18](https://github.com/mopajazz/landwright/pull/18) | Older documentation | Check what still applies, then close |
@@ -569,4 +583,4 @@ Regression-tested behaviors to protect: imports accept 512 creeks and reject 513
 
 **Storytelling — deferred** until the terrain tools are complete. Nothing is implemented or specified. Before building, revisit audience, structure, location linking, authoring, export and persistence with the user. Do not add narrative UI, AI services or accounts as an assumed next step.
 
-**Next work.** The agreed next direction (December 9, 2026) is the visual pass in [docs/plans/2026-12-09-visual-pass.md](https://github.com/mopajazz/landwright/blob/main/docs/plans/2026-12-09-visual-pass.md): GPU lighting, graceful water, strata, detail and a carving tune-up. **Phase 0 is done** (December 10, 2026): the ground repaint dominates a River stroke, so Feature 2 (GPU lighting) comes next; its first step is written in the open draft [#54](https://github.com/mopajazz/landwright/pull/54), which needs bringing up to date with `main`. The plan was written for the Pages editor; whether it should land there or in Studio depends on the two-editors question in §0. Every visual-pass PR reruns `node studies/river-stroke-profile/profile.mjs` and compares with the *River stroke baseline* in `docs/release-history.md`. Its open questions for the user are listed at the end of that plan. Earlier candidates on record: reduce CPU cost of brush edits so 512 can leave experimental ([docs/terrain-resolution-512.md](https://github.com/mopajazz/landwright/blob/main/docs/terrain-resolution-512.md)); the open UI items in §11; a CI workflow. Ask the user before starting any of them.
+**Next work.** The agreed next direction (December 9, 2026) is the visual pass in [docs/plans/2026-12-09-visual-pass.md](https://github.com/mopajazz/landwright/blob/main/docs/plans/2026-12-09-visual-pass.md): GPU lighting, graceful water, strata, detail and a carving tune-up. **Phase 0 is done** (December 10, 2026): the ground repaint dominates a River stroke, so Feature 2 (GPU lighting) comes next; its first step is now in review for Studio as **Low sun** ([#59](https://github.com/mopajazz/landwright/pull/59)), beside strata ([#62](https://github.com/mopajazz/landwright/pull/62)) and shorelines ([#63](https://github.com/mopajazz/landwright/pull/63)); see §4.9. The plan was written for the Pages editor; whether it should land there or in Studio depends on the two-editors question in §0. Every visual-pass PR reruns `node studies/river-stroke-profile/profile.mjs` and compares with the *River stroke baseline* in `docs/release-history.md`. Its open questions for the user are listed at the end of that plan. Earlier candidates on record: reduce CPU cost of brush edits so 512 can leave experimental ([docs/terrain-resolution-512.md](https://github.com/mopajazz/landwright/blob/main/docs/terrain-resolution-512.md)); the open UI items in §11; a CI workflow. Ask the user before starting any of them.
