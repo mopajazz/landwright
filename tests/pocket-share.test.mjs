@@ -18,7 +18,7 @@ function browser({shares=true}={}){
 }
 const finish=async()=>{for(let i=0;i<4;i++){turn(50);await settle()}};
 const share=async()=>{if($('sharedialog').open)$('sharedialog').close();$('share').click();await finish()};
-start('Land','Sculpt','Raise');
+start('Land','Raise');
 
 test('Share stands in the header, by name for anyone who cannot see the picture on it',()=>{
  assert.ok($('share').closest('header'));assert.equal($('share').getAttribute('aria-label'),'Share');

@@ -6,7 +6,7 @@ const label=()=>$('height'),number=()=>+label().querySelector('b').textContent,n
 const shown=()=>!label().hidden&&!label().classList.contains('gone');
 
 test('raising shows the height under the finger, and it climbs while you hold',()=>{
- start('Land','Sculpt','Raise');
+ start('Land','Raise');
  assert.equal(label().hidden,true);
  touch('down',250,400);turn(120);
  assert.ok(shown());assert.match(label().textContent,/^Height\s*\d+$/);
@@ -41,17 +41,17 @@ test('a second finger moves the map, so the number goes at once',()=>{
  touch('up',250,400);touch('up',300,500,{id:2});turn(60);assert.equal(label().hidden,true);
 });
 test('Flatten also says how far the ground is from its target',()=>{
- phone.press('Flatten',doc.querySelector('aside'));
+ phone.press('Flatten',doc.querySelector('nav'));
  $('target').value='70';$('target').oninput();
  touch('down',200,510);turn(17);
  assert.equal(note().hidden,false);assert.match(note().textContent,/^\d+ above target$/);
  turn(8000);assert.equal(note().textContent,'at target');assert.equal(number(),70);
  touch('up',200,510);turn(50);
- phone.press('Raise',doc.querySelector('aside'));touch('down',250,300);turn(60);
+ phone.press('Raise',doc.querySelector('nav'));touch('down',250,300);turn(60);
  assert.equal(note().hidden,true);touch('up',250,300);turn(60);
 });
 test('digging a lake shows it too; painting and drawing land do not',()=>{
- phone.press('Water',doc.querySelector('nav'));phone.press('Lake',doc.querySelector('aside'));
+ phone.press('Lake',doc.querySelector('nav'));
  touch('down',250,300);turn(60);assert.ok(shown());assert.ok(number()<62,'a lake bed lies below the sea');
  touch('up',250,300);turn(1500);
  for(const group of ['Paint','Land']){

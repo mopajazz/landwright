@@ -81,8 +81,8 @@ test('it can be picked up by any tool, without choosing that tool or drawing on 
   const beside=across();assert.ok(beside[0]<=14&&beside[1]<=310,JSON.stringify(beside));
 });
 test('a tap that slips a little still chooses the tool',()=>{
-  finger('down',tool('Sculpt'),350,400);finger('move',tool('Sculpt'),354,404);finger('up',tool('Sculpt'),354,404);tool('Sculpt').click();
-  assert.equal(tool('Sculpt').className,'sel');assert.equal(place(),'right');
+  finger('down',tool('Raise'),350,400);finger('move',tool('Raise'),354,404);finger('up',tool('Raise'),354,404);tool('Raise').click();
+  assert.equal(tool('Raise').className,'sel');assert.equal(place(),'right');
   tap(tool('Land'));assert.equal(tool('Land').className,'sel');
 });
 test('a tap on the grip offers the other two places, for anyone who would rather not drag',()=>{
@@ -105,7 +105,7 @@ test('it stays where you put it when the phone is turned',()=>{
   assert.equal(spots.hidden,true,'the places offered were for the other way up');
 });
 test('settings that were open are open again after a move',()=>{
-  tap(tool('Sculpt'));assert.ok($('bar').classList.contains('open'));
+  tap(tool('Raise'));$('adjust').click();assert.ok($('bar').classList.contains('open'));
   const held=drag($('grip'),[350,300],[195,790]);assert.ok(!$('bar').classList.contains('open'));
   held.drop();assert.ok($('bar').classList.contains('open'));$('close').click();
   drag($('grip'),[195,800],[30,400]).drop();assert.ok(!$('bar').classList.contains('open'));
