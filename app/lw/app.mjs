@@ -100,7 +100,8 @@ const easing=()=>!document.hidden&&!motionQuery?.matches;
 function terrainBed(){return easing()?relief.begin(heights):heights;}
 function landRelief(){const box=boxOf(relief.flush(heights));if(box){wakeWater(box);refresh(box);}}
 function markWet(i){if(!aimedLine?.pre&&field.depth[i]>WET){wet[i]=1;const x=i%N,y=(i-x)/N;wetBox=wetBox?{x0:Math.min(wetBox.x0,x),y0:Math.min(wetBox.y0,y),x1:Math.max(wetBox.x1,x),y1:Math.max(wetBox.y1,y)}:{x0:x,y0:y,x1:x,y1:y};}}
-function dryWet(){if(!wetBox)return;let any=false;for(let y=wetBox.y0;y<=wetBox.y1;y++)for(let x=wetBox.x0,i=y*N+x;x<=wetBox.x1;x++,i++){const v=wet[i];if(v>0){wet[i]=field.depth[i]>WET?v:Math.max(0,v-WET_DRY);if(wet[i]>0)any=true;}}waterBox=join(waterBox,boxOf(wetBox));if(!any)wetBox=null;}
+// Ground still under water once the water has come to rest stays there: nothing to dry.
+function dryWet(){if(!wetBox)return;let any=false;for(let y=wetBox.y0;y<=wetBox.y1;y++)for(let x=wetBox.x0,i=y*N+x;x<=wetBox.x1;x++,i++){const v=wet[i];if(v>0){wet[i]=field.depth[i]>WET?(field.awake?v:0):Math.max(0,v-WET_DRY);if(wet[i]>0)any=true;}}waterBox=join(waterBox,boxOf(wetBox));if(!any)wetBox=null;}
 // One frame of easing: move the bed, let the water react, redraw the ground.
 function stepRelief(time){
  if(!relief.active){lastReliefFrame=null;return;}

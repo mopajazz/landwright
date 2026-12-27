@@ -52,3 +52,16 @@ test('maps of other sizes still open, also those from when the map could grow',a
   assert.equal(s.heights[at],90);
  }
 });
+
+test('land drawn on Water comes out dry, and then the page comes to rest',async()=>{
+ await choose('water');studio.motion.matches=false;
+ studio.tool('land');studio.set('size',42);
+ studio.pointer('pointerdown',80,128);
+ for(let x=84;x<=170;x+=4){studio.pointer('pointermove',x,128+Math.round(Math.sin(x/16)*12));turn()}
+ studio.pointer('pointerup',170,128);turn(9000);
+ const bed=studio.app.liveBed(),depth=studio.app.waterDepth();let land=0,wet=0;
+ for(let i=0;i<bed.length;i++)if(bed[i]>63){land++;if(depth[i]>.05)wet++}
+ assert.ok(land>1000,`${land} cells of land`);assert.equal(wet,0);
+ assert.equal(studio.pending(),0,'nothing left to animate');
+ studio.motion.matches=true;
+});
