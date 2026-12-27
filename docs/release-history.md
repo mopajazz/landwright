@@ -1,5 +1,11 @@
 # Landwright release history
 
+## Studio review — Shorelight (unreleased)
+
+Terrain view uses the same depth, current, wet banks and suspended soil as before. A lookup table brings out submerged shelves. Bank coverage and broken highlights use the surrounding water and a stable cell pattern, with no animation timer. The water surface still comes from writeWater. A small dirty rectangle includes its immediate neighbours so shoreline changes match a full repaint. Larger worlds keep one texel per cell. Check a narrow crossing in plan and 3D, change views, then export the same coastline.
+
+## Archive
+
 Engineering notes for each release, moved out of [`handoff.md`](../handoff.md) on November 21, 2026. They are kept for context: why decisions were made, what was measured, and what was rejected. **They are not the current specification.** Later sections supersede earlier ones, and `handoff.md` plus the source and tests describe the app as it is now.
 
 Section numbers match the old handoff so existing references still resolve. Text was kept as written, except that run-together words and numbers were separated and machine-specific `/tmp` and `/workspace` paths were removed.
