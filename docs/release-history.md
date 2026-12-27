@@ -4,6 +4,10 @@ Engineering notes for each release, moved out of [`handoff.md`](../handoff.md) o
 
 Section numbers match the old handoff so existing references still resolve. Text was kept as written, except that run-together words and numbers were separated and machine-specific `/tmp` and `/workspace` paths were removed.
 
+## Studio material and woodland colour study (pending review)
+
+The Strata study's grass, bedrock, loam and moss pigments now run in Studio's existing material painter. The woodland pass uses the same crown tile and height samples for local contrast. Both work with the existing hill shading independently of the Low Sun proposal. No sample world, comparison screen or extra controls ship with these changes. Check a cut through Bedrock and paint a forest around a clearing in 2D and 3D. Check a physical Chromebook before drawing conclusions about frame pacing.
+
 ## 14. UI review — November 17, 2026 (v2.1)
 
 A critical review of the live app compared the UI against this handoff. The interaction model (tool/footprint/material independence, route draft safety) was sound. The layout did not reflect it. Findings and their resolution:
