@@ -45,7 +45,7 @@ export const TOURS = [
   {id:'share', title:'Views, sharing and downloads', summary:'Map styles, posting a picture, and files to keep.', steps:[
     {target:parentOf('[data-view="terrain"]'), title:'Map styles', body:'Terrain, Heightmap, Biomes and Parchment, an inked style with its own brushes.'},
     {target:'#preview3d-wrap', title:'Live 3D preview', body:'Drag it to turn the world. Open 3D switches the whole workspace.'},
-    {target:'#share', title:'Share', body:'Makes a picture of the map as you see it from above. Pick a site and the picture is copied for you to paste into your post.'},
+    {target:'#share', title:'Share', body:'Makes a picture of what you see, the flat map or your 3D view. Pick a site and the picture is copied for you to paste into your post.'},
     {target:'#download', title:'Download', body:'Saves the map as a picture, a PDF page to print, or a heightmap for other programs.'},
     {target:'#worlds', title:'Artwork and backups', body:'In Worlds, each world’s menu downloads a map image (small to extra large), a heightmap, or a backup file.'},
     {target:['#save-badge','#save-status'], title:'Saving', body:'Your work saves in this browser as you go. Download a backup file from Worlds to keep a copy anywhere else.'},

@@ -777,6 +777,7 @@ The user asked to remove the Print button and to have a share button for social 
 
 - X, Bluesky and Threads document links that fill in text and an address, never a picture, and maps have no public address. So Share copies the picture and opens the site. Saving the picture is always there as the way that works everywhere.
 - X takes pictures up to 5 MB. Plain grass makes 4.37 MB at the usual size, and a made-up map covered in woods and hills went over, so a shared picture is made only as much smaller as it needs (that map: 4.59 MB).
+- In 3D, Share sends the 3D view (the user's choice). The frame on screen is drawn once more at up to 2048 px, so it also works without a graphics card, and any later change to the 3D look shows in shared pictures too.
 - The PDF is written by hand (`map-files.mjs`): one page, one JPEG, about 0.25 MB for a small island. `pdfinfo`, `pdftoppm` and pypdf in strict mode read it.
 - The two words need about 90 px more than the Print icon did. The header tightens earlier: labels of the theme and help buttons go below 1750 px, the autosave badge below 1600, closer spacing below 1490, and two rows from 1359 px down (1329 before). At 1366 px it is still one row. Measured at 32 widths from 340 to 1920 px.
 - Messages about downloads from Worlds no longer count pixels.

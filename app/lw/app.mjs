@@ -1176,17 +1176,34 @@ document.addEventListener('pointerdown',e=>{if(!downloadMenu.hidden&&!downloadMe
 document.defaultView?.addEventListener('resize',()=>toggleDownloads(false));
 // X takes pictures up to 5 MB. A map full of detail is made only as much smaller as it needs.
 const SHARED_BYTES=4.8e6;
+// The 3D view as it stands on screen, drawn once more at the size of a picture and
+// without the brush. The picture is taken and the screen drawn again in one go, so
+// nothing is seen of it.
+async function picture3D(longest){
+ const time=await new Promise(requestAnimationFrame),w=mini.clientWidth,h=mini.clientHeight,larger=longest/Math.max(w,h),brush=brushPosition;
+ const picture=document.createElement('canvas'),c=picture.getContext('2d');
+ picture.width=Math.round(w*larger);picture.height=Math.round(h*larger);
+ try{
+  for(const layer of [glCanvas,mini]){layer.width=picture.width;layer.height=picture.height}
+  mc.setTransform(larger,0,0,larger,0,0);
+  brushPosition=null;frameRequested=true;renderFrame(time);
+  c.fillStyle=document.defaultView.getComputedStyle(mini.closest('.workspace')).backgroundColor;c.fillRect(0,0,picture.width,picture.height);
+  if(!glCanvas.hidden)c.drawImage(glCanvas,0,0);
+  c.drawImage(mini,0,0);
+ }finally{brushPosition=brush;resize();renderFrame(time)}
+ return picture;
+}
 async function sharedPicture(){
  finishStroke();await nextFrame();
  for(let wide=2048;;){
-  const blob=await canvasBlob(composeMap(wide));
+  const blob=await canvasBlob(workspaceMode==='3d'?await picture3D(wide):composeMap(wide));
   if(!blob||blob.size<=SHARED_BYTES)return blob;
   wide=Math.floor(wide*Math.sqrt(.94*SHARED_BYTES/blob.size));
  }
 }
 const openShare=createShare(document,{
  picture:sharedPicture,
- fileName:()=>slug()+'-map.png',save:download
+ fileName:()=>slug()+(workspaceMode==='3d'?'-3d.png':'-map.png'),save:download
 });
 $('share').onclick=openShare;
 $('panel-toggle').onclick=()=>{let open=$('right-panel').classList.toggle('mobile-open');$('panel-toggle').setAttribute('aria-expanded',open);resize();if(open)terrainPreview.schedule({immediate:true});};

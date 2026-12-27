@@ -184,6 +184,31 @@ test('sharing again starts afresh, with the map as it is now',async()=>{
  assert.match(says(),/pick a site/i);assert.notEqual($('share-picture').src,first);
 });
 
+test('in 3D Share sends the view you have turned to, and the flat map again in 2D',async()=>{
+ const made=[],real=w.HTMLCanvasElement.prototype.toBlob,screen=()=>[$('preview').width,$('preview').height];
+ w.HTMLCanvasElement.prototype.toBlob=function(give){made.push(this);give(new Blob(['image'],{type:'image/png'}))};
+ try{
+  $('mode3d').click();turn(100);const before=screen();
+  browser();await share();
+  assert.deepEqual([made[0].width,made[0].height],[2048,1536],'the shape of the window, large');
+  assert.deepEqual(screen(),before,'the view on screen is as it was');
+  $('share-save').click();assert.equal(saved[0].name,$('worldname').value+'-3d.png');
+  $('sharedialog').close();$('mode2d').click();turn(100);made.length=0;
+  browser();await share();
+  assert.equal(made[0].width,made[0].height);
+  $('share-save').click();assert.equal(saved[0].name,$('worldname').value+'-map.png');
+ }finally{w.HTMLCanvasElement.prototype.toBlob=real;$('sharedialog').close();$('mode2d').click();turn(100)}
+});
+
+test('a 3D view full of detail is made smaller too, without changing its shape',async()=>{
+ browser();const made=[],real=w.HTMLCanvasElement.prototype.toBlob;
+ w.HTMLCanvasElement.prototype.toBlob=function(give){made.push([this.width,this.height]);give({size:this.width*this.height*2.4,type:'image/png'})};
+ try{$('mode3d').click();turn(100);await share();$('share-copy').click();await finish()}
+ finally{w.HTMLCanvasElement.prototype.toBlob=real;$('sharedialog').close();$('mode2d').click();turn(100)}
+ assert.deepEqual(made[0],[2048,1536]);assert.ok(copied[0].size<5e6&&copied[0].size>4e6,copied[0].size+' bytes');
+ assert.ok(Math.abs(made.at(-1)[0]/made.at(-1)[1]-4/3)<.002,made.at(-1).join(' by '));
+});
+
 test('printing from the browser itself still gives the map alone',()=>{
  w.dispatchEvent(new w.Event('beforeprint'));
  assert.equal($('print-sheet').querySelectorAll('canvas').length,1);
