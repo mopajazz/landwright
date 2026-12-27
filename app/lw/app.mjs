@@ -32,6 +32,7 @@ import{createTerrainPreview,viewDirection}from'lw/preview3d.mjs';
 import{toolIcon}from'lw/icons.mjs';
 import{touchesShape}from'lw/eraser.mjs';
 import {createWaterField, writeWater, seaConnected, SPILL_MARGIN, WET} from 'lw/water-field.mjs';
+import {drawShore,shoreScale} from 'lw/shorelight.mjs';
 import{createGPUTerrain}from'lw/gpu-terrain.mjs';
 import{createTours}from'lw/tours.mjs';
 // The brush in hand, for every tool that takes one, and whether it draws straight lines.
@@ -202,15 +203,22 @@ function updateWater(time){
 // surface for 3D, where the water or the ground has changed.
 function redrawWater(){
  let box=waterBox;waterBox=null;
- if(!oceanImage||oceanMap.width!==N||oceanMap.height!==H){oceanMap.width=N;oceanMap.height=H;oceanImage=oceanContext.createImageData(N,H);oceanVisible=false;}
+ const terrain=view==='terrain',scale=terrain?shoreScale(N,H):1;
+ const width=N*scale,height=H*scale;
+ if(!oceanImage||oceanMap.width!==width||oceanMap.height!==height){oceanMap.width=width;oceanMap.height=height;oceanImage=oceanContext.createImageData(width,height);oceanVisible=false;}
  if(!oceanSurface()){oceanVisible=false;surfaceHeights=baseSurface;return true;}
  if(visibleOceanSurface?.length!==heights.length){visibleOceanSurface=new Float32Array(heights.length);oceanVisible=false;}
  if(!oceanVisible)box=whole(G);
  if(!box)return true;
- const any=writeWater(heights,field,baseSurface,oceanImage.data,visibleOceanSurface,{inland:layers.rivers.visible,sea,wet:wetBox?wet:null,w:N,box});
+ const opts={inland:layers.rivers.visible,sea,wet:wetBox?wet:null,w:N,box};
+ let any=writeWater(heights,field,baseSurface,terrain?null:oceanImage.data,visibleOceanSurface,opts);
+ if(terrain){
+  const patch=drawShore({...opts,bed:heights,field,base:baseSurface,rgba:oceanImage.data,scale});
+  any=patch.any;box=patch.area;
+ }
  oceanVisible||=any;
  surfaceHeights=oceanVisible?visibleOceanSurface:baseSurface;
- oceanContext.putImageData(oceanImage,0,0,box.x0,box.y0,box.x1-box.x0,box.y1-box.y0);
+ oceanContext.putImageData(oceanImage,0,0,scale*box.x0,scale*box.y0,scale*(box.x1-box.x0),scale*(box.y1-box.y0));
  return true;
 }
 
@@ -456,7 +464,7 @@ function renderFrame(time){
     renderer.updateDetail(G,detailPixels);
    }
    renderer.update(surfaceHeights,changedScene?surfaceUpload():null,sceneMarks(),G);
-   if(changedOcean||!rendererOceanReady){renderer.updateOcean(G,oceanVisible?oceanImage.data:null);rendererOceanReady=true;}
+   if(changedOcean||!rendererOceanReady){renderer.updateOcean({w:oceanMap.width,h:oceanMap.height},oceanVisible?oceanImage.data:null);rendererOceanReady=true;}
   }else{
    composeSurface(true);
    surfaceBounds=null;uploadedSurfaceLayout=undefined;
