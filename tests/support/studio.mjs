@@ -5,10 +5,12 @@ import {JSDOM} from 'jsdom';
 import './app-modules.mjs';
 
 const FRAME=1000/60;
-export async function openStudio(){
+// `storage` is what the browser kept from before.
+export async function openStudio({storage={}}={}){
  const dom=new JSDOM(await fs.readFile(new URL('../../app/studio.html',import.meta.url),'utf8'),{url:'https://example.test/studio.html'});
  const w=dom.window,doc=w.document,$=id=>doc.getElementById(id),pictures=[];
- const context=new Proxy({createImageData:(x,y)=>({width:x,height:y,data:new Uint8ClampedArray(x*y*4)}),getImageData:(x,y,a,b)=>({data:new Uint8ClampedArray(a*b*4)})},{get:(o,k)=>k in o?o[k]:()=>{}});
+ for(const [key,value] of Object.entries(storage))w.localStorage.setItem(key,value);
+ const context=new Proxy({measureText:text=>({width:6*text.length}),createImageData:(x,y)=>({width:x,height:y,data:new Uint8ClampedArray(x*y*4)}),getImageData:(x,y,a,b)=>({data:new Uint8ClampedArray(a*b*4)})},{get:(o,k)=>k in o?o[k]:()=>{}});
  w.HTMLCanvasElement.prototype.getContext=function(type){return type!=='2d'?null:this.closest('button')?{...context,createImageData:context.createImageData,putImageData:image=>pictures.push({button:this.closest('button'),image})}:context};
  w.HTMLCanvasElement.prototype.toBlob=cb=>cb(new Blob(['image']));
  w.HTMLCanvasElement.prototype.toDataURL=()=>'data:image/png;base64,'+'A'.repeat(80);

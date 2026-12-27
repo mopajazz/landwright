@@ -1,3 +1,7 @@
+// A world's names are kept beside it, under its id.
+export const namesKey=id=>'landwright:studio:names:'+id
+// A name from a Pocket map. Studio works out from the ground what kind of place it is.
+export const nameAt=({x,y,name})=>({name,mode:'point',path:[[x,y]],kind:'',radius:1})
 export function initNames(bridge){
 let revisionNumber=0
 const panel=document.createElement('div'),left=document.getElementById('left-panel'),map=document.getElementById('map')
@@ -282,7 +286,7 @@ function saveNames(){if(key)try{localStorage.setItem(key,JSON.stringify(items))}
 function sync(){
  let t=bridge.info()
  if(!t.id)return
- let next='landwright:studio:names:'+t.id
+ let next=namesKey(t.id)
  if(key!==next){
   key=next;draft=null;idx=-1;undo=[];redo=[]
   let saved=null;try{saved=JSON.parse(localStorage.getItem(key))}catch{}

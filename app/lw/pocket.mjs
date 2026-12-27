@@ -1635,10 +1635,21 @@ function openFile(){
  }
  input.click()
 }
+// The open map as Studio keeps them.
+function asWorld(){
+ if(dirty)render(performance.now())
+ return toStudio({name:mapName||'New map',bed,paint,base:baseCoat,alpha:coverage,extra:extraCoats,forest:forestField,source,sea,floor:source?.src.floor,ceiling:source?.src.ceiling})
+}
+$('#studio').onclick=async()=>{
+ if(points.size)return
+ cancelPick();panel(false)
+ const sent=await import('lw/to-studio.mjs').then(m=>m.sendToStudio(asWorld(),labels,{idb:globalThis.indexedDB,storage})).catch(()=>null)
+ if(sent){unsaved=false;location.href='studio.html'}
+ else say('This browser can’t keep worlds · Save a copy, then open it in Studio',4200)
+}
 function exportFile(){
  try{
-  if(dirty)render(performance.now())
-  const world=toStudio({name:mapName||'New map',bed,paint,base:baseCoat,alpha:coverage,extra:extraCoats,forest:forestField,source,sea,floor:source?.src.floor,ceiling:source?.src.ceiling})
+  const world=asWorld()
   download(new Blob([JSON.stringify(world)],{type:'application/json'}),fileName(world.name)+'.world.json')
   unsaved=false;maps.close();say('Copy saved · It opens in Studio or Pocket')
  }catch(e){maps.close();say('The copy couldn’t be saved. '+e.message,4200)}
