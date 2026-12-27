@@ -326,6 +326,7 @@ Merged on December 27, 2026. Both pages use the modules in `app/lw/`. Many are t
 - Raise and Lower keep building, and Smooth and Flatten keep working, while the button is held.
 - **Paint** shows Size, Opacity and the paint's own dial, then brushes and paints. *Shift erases* has its own line below them when there is more than one thing to erase. From December 24 to 27, 2026 a closed row called **More** held these settings, and the user took the dials for gone. **Do not put a dial behind a closed row again.** Windows up to 820 px high, such as a school Chromebook's, get closer spacing so that the dials and paints fit (`max-height` rule in `app/studio.html`).
 - It redraws only the part of the map a stroke changed, water included (`windows.mjs`). The Pages editor redraws the whole water layer each time.
+- Shorelight in Studio’s Terrain view colours shallow shelves and fast water from the existing field. It adds one neighbouring cell to each repaint and doubles texture dimensions only through 65,536 cells. Water physics and saves stay shared.
 - It opens worlds up to 769 points a side. The Pages editor stops at 512: if the last open world is wider, it shows Worlds instead and leaves that world untouched.
 - Its footer still says v2.19.2. It has no version number of its own.
 
