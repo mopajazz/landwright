@@ -253,8 +253,8 @@ function context(s,area){
     const l=heights[x?i-1:i],r=heights[x<gw-1?i+1:i],u=heights[i<gw?i:i-gw],d=heights[i+gw<length?i+gw:i];
     slope[i]=clamp(Math.hypot(r-l,d-u)/25);
     shelter[i]=clamp(.45+(r+l+u+d-4*h)*.075);
-    ambient[i]=shaded?valleyLight(heights,gw,gh,i,x,y):1;
-    light[i]=shaded?clamp(1+(r-l+d-u)*.055,.47,1.4):1;
+    ambient[i]=shaded&&!s.groundLight?valleyLight(heights,gw,gh,i,x,y):1;
+    light[i]=s.groundLight?s.groundLight[i]:shaded?clamp(1+(r-l+d-u)*.055,.47,1.4):1;
     if(dial)character[i]=clamp((dial[i]-128)/127,-1,1);
     const natural=h<sea+4?1:h>180?3:h>145?2:0;under[i]=h<sea+4?0:h>180?4:h>145?3:h>110?2:1;
     const a=surfaceVisible?(paintAlpha?.[i]??0):0;
@@ -408,6 +408,12 @@ export function renderEarthen(s){
         }
         const ambient=interpolate(ctx.ambient,a,b,c,d,wa,wb,wc,wd);
         red*=ambient;green*=ambient;blue*=ambient;
+      }
+      // Gentle sky fill in shadow, warm highlights. Neutral at unit light.
+      if(s.groundLight){
+        const l=interpolate(s.groundLight,a,b,c,d,wa,wb,wc,wd);
+        const cool=Math.max(0,1-l),warm=Math.max(0,l-1);
+        red+=warm*21-cool*5;green+=warm*6+cool*5;blue+=cool*32-warm*13;
       }
       const offset=(py*width+px)*4;
       data[offset]=red;data[offset+1]=green;data[offset+2]=blue;data[offset+3]=interpolate(baseColors,a4+3,b4+3,c4+3,d4+3,wa,wb,wc,wd);
