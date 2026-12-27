@@ -101,17 +101,15 @@ test('a broken storage does not stop the tours',()=>{
  assert.equal(t.active(),null);assert.equal(t.seen('b'),true);
 });
 
-test('a first visit opens the welcome tour; the help dialog lists every tour',async()=>{
+test('no tour starts by itself, even on a first visit; the help dialog lists every tour',async()=>{
  const a=await bootApp({indexedDB:fakeIndexedDB(),tag:'tour-first'});
  await wait(650);
  assert.equal(a.$('newdialog').open,true,'a first visit opens New world first');
  assert.equal(a.app.guidedTours().active(),null,'no tour over the New world menu');
- a.$('newdialog').close('');await wait(650);
- assert.equal(a.app.guidedTours().active(),null,'cancelling New world does not start the tour');
- a.$('new').click();a.$('newname').value='First Light';a.$('world-size').value='128';a.doc.querySelector('[data-shape="flat"]').click();a.$('newdialog').close('generate');
+ a.$('new').click();a.$('newname').value='First Light';a.$('newdialog').close('land');
  await wait(650);
- assert.equal(a.app.guidedTours().active()?.id,'welcome','the welcome tour follows the first world');
- assert.equal(a.doc.querySelector('.tour-layer').hidden,false);
+ assert.equal(a.app.guidedTours().active(),null,'and none follows the first world');
+ a.app.guidedTours().start('welcome');assert.equal(a.doc.querySelector('.tour-layer').hidden,false);
  a.doc.querySelector('[data-tour="skip"]').click();
  assert.equal(JSON.parse(a.w.localStorage.getItem('landwright-tours')).welcome,'skipped');
  a.$('help').click();

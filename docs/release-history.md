@@ -760,3 +760,12 @@ Compared v2.19 (`23056f7`) and v2.19.1 (`c08099c`) on the same 256 × 256 Heartl
 | After Soft Round Smooth | 0 of 65,536 | 2.00654 | 2.00654 |
 
 This comparison covers stored elevations for that map and those strokes. The December 14 timing measurement covers how quickly the surface animates. Valley shading changes how the relief looks.
+
+## v2.21.0 one set canvas, December 27, 2026
+
+The user asked for a set canvas to start on, as in WorldPainter, without the premade worlds, the 1K–8K sizes or the instructions. The app under `app/` changed first ([design](superpowers/specs/2026-12-27-set-canvas-design.md)); this release does the same for the editor at the root.
+
+- New world is a name and two buttons, Land and Water. Gone: four sizes, three page shapes, ten starts with previews, seed and relief, the explanations, the "Your new world is ready" notice and the Welcome tour that opened by itself. Tours remain in Help.
+- Map images are called Small, Medium, Large and Extra large. Grid sizes no longer show on the map, the overview, the footer or the library cards.
+- Removed `starts.mjs`, `start-waters.mjs`, `flow.mjs`, the generator in `terrain.mjs` and `startBiomeCell`. Worlds made from them open as before, because their terrain, rivers, lakes, paint and forest were always saved as ordinary content. In Chromium, a 512 × 362 Nearly Narnia saved by v2.19.2 opened with the same size, height range and 37 rivers.
+- **Known:** land drawn on Water can keep a puddle for 14 seconds or more. v2.19.2 does the same on Open ocean. `app/lw/water-field.mjs` has a fix (`calmSea`) that this editor does not use yet.

@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {generate,heightStroke,fitHeightRange,maxSlope,validHeightRange,DEFAULT_FLOOR,DEFAULT_CEILING} from '../terrain.mjs';
+import {heightStroke,maxSlope,validHeightRange,DEFAULT_FLOOR,DEFAULT_CEILING} from '../terrain.mjs';
 import {verticalScale} from '../terrain3d.mjs';
 import {normalizeProject} from '../editor.mjs';
 
@@ -37,13 +37,6 @@ test('strokes cannot create needles steeper than the slope limit, and leave exis
   assert.ok(steepest<=maxSlope(n)+1e-6,`n=${n}: ${steepest} > ${maxSlope(n)}`);}
  const n=64,a=flat(n,80);for(let x=0;x<n;x++)a[10*n+x]=150;// an existing wall
  run(a,n,[[20,10,3]],{dir:-1,budget:1});assert.ok(a[10*n+5]===150&&a[10*n+40]===150,'cells outside the brush keep their cliff');});
-
-test('generated worlds are fitted into the range without disturbing terrain inside it',()=>{
- for(const n of [128,256])for(const shape of ['island','heartland','tiers']){const a=fitHeightRange(generate(n,42,{shape,relief:1.4}));const [lo,hi]=range(a);assert.ok(lo>=DEFAULT_FLOOR-1e-9&&hi<=DEFAULT_CEILING+1e-9,`${shape} ${n}: ${lo}..${hi}`);}
- const a=generate(128,7,{shape:'island',relief:.6}),copy=a.slice();fitHeightRange(a);
- for(let i=0;i<a.length;i++)if(copy[i]>=DEFAULT_FLOOR+24&&copy[i]<=DEFAULT_CEILING-24)assert.equal(a[i],copy[i]);
- // ordering is preserved, so ridges stay ridges
- const b=Float32Array.from([10,15,100,200,230,250]);fitHeightRange(b);for(let i=1;i<b.length;i++)assert.ok(b[i]>b[i-1]);});
 
 test('projects carry a validated height range; older files get the defaults',()=>{
  const n=128,base={version:9,size:n,name:'t',heights:Array(n*n).fill(80),paint:Array(n*n).fill(0),paintColors:Array(3*n*n).fill(0),paintAlpha:Array(n*n).fill(0),surfaceMaterials:'',forest:Array(n*n).fill(0),sea:62,routes:[],marks:[],shapes:[]};

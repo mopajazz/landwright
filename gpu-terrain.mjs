@@ -1,7 +1,7 @@
-import {dims} from './grid.mjs?v=2.19.2';
-import {terrainDetailGLSL} from './terrain-detail.mjs?v=2.19.2';
-import {sampleTerrain,terrainScale,verticalScale} from './terrain3d.mjs?v=2.19.2';
-import {createLandmarkAtlas,ATLAS_TYPES} from './landmarks.mjs?v=2.19.2';
+import {dims} from './grid.mjs?v=2.21.0';
+import {terrainDetailGLSL} from './terrain-detail.mjs?v=2.21.0';
+import {sampleTerrain,terrainScale,verticalScale} from './terrain3d.mjs?v=2.21.0';
+import {createLandmarkAtlas,ATLAS_TYPES} from './landmarks.mjs?v=2.21.0';
 const vertex=`
 attribute vec3 a_position;
 attribute float a_height;

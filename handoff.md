@@ -1,7 +1,7 @@
 # Landwright — engineering and product handoff
 
-**Documentation date:** December 17, 2026 (America/New_York)<br>
-**Displayed release:** `v2.19.2` · **Cache revision:** `2.19.2` · **Project schema written:** `9` or `10` (square), `11` (other pages)<br>
+**Documentation date:** December 27, 2026 (America/New_York)<br>
+**Displayed release:** `v2.21.0` · **Cache revision:** `2.21.0` · **Project schema written:** `9` or `10` (square), `11` (other pages)<br>
 **Repository:** https://github.com/mopajazz/landwright · **Live app:** https://mopajazz.github.io/landwright/
 
 This document describes **the app as it is now**. It is edited in place whenever behavior changes; it is not appended to. Release-by-release engineering notes (why decisions were made, measurements, rejected directions) live in [docs/release-history.md](docs/release-history.md). Source and tests are authoritative where this document and the code disagree; fix the document when that happens.
@@ -10,7 +10,7 @@ This document describes **the app as it is now**. It is edited in place whenever
 
 | Contract | Current state |
 | --- | --- |
-| Release | **v2.19.2** (December 17, 2026) adds closer zoom in both views, a scale bar that follows the zoom level, and bracket keys for Flatten Strength. |
+| Release | **v2.21.0** (December 27, 2026, not merged yet) makes every new world one set canvas that starts as Land or Water. The sizes, page shapes, premade worlds and automatic Welcome tour are gone. The number 2.20.0 is used by the open pull request [#51](https://github.com/mopajazz/landwright/pull/51). |
 | Live deployment | Desktop app `desktop-v2.18.7` is published (December 7, 2026): https://github.com/mopajazz/landwright/releases/tag/desktop-v2.18.7, with the Mac `.dmg`, Windows installers (x64, arm64, combined) and portable `.exe`, unsigned. Installed copies check for later releases (§ Desktop app). Not yet installed or launched on a real Mac or Windows machine by Claude. Cache `2.18.7` (PR #45: grouped Paint palette, rubble Scree and Appalachian Cove, merged with the character dials) is live: merged as `18d8e4d` on December 6, 2026; Pages run 47703332314 succeeded, the live editor loads `app.mjs?v=2.18.7`, and headless Chromium against the live site (1440×900, no page errors) showed the four palette groups, Scree's Busyness dial stepping with `]`, Forest's Density dial and the Appalachian Cove brush. The source branch `claude/cool-gates-1giroa` was deleted after the merge. Cache `2.18.6` (PR #42: material character dials and `[`/`]`) is live: merged as `78154ba` on December 6, 2026; Pages run 47609276771 succeeded, the live editor loads `app.mjs?v=2.18.6`, and headless Chromium against the live site (1440×900, no page errors) showed Lava's Heat dial in Paint and `]` stepping it from 50% to 55%. Cache `2.18.5` (PR #40: shorter start descriptions) is live: merged as `67575dd` on December 6, 2026; Pages run 47589299914 succeeded, the live editor loads `app.mjs?v=2.18.5`, and headless Chromium against the live site (1440×900 and 390×844, no console errors) showed every start's new description and no chips. Cache `2.18.4` (PR #34: guided tours) went live merged as `9b53a9f` on December 6, 2026; Pages run 47586155580 succeeded, the live editor loads `app.mjs?v=2.18.4`, and headless Chromium against the live site (1440×900 and 390×844, no console errors) showed a fresh visit opening New world with landmark chips, the Welcome tour after the first Create, and five tours in Help. Cache `2.18.3` (PR #37: starter maps) went live merged as `0d80f7b` on December 5, 2026; Pages run 47584975499 succeeded for that commit, and the live editor loads `app.mjs?v=2.18.3`. Checked in headless Chromium before merging (all eight starts show their landmark chips; Breath of the Mild generates as planned; no console errors). Cache `2.18.2` (PR #35: New world on a first visit and from the homepage) went live as `701b356` on December 4, 2026 (Pages run 47412075967). v2.18 itself (cache `2.18.0`, PR #29) went live as `1723489` on December 3, 2026 (Pages run 47009474753). |
 | Runtime | Static HTML/CSS/ES modules served by GitHub Pages from `main:/`. No build step, backend, accounts or runtime packages. |
 | Project format | Writes **9 or 10**, imports **1–10**. Saved: terrain, paint, material coverage, forest density, routes, basin fills, **water sources** (droplet pours as released amounts, springs, basin levels; water itself is never saved), legacy drawings/landmarks, layer flags. |
@@ -18,13 +18,13 @@ This document describes **the app as it is now**. It is edited in place whenever
 | Erasing | **Shift + Paint** with Paint's *Shift erase target*. There is no Erase tool. |
 | D / E keys | Strength for Raise/Lower/Smooth (1% steps up to 10%, then 5%), River Carve per stroke (0.25), Paint/Path Opacity (5%), Flatten target (1). Shift = four steps (Flatten: 10). Land ignores them. In Flatten, **[ / ]** adjusts Strength. In Paint, **[ / ]** step the material's character dial or Forest Density (5%, Shift 20%). |
 | Navigation | Space + left-drag or middle-drag pans (2D/3D); on touch, a two-finger drag pans. Right/Alt-drag orbits in 3D. |
-| Terrain sizes | 128², 192², 256² (default), and **experimental 512²**. |
+| Terrain sizes | New worlds are always 256². Older worlds and imports of 16–512 blocks a side, square or not, still open. |
 | Height | Hard limits 0–255. Each world has a working range, *Seabed floor* (default 20) to *Highest peak* (default 190), that Raise, Lower and Flatten never pass. 3D draws every size with the same proportions. |
 | Water | **One live water field with momentum** (`water-field.mjs`, Dec 1, 2026): sea, lakes and running water flow together and refill visibly from their sources on reopen; **creeks flow for good**; **edit-window erosion** with an Off · Gentle · Lively · Wild setting; **River strokes** that carve a channel and leave a still-water **creek** (a river route record), plus a little running water from a short-lived spring; the **droplet** for deliberate extra water; basin fill/drain; and rivers from older maps (fixed levels, Reflow). |
 | Look | Eleven earthen ground materials with terrain-responsive texture; terrain-integrated woodland; close-zoom surface detail. Static: no ambient animation (Walk and Living World were removed on December 1, 2026). |
 | Worlds | Every world is stored in the browser's IndexedDB (§8). The app reopens the last world; **Worlds** (header, Ctrl/Cmd+O) is the only way to create, switch, import, copy, delete or download. |
-| Exports | From each world's menu in Worlds: Map PNG 1024² / 2048² (default) / 4096², 8-bit or 16-bit Heightmap PNG at grid size with bed elevations only, and the editable project JSON ("backup file"). Works for closed worlds too. |
-| Tests | `npm test`: **312 passed, 0 failed** (December 17, 2026). |
+| Exports | From each world's menu in Worlds: Small / Medium / Large / Extra large map image (1024 / 2048 / 4096 / 8192 px wide), 8-bit or 16-bit Heightmap PNG at grid size with bed elevations only, and the editable project JSON ("backup file"). Works for closed worlds too. |
+| Tests | `npm test`: **490 passed, 0 failed** (December 27, 2026). |
 | Settlements | **Parked.** Removed in v2.9; the user may want them back in a different form (§12). |
 
 **Preserve:** the header has no Download or Export button; the user removed them in favour of the Worlds library. Beginner guidance must prominently say to start Raise/Lower at **5–10% Strength**, use short strokes, inspect, and increase gradually. Keep eight tools. Never save derived water, canopy or texture geometry into bed heights or project files.
@@ -73,45 +73,22 @@ Decisions in force:
 - Path and River are **freehand brushes** (v2.11). No points, no draft bar, no Finish: "we can be trusted to draw roads on our own". River is a god-sim wand with **one setting, Carve depth**; the brush size is the width and **the river goes where the hand draws it** (no meander). A stroke leaves a creek that **flows for good from its head** (Dec 1, 2026, at the user's request; the old "one pass never floods" rule is gone: a creek that ends in a closed hollow fills it into a lake that eventually spills); the droplet adds more water; Shift + River dries a stretch to try again. Inspired by the WorldBox approach of laying out a shallow channel, inspecting it, then adding water. Erosion happens only in an **edit window** (while drawing and a few seconds after), so flowing creeks never reshape a map by themselves.
 - **Removed December 1, 2026 at the user's request:** Walk (eye-level camera) and Living World (water shimmer and streaks, clouds and cloud shadows, canopy breeze, the animated ocean front). Do not restore them without asking; `docs/release-history.md` describes how they worked.
 - Maintain the tutorial and knowledge base with every user-visible change.
-- **Clarity filter (user, December 9, 2026): if a label is vague, it goes.** Name things so a first-time visitor or a print shop understands them without a tour. This is why New world says 1K–8K and Wide/Tall/Square instead of Detail and A4, and why the toolbox labels are large. Readability came from a first-time tester who found the interface busy and the text too small.
+- **Clarity filter (user, December 9, 2026): if a label is vague, it goes.** Name things so a first-time visitor or a print shop understands them without a tour. This is why New world only asks Land or Water, and why the toolbox labels are large. Readability came from a first-time tester who found the interface busy and the text too small.
 
-Do not restore: Drawing, Details, Forest Scatter, generated tree stamps, the settlement right-panel editor, settlement selection cards, the old *static* preview thumbnail, or preset-driven tool switching. (The live **3D preview** in the right panel, §4, was requested by the user on November 30, 2026; it replaces that thumbnail and is not a restoration of it.) Legacy modules and historical tests are not a reason to restore them.
+Do not restore: New world sizes (1K–8K), page shapes, seed and relief, the premade worlds, the New world instructions or the automatic Welcome tour (all removed at the user's request, December 27, 2026), Drawing, Details, Forest Scatter, generated tree stamps, the settlement right-panel editor, settlement selection cards, the old *static* preview thumbnail, or preset-driven tool switching. (The live **3D preview** in the right panel, §4, was requested by the user on November 30, 2026; it replaces that thumbnail and is not a restoration of it.) Legacy modules and historical tests are not a reason to restore them.
 
 ## 4. Feature inventory
 
 ### 4.1 New world
 
-The **New world** tile in Worlds opens a modal over the library: world name (required, up to 80 characters, default `Untitled world`), then, in this order (v2.19), **Size** (`[data-detail]` buttons 1K/2K/4K/8K writing the hidden `#world-size`; see the table below), **Shape** (`[data-frame]`: Wide, Tall, Square) and **Start from**: ten starting shapes as compact two-column tiles with small thumbnails (land starts also lay down biome regions from `startBiomes()` in terrain.mjs, applied as ordinary paint and forest by `applyStartBiomes()` in app.mjs; `island` remains only as the generator's default for the map behind the library and for browsers without IndexedDB), a large live preview at the exact chosen grid with a summary line (`4K · Wide · 256 × 181 blocks`) and the largest map download in pixels, collapsed *Generation settings* (seed, relief), Cancel/X/Escape and native Enter/**Start drawing** (the Create button). Previews never modify the current map. Create adds a **separate** world beside the others and opens it with an empty undo history; the previous world is saved first and is not changed. **First visit** (cache `2.18.2`, Dec 4, 2026, at the user's request): when the browser database works and holds no worlds and there is no old single-slot save to move in, the editor opens Worlds with New world already showing instead of a generated stand-in map, and nothing is stored until the visitor creates a world. Cancel leaves the empty library, which cannot be closed. Browsers without IndexedDB still start on the generated island so the editor is usable. **From the homepage** (same release): both homepage links go to `editor.html?new`, which always opens New world on arrival, even with saved worlds. The last world is open behind it, so Cancel returns to it. The `?new` is removed from the address so a reload returns to the open world.
+The **New world** tile in Worlds opens a small window over the library: a name (required, up to 80 characters, default `Untitled world`) and two buttons, **Land** and **Water**. Each is a submit button whose value the close handler in `app.mjs` reads; Enter in the name field picks Land. There is nothing to read and nothing else to choose. `app/studio.html` has the same window.
 
-| ID | Label | Behavior |
-| --- | --- | --- |
-| `heartland` | Breath of the Mild | Default. Hebra Peaks NW, Mildly Concerning Mountain (volcano) NE, Gerudon't Desert SW, Faron Hills and jungle S, cliff-walled Great Plateau-ish centre, Lake Hi-lia, Castle Hill |
-| `province` | Sky Brim | Icy northern sea with fjords; Jerall-ish, Druadach-ish and Velothi-ish mountain walls; Gullet of the World over the Wide-Run Plains; Hjaal-ish Marsh; Eastmarch vents; Lake Honest-Rich |
-| `tiers` | Olden Ring | Island of terraces and cliffs: Liurnia of the Puddles (lake with The Academy-ish isle) W, Altus-ish Plateau with The Capital-ish N, Mount Gel-Mild NW, Caelid-ish badlands under the Dragonbarrow-ish SE |
-| `wester` | Wester-O's | Portrait continent: The Wall (it's a wall) and the Frost-ish Fangs N, the Neck-ish swamp, Gods' Eye-roll, Mountains of the Moon-ish E, Casterly Rocky W, Red-ish Mountains and Dorne-ish sands S |
-| `realm` | Medium Earth | West sea and green hills; Mostly Misty Mountains N–S; Lonely-ish Mountain and Long-ish Lake NE; Off-White Mountains; Mountains of Mild Shadow ringing Gorgor-oh-no with Mount Mildly Doomed and the Sea of Nur-nope SE; Dead-ish Marshes |
-| `kingdom` | Nearly Narnia | Eastern ocean; rivers run east from the Western Wild past Beavers-damn to Cair Para-ish; Ettins-moor-or-less N; Archen-ish Mountains (twin Mount Pyre-ish) S; Great-ish Desert beyond |
-| `northlands` | North-ish Kingdoms | Western sea with the Skellige-ish isles; Blue-ish Mountains and Kaer Moron N; Crookback-ish Bog under Bald-ish Mountain; Maha-come-on Massif SE; Lake Vizi-meh |
-| `gulf` | Semi-Final Fantasy | JRPG overworld: continent around an inland sea with a SW strait; Castle Cornflakes; Northern Wall and Ice Cave Plateau; Mount Gulp; Dune Sea of Random Encounters with the Oasis of Full Heals; Marsh Cave Fen; Mirage-ish Isle |
-| `blank` | Open ocean | Uniform height 30 |
-| `flat` | Flat grass | Uniform height 80; unaffected by seed/relief |
-
-| Size button | Note | N (long side) | Cells (square) | Largest map download |
-| --- | --- | ---: | ---: | ---: |
-| 1K | Quick sketch | 128 | 16,384 | 1024 px |
-| 2K | Good for screens | 192 | 36,864 | 2048 px |
-| 4K (default) | Prints about 14 in | 256 | 65,536 | 4096 px |
-| 8K | Poster · slower | 512 | 262,144 | 8192 px |
-
-Sizes are named the way Inkarnate names them, by the largest map image the world downloads (`SIZE_PIXELS` in app.mjs). They are still sculpting grids underneath; the help line under the buttons says what each means, and for 8K that the download is enlarged from the map and looks softer up close than a true 8K image (the user chose this wording on December 9, 2026).
-
-- Seed: default 42, bounds ±999,999,999; reroll picks an integer below 1,000,000.
-- Relief: 40–140 (÷100 for the generator), default 100. Gentle below 70, Dramatic above 115, Natural otherwise.
-- Non-flat, non-ocean generation clamps heights to 10–250; relief scales land above sea level 62. New worlds (and their previews) are then fitted into the default height range with `fitHeightRange`: only the band within 24 units of a limit is compressed, and only if the terrain actually passes it, so shapes keep their order.
-- Land starts are built from a **plan** in `starts.mjs` (`STARTS`): a coastline, named ranges, peaks (volcano, horn, dome), mesas, basins, valleys, lakes and walls, placed in page coordinates and domain-warped so no two seeds match. `buildStart()` adds them up, erodes the result with stream power on a coarse grid (`erodeBroad()` in `flow.mjs`), then digs the named lakes. `startClimate()` paints biomes from temperature (latitude, cold side, height), moisture (coast distance, rivers, rain shadow downwind of ranges) and the plan's own zone overrides. `startLandmarks()` lists the named places; the dialog shows them as colour-coded chips under the description.
-- On Create, `startWaters()` in `start-waters.mjs` routes water over the fitted heights (priority flood), starts rivers where enough land drains through one place, follows each main stem to the sea or page edge with its big tributaries, carves a graded channel and saves each river as ordinary creek routes (split where the width steps up). Hollows become basin fills (`waterDrops`) at their spill level, with their sills raised so a channel cannot drain them; below-sea hollows cut off from the ocean are filled to sea level. Volcano cones stay dry. The preview draws the same water (`waterCells()`). Everything is deterministic for a seed.
-- Creating a world makes one undo snapshot and clears paint, material coverage, forest density, poured water and legacy content; routes and basin fills are replaced by the start's generated rivers and lakes (none for Open ocean and Flat grass). It restores default layers, sea level 62, the default height range 20–190, Water and Hill shading on, and recenters both cameras.
-- 512 is experimental: sculpting misses frame budgets on measured hardware and painted 512 worlds can exceed the browser storage quota. See [docs/terrain-resolution-512.md](docs/terrain-resolution-512.md).
+- `new-world.mjs` holds the canvas (`CANVAS`, 256) and `startGround(kind)`: level ground at 80 for Land and 30 for Water, either side of sea level 62. `app/lw/new-world.mjs` is the same file; a test keeps them equal.
+- Creating a world adds a **separate** world beside the others and opens it with an empty undo history; the previous world is saved first and is not changed. It clears paint, material coverage, forest density, water and legacy content, and restores default layers, sea level 62, the default height range 20–190, Water and Hill shading on, and both cameras.
+- The × and Escape create nothing.
+- **First visit:** when the browser database works and holds no worlds and there is no old single-slot save to move in, the editor opens Worlds with New world already showing, and nothing is stored until the visitor creates a world. Closing it leaves the empty library, which cannot be closed. Browsers without IndexedDB start on level land so the editor is usable. No tour starts by itself.
+- **From the homepage:** both homepage links go to `editor.html?new`, which always opens New world on arrival, even with saved worlds. The last world is open behind it. The `?new` is removed from the address so a reload returns to the open world.
+- **Older worlds** made at 128, 192 or 512 blocks, on Wide or Tall pages, or from a premade world still open unchanged. Their rivers, lakes, biome paint and forest were always ordinary saved content. 512 is slow: sculpting misses frame budgets on measured hardware and painted 512 worlds can exceed the browser storage quota. See [docs/terrain-resolution-512.md](docs/terrain-resolution-512.md).
 
 ### 4.2 Toolbar and shortcuts
 
@@ -267,12 +244,12 @@ Work estimate: `(1 + Σ max(1, ceil(segmentLength × 2))) × (ceil(width × 1.5)
 - Each step spotlights one control (a box-shadow cutout, `.tour-spot`) beside a non-modal card (`.tour-card`, `role="dialog"`, `aria-modal="false"`): the editor stays live, so people can try each control while it is pointed at. Next/Back/Skip buttons; Escape skips and the arrow keys step while the card has focus. A step can `click` a tool first (Flatten, River, Paint), and tours that change tool hand back **Raise** at the end.
 - A step's `target` is a selector, a function of the document, or a list (the first one on screen wins, else one a drawer can reveal). Targets inside the tool-settings flyout or the world panel open that drawer (`#rail-settings`, `#panel-toggle`) for the step and close it afterwards; drawers the person had open stay open. `display: contents` targets are measured by their children. Cards sit below/above/right/left of the target, dock inside it when it is too big (the map, the world panel), and dock to the top or bottom edge at ≤600 px. Steps without a target are centred.
 - **Help** (`#helpdialog`, "Tours and shortcuts") has three parts: the tour cards (`#tour-list`, each with a Taken/Skipped mark; picking one closes Help and starts it), keyboard shortcuts as four `kbd` cards (Tools, Brush, Map, Edit and save; markup in `editor.html`, styles `.help-group`), and a footer with the tutorial and knowledge-base links. Longer explanations live in the tours and the knowledge base, not in Help. The **Help button is visible at every width** (it used to hide below 800 px); at ≤500 px the header icons shrink to 36 px and below 380 px the theme toggle hides so it fits.
-- **Welcome starts on its own once**, 500 ms after a first visit (empty library and no pre-library save), unless a dialog is open. Progress is kept in `landwright-tours`; `app.mjs` exports `guidedTours()` for tests. Covered by `tests/tours.test.mjs`.
+- **No tour starts by itself** (since v2.21); all five are in Help. Progress is kept in `landwright-tours`; `app.mjs` exports `guidedTours()` for tests. Covered by `tests/tours.test.mjs`.
 
 ### Pages, rectangles and printing (v2.18)
 
 - **Grid shape:** a world is `w × h` cells, cell `(x, y)` at index `y * w + x`. `grid.mjs` `dims(size)` takes a number (square) or `{w, h}`; every engine module (`water-field`, `erosion`, `relief`, `terrain`, brushes, routes, River, forests, `earthen`, `parchment`, rasters, `terrain-detail`, `gpu-terrain`, `terrain3d`, `preview3d`) accepts either. In `app.mjs`, `N` is the width (row stride), `H` the height and `G` the size passed to modules (a number when square, so square worlds behave exactly as before).
-- **New world:** *Shape* buttons (`[data-frame]`: Wide = A4 landscape, Tall = A4 portrait, Square) set the saved `paper` and orientation. *Size* (`[data-detail]`, which writes the hidden `#world-size`, values 128/192/256/512) is the long side; `pageDims()` derives the short side from the page's proportions (A4/A3 √2, Letter 11/8.5). Wide at 4K is 256 × 181. Generators stretch their shape to the page and sample noise on the long side.
+- **New worlds are square.** A page shape (`paper`) only comes from an older world or a file, and is kept when that world is saved.
 - **Rasters** keep the grid's proportions: `width` is pixels across, the height follows (`rasterHeight`). GPU textures and the mesh are `w × h`; `u_cells` and `u_center` are vec2. Map image exports are the chosen width with a proportional height; Heightmap is `w × h`.
 - **Print** (`#print` → `#printdialog`): paper defaults to the world's page (A4 for square worlds), orientation follows the world, margin None/Narrow/Wide (0/10/20 mm). `preparePrint()` composes the map at about 300 dpi of the printable width (1024–4096 px) into `#print-sheet` and writes `@page{size;margin}` into `#print-page`; print CSS hides everything else and forces a light colour scheme so margins print white. `beforeprint` prepares a default sheet for Ctrl/Cmd+P; `afterprint` clears it. Verified as a one-page A4 PDF from headless Chromium.
 
@@ -307,10 +284,8 @@ Semantic color tokens live in `theme.css`, loaded after `style.css`:
 | `library.mjs` | World storage: IndexedDB `landwright` with `worlds` (metadata, thumbnail) and `projects` (JSON text) stores; memory fallback; sorting, trash expiry, copy names |
 | `library-view.mjs` | Draws library cards, Recently deleted and the per-world menu; no storage |
 | `editor.mjs` | Project validation, migration (v1–v10), sizes, default layers, brush-size helpers |
-| `terrain.mjs` | Deterministic generation and bounded sculpt strokes |
-| `starts.mjs` | Landmark plans for the eight land starts, `buildStart()`, lake digging, `startClimate()` biomes |
-| `flow.mjs` | Priority-flood water routing, flow accumulation, stream-power erosion (`erode`, `erodeBroad`) |
-| `start-waters.mjs` | Rivers and lakes for a new start (`startWaters`) and their preview mask (`waterCells`) |
+| `terrain.mjs` | Bounded sculpt strokes and the height range |
+| `new-world.mjs` | The canvas size and the level ground a new world starts on |
 | `brushes.mjs` | Material table, footprints, alpha compositing, Land operation |
 | `earthen.mjs` | Earthen material definitions and procedural ground renderer |
 | `material-paint.mjs` | Per-cell material coverage, blending and Base64 codec |
@@ -424,14 +399,14 @@ Autosave is debounced by 600 ms and writes only the open world; the thumbnail re
 
 Artwork for a closed world: `withWorld` loads its project into the editor behind the full-screen library, composes the image, and loads the open world back with its undo history, camera and pending-save state. Nothing is saved during the swap.
 
-Not saved: undo/redo, current tool/material/footprint, slider settings, workspace mode, camera, zoom, view, grid/contours, generation options, route drafts.
+Not saved: undo/redo, current tool/material/footprint, slider settings, workspace mode, camera, zoom, view, grid/contours, route drafts.
 
 Undo keeps up to 35 snapshots for the open world and clears on world switch. History preserves the full float bed in memory. Project JSON retains three decimal places. Undo and redo tooltips show the available steps. A new edit clears redo. Route commits and basin fills are single undo steps, and pouring is undoable; name typing groups per focus session. Undo with an open route draft cancels the draft first. Escape stops a brush stroke but does not roll it back.
 
 | Export | Size | Content |
 | --- | --- | --- |
 | Project | JSON | Authoritative data (§7) |
-| Map PNG | 1024² / 2048² (default) / 4096², chosen in the world's menu | Top-down visible terrain, materials, settled water, woodland, legacy overlays. No grid, cursor, drafts, UI or HUD. |
+| Map image | Small / Medium / Large / Extra large (1024 / 2048 / 4096 / 8192 px wide), chosen in the world's menu | Top-down visible terrain, materials, settled water, woodland, legacy overlays. No grid, cursor, drafts, UI or HUD. |
 | Heightmap PNG | Grid width × height | 8-bit whole blocks or 16-bit grayscale (blocks × 257). Only the bed is exported. |
 
 ## 9. Development, verification and release
@@ -454,7 +429,7 @@ Open `http://localhost:8000/` for the homepage or `http://localhost:8000/editor.
 
 Also run `node --check` on changed modules and `git diff --check`.
 
-**Performance baseline.** `node studies/river-stroke-profile/profile.mjs` (Playwright Chromium; about 12 minutes) times one River stroke part by part at 4K and 8K and three erosion levels, without changing any app file. Visual-pass PRs rerun it and compare with *River stroke baseline* in `docs/release-history.md`; compare runs from the same machine. `tests/river-stroke-profile.test.mjs` fails if a refactor moves a call the profiler times; move the matching rewrite in `profile.mjs` with it.
+**Performance baseline.** `node studies/river-stroke-profile/profile.mjs` (Playwright Chromium; about 12 minutes) times one River stroke part by part on its own hilly map at 256 and 512 blocks and three erosion levels, without changing any app file. Visual-pass PRs rerun it and compare with *River stroke baseline* in `docs/release-history.md`; compare runs from the same machine. `tests/river-stroke-profile.test.mjs` fails if a refactor moves a call the profiler times; move the matching rewrite in `profile.mjs` with it.
 
 ### Manual checks before a release
 
@@ -500,7 +475,7 @@ Open UI items from reviews (not yet assigned):
 - Export dialog cards are buttons but look like information panels; add a download affordance.
 - Paint's footer hint mentions W/S but not D/E.
 - Paint repeats the Shift-erase message three times and shows a one-option target dropdown; hide the dropdown until there is a choice.
-- World dimensions appear in four places; "Made for world builders" filler remains in the right panel.
+- "Made for world builders" filler remains in the right panel.
 - Land = C (reads as Coastline) and Smooth = Q are hard to recall.
 - The toggle dot, layer icons and selected-tool ring are outside the contrast tests.
 

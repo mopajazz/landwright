@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {dims} from '../grid.mjs';
-import {generate,heightStroke,removeSpikes} from '../terrain.mjs';
+import {heightStroke,removeSpikes} from '../terrain.mjs';
 import {createWaterField,seaConnected} from '../water-field.mjs';
 import {normalizeProject,isWorldDims} from '../editor.mjs';
 import {rasterFrame} from '../raster-cache.mjs';
@@ -17,11 +17,6 @@ test('a grid size is a number (square) or {w, h}',()=>{
  assert.deepEqual(dims({w:64,h:45}),{w:64,h:45});
  assert.throws(()=>dims({w:1.5,h:2}));
  assert.ok(isWorldDims(256,181)&&isWorldDims(181,256)&&!isWorldDims(600,200)&&!isWorldDims(8,64));
-});
-
-test('generated terrain fills a rectangle and keeps square worlds unchanged',()=>{
- assert.equal(generate(A4,7).length,64*45);
- assert.deepEqual(Array.from(generate({w:48,h:48},7)),Array.from(generate(48,7)));
 });
 
 test('brushes stay inside a rectangle and index rows by its width',()=>{
@@ -73,24 +68,12 @@ test('rectangular projects round-trip with their width, height and page',()=>{
  assert.equal(square.width,128);assert.equal(square.height,128);assert.equal(square.size,128);assert.equal(square.paper,undefined);
 });
 
-test('New world Wide and Tall make A4-shaped worlds, saves it and prints it',async()=>{
+test('an A4-shaped map from before still opens, saves and prints',async()=>{
  const {$,doc,app,settle}=await bootApp({indexedDB:fakeIndexedDB(),tag:'rect'});
- $('worlds').click();$('new').click();
- doc.querySelector('[data-frame="wide"]').click();
- assert.match($('new-world-summary').textContent,/4K · Wide · 256 × 181 blocks/);
- assert.match($('page-note').textContent,/4096 × 2896 pixels/);
- doc.querySelector('[data-frame="tall"]').click();
- assert.match($('new-world-summary').textContent,/Tall · 181 × 256/);
- assert.equal($('world-preview').width,181);assert.equal($('world-preview').height,256);
- doc.querySelector('[data-frame="square"]').click();
- assert.match($('new-world-summary').textContent,/Square · 256 × 256/);
- assert.equal(doc.querySelector('[data-frame="square"]').getAttribute('aria-pressed'),'true');
- doc.querySelector('[data-frame="tall"]').click();
- doc.querySelector('[data-detail="128"]').click();assert.equal($('world-size').value,'128');assert.match($('new-world-summary').textContent,/^1K · Tall/);
- doc.querySelector('[data-shape="flat"]').click();$('newdialog').close('generate');await settle();
+ const n=91*128,project={version:11,width:91,height:128,size:128,paper:'a4',name:'Tall',heights:Array(n).fill(80),paint:Array(n).fill(0),paintColors:Array(n*3).fill(0),paintAlpha:Array(n).fill(0),forest:Array(n).fill(0),surfaceMaterials:'',sea:62,water:true};
+ Object.defineProperty($('file'),'files',{configurable:true,value:[{name:'tall.json',size:100,text:async()=>JSON.stringify(project)}]});await $('file').onchange();await settle();
  const s=app.projectState();
  assert.equal(s.width,91);assert.equal(s.height,128);assert.equal(s.heights.length,91*128);assert.equal(s.paper,'a4');
- assert.equal($('map-dimensions').textContent,'91 × 128');
  // print: A4 portrait with the chosen margin
  $('print').click();assert.equal($('print-paper'),null,'A4 is the only paper');
  doc.querySelector('[data-margin="20"]').click();assert.match($('print-summary').textContent,/A4 portrait · 20 mm margin/);

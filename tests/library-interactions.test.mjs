@@ -35,7 +35,7 @@ test('Ctrl+O and the Worlds button open the library; Escape and Back return to t
 
 test('creating a world from the library adds it beside the first and opens it',async()=>{
  const first=lib().currentId;$('worlds').click();$('new').click();assert.equal($('newdialog').open,true);
- $('newname').value='Saltmarsh';$('world-size').value='128';doc.querySelector('[data-shape="flat"]').click();$('newdialog').close('generate');await settle();
+ $('newname').value='Saltmarsh';$('newdialog').close('land');await settle();
  assert.equal($('library').open,false,'the new world opens in the editor');
  assert.equal($('worldname').value,'Saltmarsh');assert.notEqual(lib().currentId,first);assert.equal(active().length,2);
  assert.equal((await stored(first)).name,'Old Harbour','the first world is untouched');assert.equal((await stored(lib().currentId)).name,'Saltmarsh');
