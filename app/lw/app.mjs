@@ -248,22 +248,6 @@ function syncCharacterDial(){
 const ERASES={surface:'paint',forests:'trees',rivers:'river water',landmarks:'old landmarks',shapes:'old drawings'};
 const ERASE_NOTES={surface:'Brings back the natural ground. Its shape stays.',forests:'Thins out or clears the trees. The ground stays.',rivers:'Takes the water out of a river. Its bed stays.',landmarks:'Removes every landmark the brush touches.',shapes:'Removes every drawing the brush touches.'};
 const usualEraseTarget=()=>material===4?'forests':'surface';
-// The row of settings that are rarely needed: what it holds, and the value of
-// anything that isn't as usual, so that nothing works unseen behind it.
-function syncMore(){
- $('more-settings').hidden=!usesOpacity();
- const parts=[];
- for(const [label,id] of [['opacity-label','opacity'],['character-label','character'],['forest-settings','forest-density']]){
-  if($(label).hidden)continue;
-  const slider=$(id),changed=slider.value!==slider.defaultValue,name=$(label).querySelector('.dial-name').textContent;
-  parts.push([(parts.length?name.toLowerCase():name)+(changed?` ${slider.value}%`:''),changed]);
- }
- if(!$('erase-settings').hidden&&eraseTarget!==usualEraseTarget())parts.push(['Shift erases '+ERASES[eraseTarget],true]);
- $('more-holds').replaceChildren(...parts.flatMap(([text,changed],i)=>{
-  const part=document.createElement(changed?'b':'span');part.textContent=text;
-  return i?[', ',part]:[part];
- }));
-}
 const glCanvas=$('terrain-gl'),combined=document.createElement('canvas'),composite=combined.getContext('2d');combined.width=combined.height=1024;
 const picture=createMapPicture(groundMap,forestMap);
 const landmarkAtlas=createLandmarkAtlas();
@@ -1017,7 +1001,7 @@ function selectTool(t){if(!['raise','lower','flatten'].includes(t))$('cursor-hei
   button.classList.toggle('selected',!!current);
   button.setAttribute('aria-pressed',String(!!current));
  }
- syncCharacterDial();syncMore();
+ syncCharacterDial();
  document.querySelectorAll('[data-tool]').forEach(b=>{b.classList.toggle('selected',b.dataset.tool===t);b.setAttribute('aria-pressed',b.dataset.tool===t);});
  $('toolhint').textContent=fillingBasin()?'Click to fill a basin · Shift-click to drain':droppingWater()?'Click or hold to pour · Shift-click to drain here':{raise:isParchment()?'Raise paper · ink follows the fold':'Raise terrain',lower:isParchment()?'Cut a valley · ink follows the fold':'Lower terrain',smooth:'Smooth terrain',flatten:'Flatten to target height',paint:(isParchment()?'Ink · ':'Paint ')+paintName,land:isParchment()?'Draw the coast · Shift cuts into the paper':'Shape coastline · Shift to remove land',path:'Lay a path · drag to paint the track',river:'Carve a river · drag and watch the water find its way'}[t];$('toolkeys').textContent=fillingBasin()?'Set fill depth in River settings':droppingWater()?'Set pour amount in River settings':isRouteTool()?'W/S route width · Shift + wheel resize · Scroll to zoom':straight&&takesLine(t)?`Drag to aim · ${isSculptTool(t)?'Hold still for more':'Release to finish'} · Esc cancels`:opposite[t]?`Hold to keep ${t==='raise'?'building':'digging'} · Shift ${opposite[t]}s · W/S brush size`:t==='flatten'?'D/E target · [ ] strength · W/S brush size':t==='paint'?[paintingBiome()?'Shift clears paint and trees':'Shift erases '+ERASES[eraseTarget],'W/S brush size','D/E opacity',!$('character-label').hidden?'[ ] '+MATERIAL_CHARACTER[material].name.toLowerCase():!$('forest-settings').hidden?'[ ] density':''].filter(Boolean).join(' · '):'W/S brush size · Shift + wheel resize · Scroll to zoom';map.style.cursor='crosshair';
 }
@@ -1163,7 +1147,7 @@ $('printdialog').addEventListener('close',()=>{if($('printdialog').returnValue!=
 document.defaultView?.addEventListener('beforeprint',()=>{if(!printPrepared)try{preparePrint();}catch{}});
 document.defaultView?.addEventListener('afterprint',()=>{printPrepared=false;$('print-sheet').replaceChildren();});
 $('panel-toggle').onclick=()=>{let open=$('right-panel').classList.toggle('mobile-open');$('panel-toggle').setAttribute('aria-expanded',open);resize();if(open)terrainPreview.schedule({immediate:true});};
-$('opacity').oninput=()=>{$('opacityout').value=$('opacity').value+'%';syncMore();};
+$('opacity').oninput=()=>{$('opacityout').value=$('opacity').value+'%';};
 // Flat map image of the open world: terrain, settled water, woodland and legacy overlays; no UI.
 function composeMap(resolution){flushTexture();const rows=Math.round(resolution*H/N);let c=document.createElement('canvas');c.width=resolution;c.height=rows;let cx=c.getContext('2d');cx.drawImage(groundMap,0,0,resolution,rows);if(oceanSurface()){redrawWater();if(oceanVisible)cx.drawImage(oceanMap,0,0,resolution,rows);}if(visibleForest())cx.drawImage(forestMap,0,0,resolution,rows);cx.scale(resolution/N,resolution/N);if(layers.shapes.visible&&view!=='height')for(let s of drawings)drawShape(cx,s);if(layers.landmarks.visible&&view!=='height')for(let m of marks)drawLandmark(cx,m);return c;}
 
@@ -1288,8 +1272,8 @@ $('orbit-reset').onclick=()=>{$('cursor-height').hidden=true;camera={yaw:-.65,pi
 $('orbit-toggle').onclick=()=>{if(down)end();orbitMode=!orbitMode;$('cursor-height').hidden=true;$('orbit-toggle').setAttribute('aria-pressed',orbitMode);$('orbit-toggle').textContent=orbitMode?'Edit tools':'Orbit';brushPosition=null;preview();};
 glCanvas.addEventListener('webglcontextlost',e=>{e.preventDefault();gpu=null;gpuFailed=true;glCanvas.hidden=true;sceneDirty=true;preview();});
 glCanvas.addEventListener('webglcontextrestored',()=>{gpu=null;gpuFailed=false;uploadedSurfaceLayout=undefined;rendererOceanReady=false;sceneDirty=true;preview();});
-$('forest-density').oninput=()=>{$('forest-densityout').value=$('forest-density').value+'%';syncMore();};
-$('character').oninput=()=>{characterSettings[material]=+$('character').value;$('characterout').value=$('character').value+'%';syncMore();};
+$('forest-density').oninput=()=>{$('forest-densityout').value=$('forest-density').value+'%';};
+$('character').oninput=()=>{characterSettings[material]=+$('character').value;$('characterout').value=$('character').value+'%';};
 function syncMotionPreferences(){lastFlowFrame=null;scheduleFrame();}
 document.addEventListener('visibilitychange',syncMotionPreferences);
 motionQuery?.addEventListener?.('change',syncMotionPreferences);
