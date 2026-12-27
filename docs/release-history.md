@@ -4,6 +4,10 @@
 
 Terrain view uses the same depth, current, wet banks and suspended soil as before. A lookup table brings out submerged shelves. Bank coverage and broken highlights use the surrounding water and a stable cell pattern, with no animation timer. The water surface still comes from writeWater. A small dirty rectangle includes its immediate neighbours so shoreline changes match a full repaint. Larger worlds keep one texel per cell. Check a narrow crossing in plan and 3D, change views, then export the same coastline.
 
+### Soundings (pending review)
+
+Hill shading uses the same four neighbours as the shoreline pass to light underwater slopes and distinguish ridges from channels. A depth table attenuates the contrast. Soil and fast currents further mute it. The effect leaves alpha and surface height alone. Toggle Hill shading or hide Elevation to restore Shorelight alone. Check a submerged ridge as it emerges and compare a small stroke with undo.
+
 ## Archive
 
 Engineering notes for each release, moved out of [`handoff.md`](../handoff.md) on November 21, 2026. They are kept for context: why decisions were made, what was measured, and what was rejected. **They are not the current specification.** Later sections supersede earlier ones, and `handoff.md` plus the source and tests describe the app as it is now.
