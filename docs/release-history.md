@@ -783,6 +783,17 @@ The user asked to remove the Print button and to have a share button for social 
 - Messages about downloads from Worlds no longer count pixels.
 - Checked in headless Chromium: the three files, the picture on the clipboard, and the addresses that open. **Not tried:** pasting into a real post on any site, and the share menu of a real Mac, Windows computer, iPad or phone.
 
+### Pocket: Share, and the height beside your finger
+
+The user asked to add Share to Pocket and a height indicator while sculpting.
+
+- Pocket had an indicator: one small line at the top of the screen with X, Z and Height, far from the finger and mostly about position. It is replaced, not joined, by a number beside the brush. X and Z are gone; nothing used them.
+- The number stands to the side, not above: the first thing a hill does is grow up into the space above the finger. In a check against the ground itself, 77 readings during one press and drag were all right.
+- Share uses Studio's window. Making a picture small enough for X moved into `share-map.mjs`, so both apps do it the same way. The window now opens before the picture is drawn.
+- The header needed about 50 px more. The name gives way to the mark below 520 px (400 before). Measured at 26 widths from 320 to 1600 px.
+- `tests/support/pocket.mjs` opens all of Pocket in a test for the first time, with a graphics card that draws nothing.
+- Checked in headless Chromium as a phone, a phone on its side, a tablet and a laptop. **Not tried:** a real phone, and its real share menu.
+
 ### Studio: the dials back in view
 
 The user reported the opacity dials as "completely gone", and the texture dials with them. Nothing had stopped working: on December 24 both went behind a closed row, More, to make room for the paints.

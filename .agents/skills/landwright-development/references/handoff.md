@@ -56,7 +56,7 @@ No page links to Studio or Pocket yet. More in §4.9.
 | Water | **One live water field with momentum** (`water-field.mjs`, Dec 1, 2026): sea, lakes and running water flow together and refill visibly from their sources on reopen; **creeks flow for good**; **edit-window erosion** with an Off · Gentle · Lively · Wild setting; **River strokes** that carve a channel and leave a still-water **creek** (a river route record), plus a little running water from a short-lived spring; the **droplet** for deliberate extra water; basin fill/drain; and rivers from older maps (fixed levels, Reflow). |
 | Look | Eleven earthen ground materials with terrain-responsive texture; terrain-integrated woodland; close-zoom surface detail. Static: no ambient animation (Walk and Living World were removed on December 1, 2026). |
 | Worlds | Every world is stored in the browser's IndexedDB (§8). **The Pages editor and Studio share one library** on the live site; Pocket keeps its own maps (§4.9). The app reopens the last world; **Worlds** (header, Ctrl/Cmd+O) is the only way to create, switch, import, copy, delete or download. |
-| Exports | From each world's menu in Worlds: Small / Medium / Large / Extra large map image (1024 / 2048 / 4096 / 8192 px wide), 8-bit or 16-bit Heightmap PNG at grid size with bed elevations only, and the editable project JSON ("backup file"). Works for closed worlds too. Studio also has **Share** and **Download** in its header (§4.9). |
+| Exports | From each world's menu in Worlds: Small / Medium / Large / Extra large map image (1024 / 2048 / 4096 / 8192 px wide), 8-bit or 16-bit Heightmap PNG at grid size with bed elevations only, and the editable project JSON ("backup file"). Works for closed worlds too. Studio also has **Share** and **Download** in its header, and Pocket has **Share** (§4.9). |
 | Tests | `npm test`: **496 passed, 0 failed** (December 27, 2026). |
 | Settlements | **Parked.** Removed in v2.9; the user may want them back in a different form (§12). |
 
@@ -305,6 +305,8 @@ Merged on December 27, 2026. Both pages use the modules in `app/lw/`. Many are t
 
 - Land draws a coast with a beach and a sloping seabed. The sea carries on past the edge of the map, and land that touches the edge gets a natural coast beyond it. That is drawn, never saved.
 - Only the map can be edited. A touch wholly past the edge does nothing, and the edge lights up for a moment.
+- **Height** (`#height`, `readPoint()`, `pocket-height.mjs`): while a finger raises, lowers, smooths, flattens or digs, the height under it stands beside the brush and follows it; with Flatten also `N above target`, `N below target` or `at target`. It never stands above the brush, because a hill grows straight up from the finger and the number would hide its top. It stays up for about a second after the finger lifts. It replaced the X, Z and Height line at the top of the screen (December 27, 2026). Land and Paint show none.
+- **Share** (in the header, same window and code as Studio: `share-map.mjs`): the picture is the view on screen, in any of the five views, without brush or buttons. `drawPicture()` draws the frame once more at up to 2048 px (2.6 million dots at most, the most Pocket ever draws), copies it and draws the screen again in the same frame. Phones with a share menu for files get one button, **Choose an app**. Below 520 px the header shows the mark without the name, to make room.
 - Woods are single crowns seen from above, and always grow back the same way.
 - Maps live in the browser's local storage, which holds only a handful. They are **not** in the Worlds library. To move a map, download it (`.world.json`) and open it in the other app. Pocket opens 256 × 256 worlds only.
 - Maps from the days when Pocket's map could grow are turned into ordinary ones at the next start (`pocket-grown.mjs`). Land beyond the canvas is left out; the original stays in the browser's database.
@@ -484,7 +486,7 @@ Open `http://localhost:8000/` for the homepage or `http://localhost:8000/editor.
 
 ### Tests
 
-525 tests in `tests/`, for all three apps (Node unit tests plus jsdom interaction tests with stubbed canvas). They verify data, events, history and rendering logic, not GPU pixels, PNG encoding, touch, or perceived quality. Notes:
+545 tests in `tests/`, for all three apps (Node unit tests plus jsdom interaction tests with stubbed canvas). They verify data, events, history and rendering logic, not GPU pixels, PNG encoding, touch, or perceived quality. Notes:
 
 - `interactions.test.mjs` compares whole project states. A failing `deepEqual` on large arrays can exhaust memory and kill the process instead of printing a diff; run the file alone with `node --test --test-reporter=spec tests/interactions.test.mjs` to find the test.
 

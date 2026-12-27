@@ -8,8 +8,21 @@ const SITES=[
  {name:'X (Twitter)',url:'https://x.com/intent/tweet'}
 ];
 
-// `picture` draws the map and gives a PNG, `fileName` is what to call it, `save` downloads it.
-export function createShare(doc,{picture,fileName,save}){
+// X takes pictures up to 5 MB. A map full of detail is made only as much smaller as it needs.
+const MOST=4.8e6;
+async function picture(draw){
+ // The window is on screen before the work on the picture begins.
+ await new Promise(ready=>requestAnimationFrame(()=>setTimeout(ready,0)));
+ for(let longest=2048;;){
+  const canvas=await draw(longest),blob=await new Promise(give=>canvas.toBlob(give,'image/png'));
+  if(!blob||blob.size<=MOST)return blob;
+  longest=Math.floor(Math.max(canvas.width,canvas.height)*Math.sqrt(.94*MOST/blob.size));
+ }
+}
+
+// `draw` gives a canvas with the map on it, its longest side as asked (or less),
+// `fileName` is what to call it, `save` downloads it.
+export function createShare(doc,{draw,fileName,save}){
  const win=doc.defaultView,browser=win.navigator,$=id=>doc.getElementById(id);
  const dialog=$('sharedialog'),image=$('share-picture'),buttons=()=>dialog.querySelectorAll('[data-share]');
  const keys=/Mac/.test(browser.platform)?'⌘V':'Ctrl+V',COPIED=`Picture copied. Paste it into your post (${keys}).`,SAVED='The picture is in your downloads. Add it to your post from there.';
@@ -47,7 +60,7 @@ export function createShare(doc,{picture,fileName,save}){
   for(const button of buttons())button.disabled=true;
   $('share-apps').hidden=true;$('share-sites').hidden=false;
   dialog.showModal();
-  const made=await picture().catch(()=>null);
+  const made=await picture(draw).catch(()=>null);
   if(!dialog.open)return;
   if(!made){say('The picture could not be made. Close this and try again.');return}
   blob=made;image.src=URL.createObjectURL(blob);image.hidden=false;
