@@ -1,36 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {openPocket} from './support/pocket.mjs';
-const {besideBrush}=await import('../app/lw/pocket-height.mjs');
 const phone=await openPocket(),{$,doc,turn,touch,start}=phone;
 const label=()=>$('height'),number=()=>+label().querySelector('b').textContent,note=()=>label().querySelector('span');
 const shown=()=>!label().hidden&&!label().classList.contains('gone');
-
-const area={x0:84,y0:70,x1:378,y1:780},size={w:90,h:40};
-test('the number stands beside the brush, clear of the finger and of a hill rising from it',()=>{
- const at=besideBrush({x:300,y:400},60,size,area);
- assert.equal(at.side,'left');
- assert.ok(at.x+size.w<=300-60,'outside the brush');
- assert.ok(at.y<400&&at.y+size.h>360,'about level with the finger, a little higher');
-});
-test('it goes to the other side where there is no room, and stays there while it can',()=>{
- const right=besideBrush({x:140,y:400},60,size,area);
- assert.equal(right.side,'right');assert.ok(right.x>=200);
- assert.equal(besideBrush({x:180,y:400},60,size,area,'right').side,'right');
- assert.equal(besideBrush({x:300,y:400},60,size,area,'right').side,'left');
-});
-test('it never leaves the screen, however large the brush',()=>{
- for(const x of [0,90,195,231,300,390])for(const y of [0,60,400,844])for(const reach of [5,60,400]){
-  const at=besideBrush({x,y},reach,size,area);
-  assert.ok(at.x>=area.x0&&at.x+size.w<=area.x1&&at.y>=area.y0&&at.y+size.h<=area.y1,JSON.stringify({x,y,reach,at}));
- }
-});
-test('with the largest brush it still leaves the finger free',()=>{
- for(let x=area.x0;x<=area.x1;x+=7){
-  const at=besideBrush({x,y:400},400,size,area);
-  assert.ok(at.x+size.w<=x-20||at.x>=x+20,`finger at ${x}, number from ${at.x}`);
- }
-});
 
 test('raising shows the height under the finger, and it climbs while you hold',()=>{
  start('Land','Sculpt','Raise');
@@ -43,13 +16,16 @@ test('raising shows the height under the finger, and it climbs while you hold',(
 test('there are no X and Z to puzzle over',()=>{
  assert.equal($('readout'),null);assert.doesNotMatch(label().textContent,/[XZ]/);
 });
-test('it moves along with the finger',()=>{
- const before=label().style.left;
- for(let x=250;x<=330;x+=10){touch('move',x,420);turn()}
- assert.notEqual(label().style.left,before);
+test('it has one place, in the top bar, and stays there wherever the finger goes',()=>{
+ assert.equal(label().parentElement,doc.querySelector('header'));
+ for(const [x,y] of [[330,420],[100,300],[250,420]]){touch('move',x,y);turn();assert.ok(shown());assert.equal(label().getAttribute('style'),null)}
+});
+test('zoomed in, a finger can draw right through it, unlike the buttons beside it',()=>{
+ const touches=e=>phone.w.getComputedStyle(e).getPropertyValue('pointer-events');
+ assert.equal(touches(label()),'none');assert.equal(touches($('logo')),'auto');
 });
 test('letting go leaves the result up for a moment',()=>{
- const last=number();touch('up',330,420);turn(50);
+ const last=number();touch('up',250,420);turn(50);
  assert.equal(label().hidden,false);assert.ok(label().classList.contains('gone'),'on its way out');
  assert.ok(Math.abs(number()-last)<=1);
 });

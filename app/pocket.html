@@ -54,11 +54,13 @@ summary{cursor:pointer;padding:7px 0;color:var(--muted);font-size:12px}#flatten{
 .caption,.ends,#tufts{justify-content:space-between}#tufts{margin:0 -9px}#tufts button{color:#abbfa2;min-width:36px;min-height:30px}#tufts svg{width:30px;height:28px}#tufts .current,output{color:var(--gold)}
 .caption{font-size:12px;margin-bottom:3px}.ends{font-size:11px;color:var(--muted);margin-top:-6px}
 #msg{position:fixed;pointer-events:none;padding:9px 14px;left:50%;top:17%;transform:translateX(-50%);text-align:center;max-width:90%;width:max-content;opacity:0;transition:opacity .16s}
-#height{position:fixed;left:0;top:0;pointer-events:none;padding:7px 13px 8px;border-radius:12px;text-align:center;font-size:12px;line-height:1.2;color:var(--muted);white-space:nowrap}
-#height b{display:block;min-width:2.1em;font-size:24px;line-height:1.1;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink)}
+/* One place, at the top, where no hand covers it: in the gap in the top bar, or just under the bar where that is full. */
+header>#height{pointer-events:none;padding:3px 13px 4px;border-radius:12px;text-align:center;font-size:12px;line-height:1.1;color:var(--muted);white-space:nowrap}
+#height b{display:inline-block;min-width:1.7em;margin-left:3px;font-size:22px;line-height:1.15;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink)}
+@media(max-width:520px){header>#height{position:absolute;top:calc(100% + 5px);left:50%;transform:translateX(-50%)}#msg{top:max(17%,calc(max(12px,env(safe-area-inset-top)) + 104px))}}
 #height span{display:block;color:var(--gold)}
 #height.gone{opacity:0;transition:opacity .3s .8s}
-.clean header{transform:translateY(-260%)}.clean section{transform:translate(-50%,240%)}.clean #shade,.clean #height{opacity:0}
+.clean header{transform:translateY(-260%)}.clean section{transform:translate(-50%,240%)}.clean #shade{opacity:0}
 /* The toolbar at the left or the right. */
 body:not([data-tools=bottom]) :is(section,nav){flex-direction:column}
 body:not([data-tools=bottom]) section{left:var(--edge);top:52%;bottom:auto;transform:translateY(-50%)}
@@ -126,15 +128,15 @@ aside.palette{display:block}
 #viewPicker.active{color:var(--gold);background:#bddb9118}
 #share span{display:none}
 @media(min-width:820px){#share{padding:0 12px 0 8px}#share span{display:inline;font-weight:550}}
-/* On a phone the mark stands for the name, which leaves room for the buttons. */
-@media(max-width:520px){
+/* On a phone the mark stands for the name, which leaves room for the buttons and the height. */
+@media(max-width:599px){
  #logo{font-size:0;gap:3px}
  .actions{gap:5px}
 }
 @media(max-width:350px){.actions .row{padding:2px}.actions button{min-width:36px}}
 
 #logo svg{stroke:none;fill:currentColor;width:1.8em}
-@media(max-width:520px){#logo svg{display:block;width:38px;height:30px}}
+@media(max-width:599px){#logo svg{display:block;width:38px;height:30px}}
 #generate{display:grid;gap:13px}
 #generate canvas{position:static;width:min(100%,26dvh);height:auto;aspect-ratio:1;justify-self:center;border-radius:10px}
 #generate label{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -178,7 +180,7 @@ aside.palette{display:block}
     </g>
   </g>
 </svg>
-Landwright <small>⌄</small></button><div class="actions"><div class="row" role="group" aria-label="History"><button id="undo" aria-label="Undo"></button><button id="redo" aria-label="Redo"></button></div><div class="row" role="group" aria-label="View controls"><button id="viewPicker" aria-haspopup="dialog" aria-label="Map view"></button><button id="home" aria-label="Center view"></button><button id="hide" aria-label="Hide tools"></button></div><div class="row"><button id="share" aria-label="Share" title="Share a picture of your map" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8M8 11.5H5.5v9h13v-9H16"/></svg><span>Share</span></button></div></div></header>
+Landwright <small>⌄</small></button><div id="height" aria-hidden="true" hidden>Height <b></b><span hidden></span></div><div class="actions"><div class="row" role="group" aria-label="History"><button id="undo" aria-label="Undo"></button><button id="redo" aria-label="Redo"></button></div><div class="row" role="group" aria-label="View controls"><button id="viewPicker" aria-haspopup="dialog" aria-label="Map view"></button><button id="home" aria-label="Center view"></button><button id="hide" aria-label="Hide tools"></button></div><div class="row"><button id="share" aria-label="Share" title="Share a picture of your map" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8M8 11.5H5.5v9h13v-9H16"/></svg><span>Share</span></button></div></div></header>
 
 <div id="spots" role="group" aria-label="Where the tools stand" hidden></div>
 <section aria-label="Toolbox">
@@ -198,7 +200,7 @@ Landwright <small>⌄</small></button><div class="actions"><div class="row" role
 <details id="limits"><summary>Height limits</summary><div id="bounds"></div></details>
 </div></div></div></section>
 <div id="quick" role="group" aria-label="Land tool" hidden><div id="quickModes"></div><label>Size<input id="quickSize" type="range" min="4" max="120"></label></div>
-<div id="height" aria-hidden="true" hidden>Height<b></b><span hidden></span></div><div id="msg" role="status"></div>
+<div id="msg" role="status"></div>
 <dialog id="maps"></dialog>
 <dialog id="sharedialog" aria-labelledby="share-title"><div class="heading"><strong id="share-title">Share your map</strong><button type="button" class="dialog-close" aria-label="Close" onclick="this.closest('dialog').close()">×</button></div>
 <div class="frame"><img id="share-picture" alt="Your map, as others will see it" hidden></div>

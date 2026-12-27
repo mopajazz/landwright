@@ -817,6 +817,15 @@ The user: "the toolbar should be a movable object, to the left bottom or right. 
 - The Land size bar no longer sticks out of a screen 320 px wide.
 - Checked in headless Chromium on nine screens from 320 × 568 to 1280 × 800, all three places, all four groups: nothing off screen, nothing on top of anything else. With touch: dragging, tapping, scrolling the settings, hiding the tools, opening Pocket again. **Not tried:** a real phone or iPad.
 
+### Pocket: the height number out of the way
+
+The user: "i need the elevation indicator out of the way. with all the negative space on the screen, it should go somewhere more strategic."
+
+- The number followed the finger, beside the brush, so it always covered ground close to the work. It now has one place at the top, on the black: in the gap in the top bar, or just under the bar on an upright phone. The top is the one side that a hand never covers.
+- It is one line, a little smaller, and doesn't make the bar taller. The code that kept it beside the finger is gone.
+- Up to 599 px wide the mark now stands for the name (it was 520), which leaves the number room on a small phone on its side. Short messages stand a little lower on an upright phone, so that they don't meet the number.
+- Checked in headless Chromium on thirteen screens from 320 × 568 to 1280 × 800, with the tools in all three places: off the map while the whole map is in view, and on top of nothing. Zoomed in on an upright phone there is no black there, and it lies over the map, against the bar. **Not tried:** a real phone.
+
 ### Studio: the dials back in view
 
 The user reported the opacity dials as "completely gone", and the texture dials with them. Nothing had stopped working: on December 24 both went behind a closed row, More, to make room for the paints.
