@@ -771,6 +771,29 @@ The user asked for a set canvas to start on, as in WorldPainter, without the pre
 - **Water start:** new land comes out of the sea dry. `water-field.mjs` is now the same as Studio's (`calmSea`: deep sea soaks up waves, and rising ground pushes the sea aside). One Land stroke in Chromium, land cells still under water after 1 s, 3 s and 14 s: 5,158, 4,199 and 514 of about 5,100 before; 0 each time now. The drawing itself took about the same time (one run each).
 - **The page comes to rest.** Ground that rose but stayed under water was marked wet for good, so both desktop editors kept redrawing after a stroke along a shore: 726 ms of work per second here with the old water, 448 with the new water alone, 0 with both changes (`dryWet`). Creeks and springs still keep the water moving.
 
+### Studio: Share and Download instead of Print
+
+The user asked to remove the Print button and to have a share button for social sites and a download as PNG, PDF or JSON heightmap.
+
+- X, Bluesky and Threads document links that fill in text and an address, never a picture, and maps have no public address. So Share copies the picture and opens the site. Saving the picture is always there as the way that works everywhere.
+- X takes pictures up to 5 MB. Plain grass makes 4.37 MB at the usual size, and a made-up map covered in woods and hills went over, so a shared picture is made only as much smaller as it needs (that map: 4.59 MB).
+- In 3D, Share sends the 3D view (the user's choice). The frame on screen is drawn once more at up to 2048 px, so it also works without a graphics card, and any later change to the 3D look shows in shared pictures too.
+- The PDF is written by hand (`map-files.mjs`): one page, one JPEG, about 0.25 MB for a small island. `pdfinfo`, `pdftoppm` and pypdf in strict mode read it.
+- The two words need about 90 px more than the Print icon did. The header tightens earlier: labels of the theme and help buttons go below 1750 px, the autosave badge below 1600, closer spacing below 1490, and two rows from 1359 px down (1329 before). At 1366 px it is still one row. Measured at 32 widths from 340 to 1920 px.
+- Messages about downloads from Worlds no longer count pixels.
+- Checked in headless Chromium: the three files, the picture on the clipboard, and the addresses that open. **Not tried:** pasting into a real post on any site, and the share menu of a real Mac, Windows computer, iPad or phone.
+
+### Pocket: Share, and the height beside your finger
+
+The user asked to add Share to Pocket and a height indicator while sculpting.
+
+- Pocket had an indicator: one small line at the top of the screen with X, Z and Height, far from the finger and mostly about position. It is replaced, not joined, by a number beside the brush. X and Z are gone; nothing used them.
+- The number stands to the side, not above: the first thing a hill does is grow up into the space above the finger. In a check against the ground itself, 77 readings during one press and drag were all right.
+- Share uses Studio's window. Making a picture small enough for X moved into `share-map.mjs`, so both apps do it the same way. The window now opens before the picture is drawn.
+- The header needed about 50 px more. The name gives way to the mark below 520 px (400 before). Measured at 26 widths from 320 to 1600 px.
+- `tests/support/pocket.mjs` opens all of Pocket in a test for the first time, with a graphics card that draws nothing.
+- Checked in headless Chromium as a phone, a phone on its side, a tablet and a laptop. **Not tried:** a real phone, and its real share menu.
+
 ### Studio: the dials back in view
 
 The user reported the opacity dials as "completely gone", and the texture dials with them. Nothing had stopped working: on December 24 both went behind a closed row, More, to make room for the paints.

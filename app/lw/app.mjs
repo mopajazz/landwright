@@ -4,6 +4,8 @@ import {BRUSHES,brushOutline,brushPatches,SOFT,sweep} from 'lw/brush-shapes.mjs'
 import {brushPictures} from 'lw/brush-pictures.mjs'
 import {feathered,keepSculpting,linePass,sculpt,sculptAlong} from 'lw/strokes.mjs'
 import {encodeHeightmap16, readHeightmap} from 'lw/heightmap.mjs';
+import {groundFrom, heightmapText, mapPdf, printDots} from 'lw/map-files.mjs';
+import {createShare} from 'lw/share-map.mjs';
 import {INK_BRUSHES,parchmentRelief} from 'lw/parchment.mjs';
 import {BIOME_BRUSHES,biomeCell,coveSetting} from 'lw/biome-paint.mjs';
 import {paletteMarkup,attachSwatchTips} from 'lw/paint-palette.mjs';
@@ -1059,7 +1061,7 @@ $('grid').onclick=()=>{grid=!grid;$('grid').classList.toggle('active',grid);$('g
 for(const id of['height-floor','height-ceiling']){$(id).onpointerdown=()=>snapshot();$(id).onkeydown=e=>{if(e.key.startsWith('Arrow')||['Home','End','PageUp','PageDown'].includes(e.key))snapshot()};$(id).oninput=()=>{let f=+$('height-floor').value,c=+$('height-ceiling').value;if(c-f<MIN_RANGE){if(id==='height-floor')f=c-MIN_RANGE;else c=f+MIN_RANGE;}heightFloor=Math.max(0,Math.min(FLOOR_MAX,f));heightCeiling=Math.max(CEILING_MIN,Math.min(255,c));if(heightCeiling-heightFloor<MIN_RANGE)heightFloor=heightCeiling-MIN_RANGE;syncHeightRange();persist();};}syncHeightRange();$('sea').onpointerdown=()=>snapshot();$('sea').onkeydown=e=>{if(e.key.startsWith('Arrow')||['Home','End','PageUp','PageDown'].includes(e.key))snapshot()};$('erosion-level').value=erosionLevel;$('erosion-level').onchange=()=>{erosionLevel=$('erosion-level').value in EROSION_LEVELS?$('erosion-level').value:DEFAULT_EROSION;try{localStorage.setItem('landwright-erosion',erosionLevel);}catch{}};
 $('sea').oninput=()=>{sea=+$('sea').value;$('seaout').value=sea;field.relevel(heights,sea);refresh();persist()};for(let id of['water','shade'])$(id).onclick=()=>{snapshot();if(id==='water')water=!water;else shade=!shade;let v=id==='water'?water:shade;$(id).classList.toggle('on',v);$(id).setAttribute('aria-pressed',v);refresh();persist()};$('undo').onclick=()=>restoreHistory(undo,redo);$('redo').onclick=()=>restoreHistory(redo,undo);
 function download(blob,name){let url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}function slug(name=$('worldname').value){return String(name).replace(/[^a-z0-9 -]/gi,'').trim()||'world'}
-function canvasBlob(c){return new Promise(resolve=>c.toBlob(resolve,'image/png'))}
+function canvasBlob(c,type='image/png'){return new Promise(resolve=>c.toBlob(resolve,type,.95))}
 function heightmapCanvas(project){const n=project.width??project.size,rows=project.height??project.size,c=document.createElement('canvas');c.width=n;c.height=rows;let cx=c.getContext('2d'),im=cx.createImageData(n,rows);for(let i=0;i<n*rows;i++){let v=Math.max(0,Math.min(255,Math.round(project.heights[i])));im.data.set([v,v,v,255],i*4)}cx.putImageData(im,0,0);return c}
 $('new').onclick=()=>{cancelRoute();$('newdialog').returnValue='';$('newdialog').showModal();};$('newdialog').addEventListener('close',()=>{const kind=$('newdialog').returnValue;if(kind!=='land'&&kind!=='water')return;const previous=captureCurrent();setWorldSize(CANVAS);paper='square';heights=startGround(kind);heightFloor=DEFAULT_FLOOR;heightCeiling=DEFAULT_CEILING;syncHeightRange();paint.fill(0);paintColors.fill(0);paintAlpha.fill(0);forest.fill(0);surfaceMaterials.fill(0);surfaceCharacter.fill(NEUTRAL_CHARACTER);marks=[];drawings=[];routes=[];waterDrops=[];springs=[];springLog=[];pourLog=new Float32Array(N*H);releases=[];pouring=false;lastFlowFrame=null;layers=defaultLayers();sea=62;water=true;shade=true;load({...state(),name:$('newname').value.trim()||'Untitled world'});$('worldname').value=$('newname').value.trim()||'Untitled world';$('infotitle').textContent=$('worldname').value;zoom=1;pan={x:0,y:0};camera={yaw:-.65,pitch:.65,zoom:1,panX:0,panY:0,size:G};refresh();adoptWorld(previous);});$('help').onclick=()=>$('helpdialog').showModal();$('worldname').onfocus=()=>{nameEditSnapshot=state({exactHeights:true});};$('worldname').onblur=()=>{nameEditSnapshot=null;};$('worldname').oninput=()=>{if(nameEditSnapshot){snapshot(nameEditSnapshot);nameEditSnapshot=null;}$('infotitle').textContent=$('worldname').value;persist()};
 function setWorldSize(n,rows=n){cancelRoute(false);if(!(rows===n?isWorldSize(n)||isWorldDims(n,rows):isWorldDims(n,rows)))throw Error('Invalid project');if(N!==n||H!==rows){surfaceBounds=null;uploadedSurfaceLayout=undefined;}N=n;H=rows;G=N===H?N:{w:N,h:H};pourLog=new Float32Array(N*H);springLog=[];releases=[];pouring=false;lastFlowFrame=null;basinFill=createBasinFill(G);basinState.clear();talusCache=null;field=createWaterField(G,{sea,calmSea:true});relief=createRelief(G);wet=new Float32Array(N*H);wetBox=null;riverWater=new Float32Array(N*H).fill(-1);camera.size=G;tiny.width=N;tiny.height=H;grainNoise=Float32Array.from({length:N*H},(_,i)=>(Math.sin(i*78.233)*43758.5453)%1*4);paint=new Uint8Array(N*H);paintColors=new Uint8ClampedArray(N*H*3);paintAlpha=new Float32Array(N*H);forest=new Float32Array(N*H);surfaceMaterials=new Uint8Array(N*H*MATERIAL_IDS.length);surfaceCharacter=new Uint8Array(N*H).fill(NEUTRAL_CHARACTER);surfaceBox=pictureBox=waterBox=whole(G);strokeBox=flowBox=reliefBox=null;brushPosition=null;}
@@ -1080,19 +1082,18 @@ $('file').onchange=async()=>{
  try{
   const projectFile=/\.json$/i.test(file.name),limit=projectFile?32:12;
   if(file.size>limit*1e6)throw Error('File too large ('+limit+' MB maximum)');
-  let project;
-  if(projectFile){
-   project=normalizeProject(JSON.parse(await file.text()));
-  }else{
-   const {width,height,heights:bed}=await readHeightmap(file);
-   const cells=width*height;
+  const data=projectFile?JSON.parse(await file.text()):null,ground=projectFile?groundFrom(data):await readHeightmap(file);
+  let project=data;
+  if(ground){
+   const {width,height}=ground,cells=width*height;
    project={
-    version:11,width,height,size:width,heights:Array.from(bed),
-    name:file.name.replace(/\.[a-z0-9]+$/i,'').trim().slice(0,80)||'Imported world',
+    version:11,width,height,size:width,heights:Array.from(ground.heights),
+    name:String(ground.name??file.name.replace(/\.[a-z0-9]+$/i,'')).trim().slice(0,80)||'Imported world',
     paint:Array(cells).fill(0),paintAlpha:Array(cells).fill(0),paintColors:Array(cells*3).fill(0),
-    forest:Array(cells).fill(0),surfaceMaterials:'',sea,water,shade,floor:heightFloor,ceiling:heightCeiling
+    forest:Array(cells).fill(0),surfaceMaterials:'',sea:ground.sea??sea,water,shade,floor:heightFloor,ceiling:heightCeiling
    };
   }
+  project=normalizeProject(project);
   const previous=captureCurrent();
   load(project);
   adoptWorld(previous);
@@ -1130,22 +1131,71 @@ function renderLayers(){creekCache=null;let hasRivers=routes.some(r=>r.type==='r
 $('reflow-rivers').onclick=()=>{if(!routes.some(r=>r.type==='river')||layers.elevation.locked||!layers.elevation.visible||layers.rivers.locked||!layers.rivers.visible)return;cancelStroke();let updated=reflowRivers(routes,heights,G);snapshot();routes=updated;for(let route of routes)if(route.type==='river')applyRoute(route,heights,paint,paintColors,paintAlpha,G);renderLayers();refresh();persist();notify('Rivers reflowed and channels recut. Undo restores the previous state.');};
 $('layers').onclick=e=>{let b=e.target.closest('[data-layer]');if(!b)return;snapshot();layers[b.dataset.layer][b.dataset.action]=!layers[b.dataset.layer][b.dataset.action];renderLayers();refresh();persist();};
 
-const PAPERS={a4:{name:'A4'}};
 let paper='square';
-const pickIn=(attr,value)=>document.querySelectorAll(`[${attr}]`).forEach(el=>{const on=el.getAttribute(attr)===value;el.classList.toggle('selected',on);el.setAttribute('aria-pressed',on);});
-// Print: the map fills the chosen page inside the margin. The world's own page
-// is the default; a square world prints on A4 portrait.
-const PAGE_MM={a4:[297,210]};
-let printMargin=10,printPrepared=false;
-function printPage(){const key='a4',[long,short]=PAGE_MM.a4,landscape=N>H;return{key,w:landscape?long:short,h:landscape?short:long};}
-function preparePrint(margin=printMargin){const page=printPage(),areaW=page.w-2*margin,areaH=page.h-2*margin,fit=Math.min(areaW/N,areaH/H),px=Math.min(4096,Math.max(1024,Math.round(N*fit/25.4*300)));const canvas=composeMap(px),sheet=$('print-sheet');sheet.replaceChildren(canvas);sheet.style.width=areaW+'mm';sheet.style.height=areaH+'mm';$('print-page').textContent=`@page{size:${page.w}mm ${page.h}mm;margin:${margin}mm}`;printPrepared=true;return page;}
-function renderPrintSummary(){const page=printPage(),name=PAPERS[page.key].name;$('print-summary').textContent=`${name} ${page.w>page.h?'landscape':'portrait'}${printMargin?` · ${printMargin} mm margin`:' · no margin (some printers trim the edge)'}`;}
-$('print').onclick=()=>{renderPrintSummary();$('printdialog').showModal();};
-$('printdialog').querySelector('.page-options').onclick=e=>{const b=e.target.closest('[data-margin]');if(!b)return;printMargin=+b.dataset.margin;pickIn('data-margin',b.dataset.margin);renderPrintSummary();};
-$('printdialog').addEventListener('close',()=>{if($('printdialog').returnValue!=='print')return;preparePrint();setTimeout(()=>document.defaultView.print(),0);});
-// Ctrl+P and the browser's own Print menu print the map too.
-document.defaultView?.addEventListener('beforeprint',()=>{if(!printPrepared)try{preparePrint();}catch{}});
-document.defaultView?.addEventListener('afterprint',()=>{printPrepared=false;$('print-sheet').replaceChildren();});
+// The browser's own Print (Ctrl+P) gives the map alone. It fills an A4 page inside
+// the margin, turned the way that suits it.
+const PAGE_MM=[210,297],PRINT_MARGIN=10;
+function preparePrint(){
+ const [w,h]=N>H?[...PAGE_MM].reverse():PAGE_MM,areaW=w-2*PRINT_MARGIN,areaH=h-2*PRINT_MARGIN,fit=Math.min(areaW/N,areaH/H),sheet=$('print-sheet');
+ sheet.replaceChildren(composeMap(Math.min(4096,Math.max(1024,Math.round(N*fit/25.4*300)))));
+ sheet.style.width=areaW+'mm';sheet.style.height=areaH+'mm';
+ $('print-page').textContent=`@page{size:${w}mm ${h}mm;margin:${PRINT_MARGIN}mm}`;
+}
+document.defaultView?.addEventListener('beforeprint',()=>{try{preparePrint();}catch{}});
+document.defaultView?.addEventListener('afterprint',()=>$('print-sheet').replaceChildren());
+// How wide a downloaded picture is.
+const PICTURE=4096;
+// Download: the open map as a picture, a page or its heights.
+const MAP_FILES={
+ async png(){return [await canvasBlob(composeMap(PICTURE)),'-map.png','Picture']},
+ async pdf(){
+  const canvas=composeMap(printDots(N,H)),picture=await canvasBlob(canvas,'image/jpeg');
+  return [mapPdf(new Uint8Array(await picture.arrayBuffer()),{wide:canvas.width,high:canvas.height,title:$('worldname').value}),'-map.pdf','PDF'];
+ },
+ async json(){return [new Blob([heightmapText({name:$('worldname').value,width:N,height:H,heights:savedBed(),sea})],{type:'application/json'}),'-heightmap.json','Heightmap']}
+};
+function finishStroke(){if(down)end();cancelRoute();}
+async function downloadMap(kind){
+ finishStroke();await nextFrame();
+ try{const [blob,ending,what]=await MAP_FILES[kind]();download(blob,slug()+ending);notify(what+' downloaded.')}
+ catch{notify('That file could not be made. Try again.')}
+}
+const downloadMenu=$('download-menu');
+function toggleDownloads(open=downloadMenu.hidden){
+ downloadMenu.hidden=!open;$('download').setAttribute('aria-expanded',String(open));
+ if(!open)return;
+ const button=$('download').getBoundingClientRect(),wide=document.documentElement.clientWidth;
+ downloadMenu.style.top=button.bottom+6+'px';
+ downloadMenu.style.left=Math.max(12,Math.min(button.left,wide-downloadMenu.offsetWidth-12))+'px';
+ downloadMenu.querySelector('button').focus();
+}
+$('download').onclick=()=>toggleDownloads();
+downloadMenu.onclick=e=>{const pick=e.target.closest('[data-file]');if(!pick)return;toggleDownloads(false);$('download').focus();downloadMap(pick.dataset.file)};
+downloadMenu.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();toggleDownloads(false);$('download').focus()}};
+document.addEventListener('pointerdown',e=>{if(!downloadMenu.hidden&&!downloadMenu.contains(e.target)&&!$('download').contains(e.target))toggleDownloads(false)},true);
+document.defaultView?.addEventListener('resize',()=>toggleDownloads(false));
+// The 3D view as it stands on screen, drawn once more at the size of a picture and
+// without the brush. The picture is taken and the screen drawn again in one go, so
+// nothing is seen of it.
+async function picture3D(longest){
+ const time=await new Promise(requestAnimationFrame),w=mini.clientWidth,h=mini.clientHeight,larger=longest/Math.max(w,h),brush=brushPosition;
+ const picture=document.createElement('canvas'),c=picture.getContext('2d');
+ picture.width=Math.round(w*larger);picture.height=Math.round(h*larger);
+ try{
+  for(const layer of [glCanvas,mini]){layer.width=picture.width;layer.height=picture.height}
+  mc.setTransform(larger,0,0,larger,0,0);
+  brushPosition=null;frameRequested=true;renderFrame(time);
+  c.fillStyle=document.defaultView.getComputedStyle(mini.closest('.workspace')).backgroundColor;c.fillRect(0,0,picture.width,picture.height);
+  if(!glCanvas.hidden)c.drawImage(glCanvas,0,0);
+  c.drawImage(mini,0,0);
+ }finally{brushPosition=brush;resize();renderFrame(time)}
+ return picture;
+}
+const openShare=createShare(document,{
+ draw:longest=>workspaceMode==='3d'?picture3D(longest):composeMap(Math.round(longest*N/Math.max(N,H))),
+ fileName:()=>slug()+(workspaceMode==='3d'?'-3d.png':'-map.png'),save:download
+});
+$('share').onclick=()=>{finishStroke();openShare()};
 $('panel-toggle').onclick=()=>{let open=$('right-panel').classList.toggle('mobile-open');$('panel-toggle').setAttribute('aria-expanded',open);resize();if(open)terrainPreview.schedule({immediate:true});};
 $('opacity').oninput=()=>{$('opacityout').value=$('opacity').value+'%';};
 // Flat map image of the open world: terrain, settled water, woodland and legacy overlays; no UI.
@@ -1346,7 +1396,7 @@ function withWorld(project,draw){
 const nextFrame=()=>new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
 async function downloadArtwork(id,kind,resolution){
  const meta=metaFor(id);if(!meta||libraryBusy[id])return;
- libraryBusy[id]=kind==='map'?`Preparing ${resolution}-pixel map image…`:'Preparing heightmap…';renderLibrary();await nextFrame();
+ libraryBusy[id]=kind==='map'?'Preparing map image…':'Preparing heightmap…';renderLibrary();await nextFrame();
  try{
   const project=id===currentId?null:await library.load(id);if(id!==currentId&&!project)throw Error('missing');
   const name=slug(project?project.name:$('worldname').value);
@@ -1355,9 +1405,9 @@ async function downloadArtwork(id,kind,resolution){
    const source=project??{width:N,height:H,heights:savedBed()};
    const blob=precise?await encodeHeightmap16(source):await canvasBlob(heightmapCanvas(source));
    download(blob,name+(precise?'-heightmap-16bit.png':'-heightmap.png'));
-   notify((source.width??source.size)+' × '+(source.height??source.size)+(precise?' · 16-bit':' · 8-bit')+' heightmap downloaded.');
+   notify('Heightmap downloaded.');
   }
-  else{const canvas=project?withWorld(project,()=>composeMap(resolution)):composeMap(resolution);download(await canvasBlob(canvas),name+'-map.png');notify(`${canvas.width} × ${canvas.height} map image downloaded.`)}
+  else{const canvas=project?withWorld(project,()=>composeMap(resolution)):composeMap(resolution);download(await canvasBlob(canvas),name+'-map.png');notify('Map image downloaded.')}
  }catch{notify('That image could not be made. Open the world and try again.')}
  finally{delete libraryBusy[id];renderLibrary()}
 }

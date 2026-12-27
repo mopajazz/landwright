@@ -3,6 +3,8 @@ import {BRUSHES,SOFT,box,brushShape,carryOver,raiseGround,sweep} from 'lw/brush-
 import {feathered,keepSculpting,linePass,sculpt,sculptAlong} from 'lw/strokes.mjs'
 import {brushPictures} from 'lw/brush-pictures.mjs'
 import {terrainScale,pickTerrain,pickAround,projectTerrain,sampleTerrain} from 'lw/pocket-camera.mjs'
+import {besideBrush} from 'lw/pocket-height.mjs'
+import {createShare} from 'lw/share-map.mjs'
 const $=s=>document.querySelector(s), canvas=$('canvas'), msg=$('#msg')
 let timer
 function say(t,ms=2300){msg.textContent=t;msg.style.opacity=1;clearTimeout(timer);timer=setTimeout(()=>msg.style.opacity=0,ms)}
@@ -833,8 +835,8 @@ let cam={size:N},W,H,D,dirty=true,redraw=true,hover=null
 function home(){Object.assign(cam,{yaw:0,pitch:viewID?Math.PI/2:W<H?1.05:.88,panX:0,panY:-H*.06,zoom:Math.max(W/187,H/168)/terrainScale(W,H,{zoom:1,size:N})});redraw=true}
 const budgets=[640000,1050000,1750000,2600000]
 let quality=2,slow=0,fast=0,lastActive=0,step=1
-function resolution(){
- D=Math.min(Math.max(1,devicePixelRatio),2.25,Math.sqrt(budgets[quality]/(W*H)))
+function resolution(dots=Math.min(Math.max(1,devicePixelRatio),2.25,Math.sqrt(budgets[quality]/(W*H)))){
+ D=dots
  canvas.width=Math.round(W*D);canvas.height=Math.round(H*D)
  g.viewport(0,0,canvas.width,canvas.height)
 }
@@ -1243,10 +1245,30 @@ function openMaps(tab){
 }
 let lastPitch=cam.pitch
 maps.oncancel=e=>{if(!started)e.preventDefault()}
-// Only the backdrop closes the menu. A button tap can resize the panel first.
-maps.onclick=e=>{if(!started||e.target!==maps)return;const r=maps.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)maps.close()}
+// Only the backdrop closes a window. A button tap can resize the panel first.
+const sharing=$('#sharedialog')
+for(const box of [maps,sharing])box.onclick=e=>{if(!started||e.target!==box)return;const r=box.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)box.close()}
 $('#logo').onclick=()=>openMaps('maps')
 titleWorld()
+// The view on screen, without the brush, drawn once more at the size of a picture. The
+// screen is drawn again before anyone sees it. No larger than Pocket ever draws.
+async function drawPicture(longest){
+ const t=await new Promise(requestAnimationFrame),picture=document.createElement('canvas')
+ hover=null
+ resolution(Math.min(longest/Math.max(W,H),Math.sqrt(budgets.at(-1)/(W*H))));render(t)
+ picture.width=canvas.width;picture.height=canvas.height
+ picture.getContext('2d').drawImage(canvas,0,0)
+ resolution();render(t)
+ return picture
+}
+const fileName=name=>name.replace(/[^a-z0-9 -]/gi,'').trim()||'Landwright'
+function download(blob,name){
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(blob);a.download=name
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+}
+const openShare=createShare(document,{draw:drawPicture,fileName:()=>fileName(mapName||'New map')+(viewID?'-map.png':'-3d.png'),save:download})
+$('#share').onclick=()=>{if(points.size)return;cancelPick();panel(false);openShare()}
 function hide(){maps.close();lastTap=null;ui();let off=document.body.classList.toggle('clean');if(off)say('Double-tap to restore tools',1350)}
 $('#hide').onclick=hide
 const past=[],future=[],snap=()=>[bed.slice(),paint.slice(),baseCoat.slice(),coverage.slice(),new Map(extraCoats)]
@@ -1254,7 +1276,7 @@ function history(){ $('#undo').disabled=!past.length;$('#redo').disabled=!future
 function restore(s){[bed,paint,baseCoat,coverage,extraCoats]=s;refreshMaterials=true;dirty=true;history()}
 function travel(a,b){if(a.length&&!points.size){b.push(snap());restore(a.pop());save()}}
 $('#undo').onclick=()=>travel(past,future);$('#redo').onclick=()=>travel(future,past)
-onkeydown=e=>{if(e.target.tagName==='INPUT')return;if(e.key==='Tab'&&!e.repeat){e.preventDefault();hide()}if(e.key==='Escape')ui();if(e.key.toLowerCase()==='c'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!maps.open){mode='Land';choices.Land=e.shiftKey?'Remove':'Add';ui()}if(e.key==='z'&&(e.ctrlKey||e.metaKey)){e.preventDefault();e.shiftKey?$('#redo').click():$('#undo').click()}}
+onkeydown=e=>{if(e.target.tagName==='INPUT'||sharing.open)return;if(e.key==='Tab'&&!e.repeat){e.preventDefault();hide()}if(e.key==='Escape')ui();if(e.key.toLowerCase()==='c'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!maps.open){mode='Land';choices.Land=e.shiftKey?'Remove':'Add';ui()}if(e.key==='z'&&(e.ctrlKey||e.metaKey)){e.preventDefault();e.shiftKey?$('#redo').click():$('#undo').click()}}
 ui();history()
 let pendingTap=null,points=new Map(),stroke,gesture,orbit,lastTap,previous=0,lastFrame=0
 const pick=p=>{
@@ -1360,11 +1382,21 @@ function drawLine(){
  stamp(q,layer==='Paint'?1:(1+stroke.grown)*linePass(stroke),origin)
  readPoint(q)
 }
+// The height under the brush, for the tools that raise or dig.
+const heightBox=$('#height')
 function readPoint(q){
- const el=$('#readout')
- if(q&&!onMap(q))q=null
- el.hidden=!q||mode==='Land'
- if(q)el.textContent='X '+Math.round(q.x)+'   Z '+Math.round(q.y)+'   Height '+Math.round(sampleTerrain(q.x,q.y,bed,sea,false,N))
+ heightBox.classList.remove('gone')
+ heightBox.hidden=!q||!onMap(q)||!['Sculpt','Water'].includes(stroke?.layer)
+ if(heightBox.hidden)return
+ const h=Math.round(sampleTerrain(q.x,q.y,bed,sea,false,N)),off=h-Math.round(stroke.target),note=heightBox.querySelector('span')
+ heightBox.querySelector('b').textContent=h
+ note.hidden=stroke.k!=='Flatten'
+ note.textContent=note.hidden?'':off?Math.abs(off)+(off>0?' above target':' below target'):'at target'
+ // Clear of the header, and in portrait of the tools along the left.
+ stroke.room??={x0:W<H?$('section').getBoundingClientRect().right+8:12,y0:$('header').getBoundingClientRect().bottom+10,x1:W-12,y1:H-12}
+ const place=besideBrush(points.values().next().value,radius*terrainScale(W,H,cam),{w:heightBox.offsetWidth,h:heightBox.offsetHeight},stroke.room,stroke.beside)
+ stroke.beside=place.side
+ heightBox.style.left=place.x+'px';heightBox.style.top=place.y+'px'
 }
 function anchor(p){
  let q=pick(p)
@@ -1464,7 +1496,9 @@ canvas.onpointermove=e=>{
 function end(e){
  if(!points.has(e.pointerId))return
  drawCoast();drawLine()
- readPoint(null)
+ // The result stays up for a moment once the finger is out of the way.
+ if(stroke&&e.type==='pointerup')heightBox.classList.add('gone')
+ else readPoint(null)
  points.delete(e.pointerId)
  if(gesture){if(!points.size)gesture=null;return}
  if(stroke){
@@ -1546,11 +1580,12 @@ function frame(t){
   if(more){stroke.grown+=more;stroke.aimed=stroke.q}
  }
  drawCoast();drawLine()
+ if(stroke&&!stroke.q)readPoint(null) // off the map
  if(stroke&&!stroke.line&&t-stroke.start>80){
   if(stroke.layer==='Sculpt'){
    keepSculpting(stroke,t,t-previous,stamp)
    if(stroke.q)readPoint(stroke.q)
-  }else if(stroke.layer==='Water'&&stroke.q)stamp(stroke.q,clamp(t-previous,0,50)*.081)
+  }else if(stroke.layer==='Water'&&stroke.q){stamp(stroke.q,clamp(t-previous,0,50)*.081);readPoint(stroke.q)}
  }
  previous=t
  if(redraw||dirty)adapt(t)
@@ -1582,10 +1617,7 @@ function exportFile(){
  try{
   if(dirty)render(performance.now())
   const world=toStudio({name:mapName||'New map',bed,paint,base:baseCoat,alpha:coverage,extra:extraCoats,forest:forestField,source,sea,floor:source?.src.floor,ceiling:source?.src.ceiling})
-  const a=document.createElement('a')
-  a.href=URL.createObjectURL(new Blob([JSON.stringify(world)],{type:'application/json'}))
-  a.download=(world.name.replace(/[^a-z0-9 -]/gi,'').trim()||'Landwright')+'.world.json'
-  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+  download(new Blob([JSON.stringify(world)],{type:'application/json'}),fileName(world.name)+'.world.json')
   unsaved=false;maps.close();say('Copy saved · It opens in Studio or Pocket')
  }catch(e){maps.close();say('The copy couldn’t be saved. '+e.message,4200)}
 }
