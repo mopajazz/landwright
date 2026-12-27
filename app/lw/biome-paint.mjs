@@ -25,8 +25,8 @@ function patch(x,y) {
 // does not make its hollow look like a shoulder. `creek` is the distance to
 // the nearest open water within three cells (99 when none).
 const RINGS=[[3,.5],[7,1],[13,1],[24,1.2]],RING_STEPS=12;
-export function coveSetting(heights,size,x,y,isWater,scale=(size.hills??Math.max(dims(size).w,dims(size).h))/256){
-  const {w,h}=dims(size),here=heights[y*w+x];
+export function coveSetting(heights,size,x,y,isWater){
+  const {w,h}=dims(size),scale=Math.max(w,h)/256,here=heights[y*w+x];
   let hollow=0,weights=0;
   for(const [ring,weight] of RINGS){
     const r=ring*scale;let sum=0,count=0;
@@ -94,38 +94,7 @@ export function biomeCell(key,x,y,height,slope,shelter,setting) {
   return {material,density:material===1?clamp((1-slope)*(.07+variation*.18)):0};
 }
 
-// Ground cover for the biome regions a New world start lays down. Starts use
-// smooth, rotated two-scale noise so patches read as natural, never as tiles.
+// Smooth, rotated two-scale noise, so patches read as natural, never as tiles.
 function lattice(x,y){const ix=Math.floor(x),iy=Math.floor(y);let u=x-ix,v=y-iy;u=u*u*(3-2*u);v=v*v*(3-2*v);
   return (noise(ix,iy)*(1-u)+noise(ix+1,iy)*u)*(1-v)+(noise(ix,iy+1)*(1-u)+noise(ix+1,iy+1)*u)*v;}
 function soft(x,y){const rx=x*.8+y*.6,ry=-x*.6+y*.8;return lattice(rx/11,ry/11)*.65+lattice(rx/4.5+37,ry/4.5+11)*.35;}
-export function startBiomeCell(key,x,y,height,slope,shelter){
-  const variation=soft(x,y);
-  if(key==='alpine'){
-    const snow=height*.0035+shelter*.3+variation*.2-slope*.5>.7;
-    const material=snow?5:slope>.55?12:variation>.56?8:10;
-    return {material,density:material===10?clamp((1-slope)*(.05+variation*.12)):0};
-  }
-  if(key==='volcanic'){
-    // Dark ash and old flows; fresh lava only pools in sheltered hollows.
-    const material=slope>.6?12:shelter>.62&&variation>.5?11:variation<.3?8:11;
-    return {material,density:0};
-  }
-  if(key==='jungle'){
-    const material=slope>.64?12:shelter*.57+variation*.43>.56?10:variation<.3?9:6;
-    return {material,density:clamp((.78+shelter*.16+variation*.12)*(1-slope))};
-  }
-  if(key==='forest'){
-    const material=slope>.6?12:variation>.64?10:1;
-    return {material,density:clamp((.95-slope)*(variation<.3?.3:.9))};
-  }
-  if(key==='desert')return {material:slope>.5?7:variation>.74?8:2,density:0};
-  if(key==='tundra'){
-    // Moss and grass with scree; snow only in a few sheltered pockets.
-    const material=slope>.5?8:shelter>.6&&variation<.3?5:variation>.6?10:1;
-    return {material,density:clamp(variation*.16*(1-slope))};
-  }
-  if(key==='swamp')return {material:shelter>.48||variation<.4?9:10,density:clamp(.2+variation*.45)};
-  if(key==='steppe')return {material:variation>.7?2:variation<.25?7:1,density:clamp(.04*variation)};
-  return null;
-}

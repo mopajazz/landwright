@@ -46,4 +46,4 @@ Choose **Worlds → Import**. A non-interlaced 16-bit grayscale PNG preserves bo
 
 R Raise · L Lower · Q Smooth · F Flatten · C/M Land · P/B Paint · J Path · V River. D/E decreases/increases Opacity by5% in Paint or Path. Shift-click/drag in Paint erases the chosen target. W/S changes brush or route width; Shift changes it by 10. Right/Alt-drag orbits in 3D; Space + left-drag, middle-drag or a two-finger touch drag pans. Ctrl/Cmd+Z undoes; Ctrl/Cmd+Shift+Z redoes. Escape cancels a route draft.
 
-[New worlds and resolution](worlds.md) explains the difference between editable terrain grids and export pixels. Map PNG defaults to 2048 pixels wide, with the height following the world's page. Heightmap always remains at the editable grid size.
+[New worlds and resolution](worlds.md) explains the difference between editable terrain grids and export pixels. Map images are 1024 to 8192 pixels wide, with the height following the world's shape. Heightmap always remains at the editable grid size.

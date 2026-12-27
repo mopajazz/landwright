@@ -33,10 +33,9 @@ test('a first visit starts at New world instead of a generated map, and stores n
  t.$('newdialog').close('');await t.settle();
  assert.equal(t.$('library').open,true,'cancelling leaves the empty library, with New world one click away');
  assert.equal((await (await openLibrary(idb)).list()).length,0);
- t.$('new').click();t.$('newname').value='First Light';t.$('world-size').value='128';t.doc.querySelector('[data-shape="flat"]').click();t.$('newdialog').close('generate');await t.settle();
+ t.$('new').click();t.$('newname').value='First Light';t.$('newdialog').close('land');await t.settle();
  assert.equal(t.$('library').open,false);assert.equal(t.$('worldname').value,'First Light');
  const list=await (await openLibrary(idb)).list();assert.deepEqual(list.map(w=>w.name),['First Light']);
- // Left open: the "new world is ready" notice still has a timer running.
 });
 
 test('the homepage enters through New world even with saved worlds; Cancel returns to the open world',async()=>{

@@ -87,6 +87,25 @@ function serve() {
   return new Promise(resolve => server.listen(0, '127.0.0.1', () => resolve(server)));
 }
 
+// ---- the map ---------------------------------------------------------------
+// One island with hills, the same at every size and on every run. New world only
+// makes level ground, so the study opens this as a saved map.
+function hills(size) {
+  const hash = (x, y) => {const v = Math.sin(x * 127.1 + y * 311.7 + 33.18) * 43758.5453; return v - Math.floor(v);};
+  const noise = (x, y) => {
+    const a = Math.floor(x), b = Math.floor(y), ease = t => t * t * (3 - 2 * t), u = ease(x - a), v = ease(y - b);
+    return (hash(a, b) * (1 - u) + hash(a + 1, b) * u) * (1 - v) + (hash(a, b + 1) * (1 - u) + hash(a + 1, b + 1) * u) * v;
+  };
+  const cells = size * size, heights = new Array(cells);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const fx = x / size, fy = y / size, far = Math.hypot(fx * 2 - 1, fy * 2 - 1);
+    const rough = noise(fx * 4, fy * 4) * .6 + noise(fx * 9, fy * 9) * .28 + noise(fx * 22, fy * 22) * .12;
+    heights[y * size + x] = Math.max(20, Math.min(190, 62 + (.78 - far) * 130 + (rough - .48) * 130));
+  }
+  const none = n => new Array(n).fill(0);
+  return {version: 9, size, name: 'Hills', heights, paint: none(cells), paintColors: none(cells * 3), paintAlpha: none(cells), forest: none(cells), surfaceMaterials: '', sea: 62, water: true, shade: true, routes: [], marks: [], shapes: []};
+}
+
 // ---- one run ---------------------------------------------------------------
 async function run(browser, base, size, level, index) {
   const context = await browser.newContext({viewport: {width: 1440, height: 900}, deviceScaleFactor: 1});
@@ -97,17 +116,12 @@ async function run(browser, base, size, level, index) {
   page.on('pageerror', e => errors.push(String(e)));
   await page.goto(`${base}/editor.html?new`);
   await page.waitForSelector('#newdialog[open]');
-  await page.click(`[data-detail="${size}"]`);
-  await page.click('[data-frame="square"]');
-  await page.click('[data-shape="heartland"]');
-  await page.evaluate(() => {document.querySelector('.generation-advanced').open = true; const s = document.getElementById('seed'); s.value = '42'; s.dispatchEvent(new Event('input', {bubbles: true}));});
+  await page.evaluate(() => document.getElementById('newdialog').close('cancel'));
   const created = performance.now();
-  await page.click('#generate');
-  await page.waitForFunction(n => !document.getElementById('newdialog').open && globalThis.__lw?.N === n, size, {timeout: 120000});
+  await page.setInputFiles('#file', {name: 'hills.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(hills(size)))});
+  await page.waitForFunction(n => document.getElementById('worldname').value === 'Hills' && globalThis.__lw?.N === n, size, {timeout: 120000});
   const createMs = performance.now() - created;
   await page.waitForTimeout(500);
-  const skip = page.locator('[data-tour="skip"]');
-  if (await skip.isVisible().catch(() => false)) await skip.click();
   await page.click('[data-tool="river"]');
   await page.waitForTimeout(SETTLE_MS);
 

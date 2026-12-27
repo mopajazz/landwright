@@ -9,10 +9,10 @@ export const TOURS = [
   {id:'welcome', title:'Welcome', summary:'A one-minute look around the studio.', steps:[
     {title:'Welcome to Landwright', body:'A quick look around: six stops, about a minute. Everything on screen stays live, so try things as you go. Skip whenever you like.'},
     {target:'#tools', title:'Your toolbox', body:'Raise, Lower, Smooth and Flatten shape the ground. River carves water, Land adds or cuts coastline, Path lays tracks and Paint colours the surface. The letter on each tool is its key.'},
-    {target:'#map', title:'The map', body:'Drag to use the selected tool. Scroll to zoom out for a bigger brush or in for a finer one, and hold Space and drag to move around. The sea around the land is yours to build on. Ctrl+Z (⌘Z on a Mac) undoes a stroke.'},
+    {target:'#map', title:'The map', body:'Drag to use the selected tool. Scroll to zoom, and hold Space and drag to move around. Ctrl+Z (⌘Z on a Mac) undoes a stroke.'},
     {target:parentOf('#mode3d'), title:'2D or 3D', body:'Work from above, or orbit your world in 3D. Every tool works in both.'},
     {target:'#right-panel', title:'World settings', body:'Sea level, the height range, erosion, water and layers live here. The live 3D preview at the top follows every stroke.'},
-    {target:'#worlds', title:'Worlds', body:'Every map you make is kept here. New world starts a fresh one: pick one of ten starts. The map grows as you draw.'},
+    {target:'#worlds', title:'Worlds', body:'Every map you make is kept here. New world starts a fresh one, all land or all water.'},
     {target:'#help', title:'More tours', body:'Four short tours live in Help: sculpting, water, paint and printing. Open them any time.'},
   ]},
   {id:'sculpt', title:'Sculpt the land', summary:'Raise, Lower, Smooth, Flatten, brush size and strength.', steps:[
@@ -39,7 +39,7 @@ export const TOURS = [
     {target:['[data-group="cover"]','#palette'], title:'Land cover and forest', body:'Grass, moss, snow and Forest. Forest paints trees as their own layer, with a density control; the ground colour stays underneath.'},
     {target:['[data-group="biomes"]','#palette'], title:'Biome brushes', body:'Jungle, Volcanic Field, Alpine Tundra and Appalachian Cove paint a mix of ground and trees in one stroke. Appalachian Cove fills sheltered hollows with woodland and leaves ridges rocky.'},
     {target:'#more-settings', title:'More', body:'Click More for the finer settings, such as opacity. Lower opacity builds colour up gradually over several strokes; D and E change it without opening More.'},
-    {target:['#toolkeys','#palette'], title:'Erasing', body:'Hold Shift while you paint to erase. New worlds start with biome paint, and you can paint over or erase all of it.'},
+    {target:['#toolkeys','#palette'], title:'Erasing', body:'Hold Shift while you paint to erase.'},
   ], finish:'[data-tool="raise"]'},
   {id:'share', title:'Views, print and export', summary:'Map styles, printing and downloads.', steps:[
     {target:parentOf('[data-view="terrain"]'), title:'Map styles', body:'Terrain, Heightmap, Biomes and Parchment, an inked style with its own brushes.'},

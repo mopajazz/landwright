@@ -38,7 +38,7 @@
 - A wood always grows back the same way, however it was painted, undone or reopened.
 - The sea goes on past the edge of the map in every view but Heightmap (the owner's choice, over fading the edges). Land that touches the edge gets a natural coast beyond it. That coast is worked out from the map and never saved. It reaches about as far as there is land behind the edge, so a sliver left there makes no island. Flatten no longer keeps a rim along the edge, which had left a wall on the line.
 - The shoreline runs exactly where the edge of the Land stroke does, so it no longer steps from cell to cell. Coasts drawn earlier keep their shape until they are redrawn.
-- Only the map itself can be edited. A brush may hang over its edge. A touch wholly past it says so, and the map's edge lights up for a moment.
+- Only the map itself can be edited. A brush may hang over its edge. A touch wholly past it does nothing, and the map's edge lights up for a moment.
 
 **Known, not fixed yet**
 - Painted Scree has a blotchy pattern that looks pixelated.

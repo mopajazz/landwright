@@ -1,11 +1,6 @@
-import {dims} from './grid.mjs?v=2.19.2';
-import{brushWeight}from'./brushes.mjs?v=2.19.2';
-import{verticalScale}from'./terrain3d.mjs?v=2.19.2';
-import{START_IDS,buildStart,startClimate,BIOME_ZONES}from'./starts.mjs?v=2.19.2';
-export function generate(n,seed=42,{shape="island",relief=1}={}){const{w:gw,h:gh}=dims(n),L=Math.max(gw,gh);if(shape==='flat')return new Float32Array(gw*gh).fill(80);const noise=makeNoise(seed);if(REGIONS.has(shape))return buildStart(gw,gh,seed,shape,relief,noise);let data=new Float32Array(gw*gh);for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){let u=x/gw*2-1,v=y/gh*2-1;let angle=Math.atan2(v,u),radius=Math.hypot(u*1.04,v);let coast=.74+.09*Math.sin(angle*3+1)+.05*Math.sin(angle*7);let f=noise(x/L*4,y/L*4)*.55+noise(x/L*9,y/L*9)*.27+noise(x/L*22,y/L*22)*.12+noise(x/L*60,y/L*60)*.06;let mask=coast-radius;
-let z=62+mask*155+(f-.48)*155;
-if(shape==='blank')z=30;else if(z>62)z=62+(z-62)*relief;
-data[y*gw+x]=Math.max(10,Math.min(250,z));}return data;}
+import {dims} from './grid.mjs?v=2.21.0';
+import{brushWeight}from'./brushes.mjs?v=2.21.0';
+import{verticalScale}from'./terrain3d.mjs?v=2.21.0';
 export function stroke(a,n,cx,cy,r,p,tool,target=100,{preserveBoundary=true,preset='soft'}={}){const{w:gw,h:gh}=dims(n);let original=tool==='smooth'?a.slice():a;for(let y=Math.max(0,Math.floor(cy-r));y<Math.min(gh,cy+r);y++)for(let x=Math.max(0,Math.floor(cx-r));x<Math.min(gw,cx+r);x++){let w=brushWeight(x,y,cx,cy,r,preset);if(!w)continue;const i=y*gw+x;if(tool==='smooth'){let sum=0,c=0;for(let yy=Math.max(0,y-2);yy<=Math.min(gh-1,y+2);yy++)for(let xx=Math.max(0,x-2);xx<=Math.min(gw-1,x+2);xx++){sum+=original[yy*gw+xx];c++;}a[i]+=(sum/c-a[i])*w*p/15;}else if(tool==='flatten'){if(preserveBoundary)w*=Math.min(1,x/4,y/4,(gw-1-x)/4,(gh-1-y)/4);a[i]+=(target-a[i])*w*p/30;}else a[i]+=w*p*(tool==='lower'?-1:1);a[i]=Math.max(0,Math.min(255,a[i]));}}
 
 // ---------------------------------------------------------------------------
@@ -77,17 +72,6 @@ export function removeSpikes(a,n,{limit=spikeSlope(n),x0=0,y0=0,x1=Infinity,y1=I
   if(!any)break;}
  return changed.size;}
 
-// Fit generated terrain into the working range. If peaks exceed the ceiling,
-// the band from (ceiling - soft) to the highest peak is compressed linearly
-// into (ceiling - soft)..ceiling; the seabed is treated the same way. Shapes
-// stay continuous and ordered; terrain already inside the range is untouched.
-export function fitHeightRange(a,floor=DEFAULT_FLOOR,ceiling=DEFAULT_CEILING,soft=24){const top=ceiling-soft,bottom=floor+soft;
- let max=-Infinity,min=Infinity;for(const v of a){if(v>max)max=v;if(v<min)min=v;}
- for(let i=0;i<a.length;i++){let v=a[i];
-  if(max>ceiling&&v>top)v=top+(v-top)*(ceiling-top)/(max-top);
-  if(min<floor&&v<bottom)v=bottom-(bottom-v)*(bottom-floor)/(bottom-min);
-  a[i]=v;}return a;}
-
 // A cut that stops just above sea level reads as a channel but holds the sea
 // back. When a stroke ends, every cell it lowered into the band between sea
 // level and sea + margin is finished to just under sea level, so the water you
@@ -97,13 +81,3 @@ export function finishSeaCut(a,pre,{sea,margin=.25,floor=DEFAULT_FLOOR,below=.15
  let count=0;const goal=Math.max(floor,sea-below);
  for(let i=0;i<a.length;i++){const h=a[i];if(h<sea||h>=sea+margin||h>=pre[i]-1e-6||h<=goal)continue;a[i]=goal;count++;}
  return count;}
-
-// Regional starts: land shaped like a map of one part of a larger world.
-// u,v run -1..1 across the page; noise is sampled in square cells so
-// features keep their proportions on any page shape.
-function makeNoise(seed){const hash=(x,y)=>{let v=Math.sin(x*127.1+y*311.7+seed*0.79)*43758.5453;return v-Math.floor(v)};return(x,y)=>{let a=Math.floor(x),b=Math.floor(y),u=x-a,v=y-b;u=u*u*(3-2*u);v=v*v*(3-2*v);return (hash(a,b)*(1-u)+hash(a+1,b)*u)*(1-v)+(hash(a,b+1)*(1-u)+hash(a+1,b+1)*u)*v};}
-const REGIONS=START_IDS;
-// Start biomes: each regional start also lays down regions of ground cover,
-// from its climate (see starts.mjs). Zone ids match START_BIOMES in biome-paint.mjs.
-export {BIOME_ZONES};
-export function startBiomes(n,seed,shape,heights){return startClimate(n,seed,shape,heights,makeNoise(seed+7));}

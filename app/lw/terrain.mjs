@@ -1,12 +1,6 @@
 import {dims} from 'lw/grid.mjs';
 import{brushWeight}from'lw/brushes.mjs';
 import{verticalScale}from'lw/terrain3d.mjs';
-import{START_IDS,buildStart,startClimate,BIOME_ZONES}from'lw/starts.mjs';
-export function generate(n,seed=42,{shape="island",relief=1}={}){const{w:gw,h:gh}=dims(n),L=Math.max(gw,gh);if(shape==='flat')return new Float32Array(gw*gh).fill(80);const noise=makeNoise(seed);if(REGIONS.has(shape))return buildStart(gw,gh,seed,shape,relief,noise);let data=new Float32Array(gw*gh);for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){let u=x/gw*2-1,v=y/gh*2-1;let angle=Math.atan2(v,u),radius=Math.hypot(u*1.04,v);let coast=.74+.09*Math.sin(angle*3+1)+.05*Math.sin(angle*7);let f=noise(x/L*4,y/L*4)*.55+noise(x/L*9,y/L*9)*.27+noise(x/L*22,y/L*22)*.12+noise(x/L*60,y/L*60)*.06;let mask=coast-radius;
-let z=62+mask*155+(f-.48)*155;
-if(shape==='blank')z=44;else if(z>62)z=62+(z-62)*relief;
-data[y*gw+x]=Math.max(10,Math.min(250,z));}return data;}
-
 // ---------------------------------------------------------------------------
 // Height baseline. Every world has a soft working range inside the hard 0..255
 // limits. Raise/Lower slow down near it and never cross it.
@@ -89,13 +83,3 @@ export function finishSeaCut(a,pre,{sea,margin=.25,floor=DEFAULT_FLOOR,below=.15
  let count=0;const goal=Math.max(floor,sea-below);
  for(let i=0;i<a.length;i++){const h=a[i];if(h<sea||h>=sea+margin||h>=pre[i]-1e-6||h<=goal)continue;a[i]=goal;count++;}
  return count;}
-
-// Regional starts: land shaped like a map of one part of a larger world.
-// u,v run -1..1 across the page; noise is sampled in square cells so
-// features keep their proportions on any page shape.
-function makeNoise(seed){const hash=(x,y)=>{let v=Math.sin(x*127.1+y*311.7+seed*0.79)*43758.5453;return v-Math.floor(v)};return(x,y)=>{let a=Math.floor(x),b=Math.floor(y),u=x-a,v=y-b;u=u*u*(3-2*u);v=v*v*(3-2*v);return (hash(a,b)*(1-u)+hash(a+1,b)*u)*(1-v)+(hash(a,b+1)*(1-u)+hash(a+1,b+1)*u)*v};}
-const REGIONS=START_IDS;
-// Start biomes: each regional start also lays down regions of ground cover,
-// from its climate (see starts.mjs). Zone ids match START_BIOMES in biome-paint.mjs.
-export {BIOME_ZONES};
-export function startBiomes(n,seed,shape,heights){return startClimate(n,seed,shape,heights,makeNoise(seed+7));}

@@ -2,7 +2,7 @@
 
 This tutorial takes you from a flat field to a sculpted map with a path, river, forests and visual atmosphere. [Open Landwright](https://mopajazz.github.io/landwright/) or browse the [knowledge base](kb/index.md).
 
-> **Prefer to be shown around?** Landwright opens a one-minute Welcome tour on your first visit. Four more tours (sculpting, water, paint and biomes, printing and export) are at the top of Help (**?**). Each one points at the real controls, so you can try them as you go.
+> **Prefer to be shown around?** Five short tours (a one-minute welcome, sculpting, water, paint and biomes, printing and export) are at the top of Help (**?**). Each one points at the real controls, so you can try them as you go.
 
 ## Before your first stroke: start with low Strength
 
@@ -13,11 +13,10 @@ Strength is sculpting power. **Opacity is separate:** it affects Paint, Path, su
 ## 1. Choose a starting canvas
 
 1. Select **Worlds** in the header, then the **New world** tile.
-2. Choose **Flat grass** for this exercise. It starts completely level at height 80.
-3. Under **Size**, choose **1K** for this exercise: fewer cells make quick edits. Under **Shape**, choose **Wide** (or Tall or Square). The live preview follows your choices.
-4. Give it a name, then select **Start drawing**.
+2. Give it a name.
+3. Select **Land**. The new world opens as level grass at height 80. (**Water** opens as open sea instead, for building islands with the Land tool.)
 
-Other starts include Breath of the Mild, Sky Brim, Olden Ring, Medium Earth, Wester-O's, Nearly Narnia, North-ish Kingdoms, Semi-Final Fantasy, and Open ocean. Each land start names its landmarks under the preview, arrives with rivers already flowing and lakes already full, and paints biome regions (forest, desert, snowfields, volcanic ground and more) that you can repaint. The rivers are ordinary creeks: Shift + River dries one if you want to redraw it. Generation settings contains Seed and Relief. Creating a world adds it beside your other worlds and opens it. The world you had open is saved and stays in Worlds unchanged.
+Creating a world adds it beside your other worlds and opens it. The world you had open is saved and stays in Worlds unchanged.
 
 ## 2. Raise a ridge and lower a valley
 
