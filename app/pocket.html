@@ -204,11 +204,10 @@ body:not([data-tools=bottom]) nav button{height:clamp(40px,calc((100dvh - 232px)
 body.intro{background:#0f3f4e}
 .intro>:not(#world,#first){visibility:hidden!important;opacity:0!important;pointer-events:none!important}
 .intro #world{opacity:0;transition:opacity .5s}.intro.awake #world{opacity:1}
-#first a{color:inherit;font:500 14px system-ui,sans-serif;text-underline-offset:4px}
+:where(#first) a{color:inherit;font:500 14px system-ui,sans-serif;text-underline-offset:4px}
 #first :focus-visible{outline:3px solid #efbd68;outline-offset:4px}
 #skip{position:absolute;left:50%;top:14px;transform:translate(-50%,-80px);padding:12px 18px;border-radius:7px;background:#e4edc9;color:#16281c}
 #skip:focus{transform:translate(-50%,0)}
-#first #skip{color:#16281c}
 #wordmark{position:absolute;left:0;top:0;display:flex;align-items:center;gap:7px;font:19px Georgia,serif;letter-spacing:-.04em;white-space:nowrap;text-shadow:0 1px 10px #04161c;transform-origin:0 0;transform:translate(calc(20px + env(safe-area-inset-left)),calc(20px + env(safe-area-inset-top)))}
 #wordmark svg{width:27px;height:auto;color:#edd39e;fill:currentColor;stroke:none}
 #line{position:absolute;left:20px;right:20px;top:76%;margin:0;text-align:center;font:clamp(28px,3vw,38px) Georgia,serif;letter-spacing:-.02em;text-shadow:0 1px 14px #04161c;transition:opacity .5s}
@@ -216,8 +215,8 @@ body.intro{background:#0f3f4e}
 .touched :is(#line,#hint,#back){opacity:0}
 #back{position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));display:flex;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 170px);text-shadow:0 1px 10px #04161c;transition:opacity .25s}
 #back a{padding:12px 8px}.intro:not(.touched) #back a{pointer-events:auto}
-#first #forge{position:absolute;left:50%;top:82%;transform:translate(-50%,8px);display:flex;align-items:center;min-height:48px;padding:0 30px;border-radius:7px;background:#e4edc9;color:#16281c;font:600 16px system-ui,sans-serif;text-decoration:none;white-space:nowrap;visibility:hidden;opacity:0;transition:opacity .5s,transform .5s,visibility 0s .5s}
-#first #forge:hover{background:#fff5dc}#first #forge:active{background:#d3dfb2}
+#forge{position:absolute;left:50%;top:82%;transform:translate(-50%,8px);display:flex;align-items:center;min-height:48px;padding:0 30px;border-radius:7px;background:#e4edc9;color:#16281c;font:600 16px system-ui,sans-serif;text-decoration:none;white-space:nowrap;visibility:hidden;opacity:0;transition:opacity .5s,transform .5s,visibility 0s .5s}
+#forge:hover{background:#fff5dc}#forge:active{background:#d3dfb2}
 .intro #skip{pointer-events:auto}
 .intro:is(.revealed,.plain) #forge{pointer-events:auto;visibility:visible;opacity:1;transform:translate(-50%,0);transition:opacity .5s,transform .5s}
 /* No WebGL 2: the name and a way in, and nothing that doesn't work. */

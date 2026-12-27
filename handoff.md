@@ -16,11 +16,11 @@ Landwright is a map builder that runs in the browser. You start on a square of l
 
 | App | For | Address | How it differs |
 | --- | --- | --- | --- |
-| **Pages editor** | Desktop | https://mopajazz.github.io/landwright/editor.html | The original. The homepage and the desktop download lead here. Seven brush icons. |
+| **Pages editor** | Desktop | https://mopajazz.github.io/landwright/editor.html | The original. The desktop download opens it. No page leads here since the front page changed (December 27, 2026); its worlds open in Studio. Seven brush icons. |
 | **Studio** | Desktop | https://mopajazz.github.io/landwright/app/studio.html | A newer copy of the same editor: four named brushes (Soft, Sharp, Rough, Scattered), tools that keep building while held, and less redrawing after each stroke. |
 | **Pocket** | Phone | https://mopajazz.github.io/landwright/app/pocket.html | Direct tools on a movable toolbar. Shares Studio's terrain code. |
 
-Studio and Pocket are also at https://landwright.vercel.app, for the user's focus group. Its front page (`app/index.html`) links to both; no page on the GitHub site does yet. More in §4.9.
+Studio and Pocket are also at https://landwright.vercel.app, for the user's focus group. Both sites open on the same front page: open water that becomes land under the visitor's hand, in Pocket itself (§4.9).
 
 **What just changed (December 27, 2026).** The user found the app substantially slower and confusing, and asked to return to WorldPainter's way: a canvas of a set size to start on. Every new world is now one 256 × 256 square that starts as Land or Water. The map that grew as you drew, the brush that followed the zoom, the premade worlds, the 1K to 8K sizes and the instructions are gone. New land comes out of the sea dry, and the page rests when nothing moves.
 
@@ -58,7 +58,7 @@ Studio and Pocket are also at https://landwright.vercel.app, for the user's focu
 | Look | Eleven earthen ground materials with terrain-responsive texture; terrain-integrated woodland; close-zoom surface detail. Static: no ambient animation (Walk and Living World were removed on December 1, 2026). |
 | Worlds | Every world is stored in the browser's IndexedDB (§8). **The Pages editor and Studio share one library** on the live site; Pocket keeps its own maps (§4.9). The app reopens the last world; **Worlds** (header, Ctrl/Cmd+O) is the only way to create, switch, import, copy, delete or download. |
 | Exports | From each world's menu in Worlds: Small / Medium / Large / Extra large map image (1024 / 2048 / 4096 / 8192 px wide), 8-bit or 16-bit Heightmap PNG at grid size with bed elevations only, and the editable project JSON ("backup file"). Works for closed worlds too. Studio also has **Share** and **Download** in its header, and Pocket has **Share** (§4.9). |
-| Tests | `npm test`: **566 passed, 0 failed** (December 27, 2026). |
+| Tests | `npm test`: **605 passed, 0 failed** (December 27, 2026). |
 | Settlements | **Parked.** Removed in v2.9; the user may want them back in a different form (§12). |
 
 **Preserve:** the Pages editor's header has no Download or Export button; the user removed them in favour of the Worlds library. (Studio has Share and Download since December 27, 2026, at the user's request; see §4.9.) Beginner guidance must prominently say to start Raise/Lower at **5–10% Strength**, use short strokes, inspect, and increase gradually. Keep eight tools. Never save derived water, canopy or texture geometry into bed heights or project files.
@@ -81,9 +81,9 @@ Several agents and people change this repository. These rules exist because earl
 | Repository | https://github.com/mopajazz/landwright (formerly `worldpainter-studio`; GitHub redirects the old repository and git URLs) |
 | Live application | https://mopajazz.github.io/landwright/ (the old `/worldpainter-studio/` Pages path returns 404) |
 | Branch | `main` |
-| Homepage | `index.html` |
+| Homepage | `index.html`, which only sends people on to `app/pocket.html?first` (§4.9, The front page) |
 | Pages editor | `editor.html` |
-| Studio and Pocket | `app/studio.html`, `app/pocket.html` (§4.9). Not linked from the homepage, and not part of the desktop app. |
+| Studio and Pocket | `app/studio.html`, `app/pocket.html` (§4.9). Not part of the desktop app. |
 | Hosting | GitHub Pages, branch `main`, directory `/`, legacy build type. Studio and Pocket also on Vercel, project `landwright` (§9, Releasing) |
 | Desktop app | `desktop/`: Electron shell for Windows and macOS that serves the repository root at `app://landwright/` (its own IndexedDB library, separate from the website's). Built by the **Desktop app** workflow. **Releasing:** Actions → Desktop app → **Run workflow** on `main` ("Make a draft release" ticked) builds both platforms and makes a draft release named `desktop-v<version>` from `desktop/package.json`; a matching tag push also works, though Claude sessions can't push tags (proxy 403) and can press the button through the API instead. Publishing the draft creates the tag and rolls the update out. **First release:** `desktop-v2.18.7`, published December 7, 2026 (run 47719454869, from `dd8e34f`); `latest.yml` and the releases API both resolve without authentication. Publishing the draft rolls the update out (`desktop/updater.mjs`): the Windows installer updates itself through electron-updater (`latest.yml` on the release), while macOS and the portable `.exe` check the latest release and offer the download, because unsigned Mac apps can't install updates. The app version in `desktop/package.json` must equal the web cache revision (a desktop test enforces it), and the tag must match it. Unsigned for now. See [desktop/README.md](desktop/README.md). |
 
@@ -122,7 +122,7 @@ The **New world** tile in Worlds opens a small window over the library: a name (
 - Creating a world adds a **separate** world beside the others and opens it with an empty undo history; the previous world is saved first and is not changed. It clears paint, material coverage, forest density, water and legacy content, and restores default layers, sea level 62, the default height range 20–190, Water and Hill shading on, and both cameras.
 - The × and Escape create nothing.
 - **First visit:** when the browser database works and holds no worlds and there is no old single-slot save to move in, the editor opens Worlds with New world already showing, and nothing is stored until the visitor creates a world. Closing it leaves the empty library, which cannot be closed. Browsers without IndexedDB start on level land so the editor is usable. No tour starts by itself.
-- **From the homepage:** both homepage links go to `editor.html?new`, which always opens New world on arrival, even with saved worlds. The last world is open behind it. The `?new` is removed from the address so a reload returns to the open world.
+- **`editor.html?new`** (the old homepage's links, still in people's bookmarks) always opens New world on arrival, even with saved worlds. The last world is open behind it. The `?new` is removed from the address so a reload returns to the open world.
 - **Older worlds** made at 128, 192 or 512 blocks, on Wide or Tall pages, or from a premade world still open unchanged. Their rivers, lakes, biome paint and forest were always ordinary saved content. 512 is slow: sculpting misses frame budgets on measured hardware and painted 512 worlds can exceed the browser storage quota. See [docs/terrain-resolution-512.md](docs/terrain-resolution-512.md).
 
 ### 4.2 Toolbar and shortcuts
@@ -301,6 +301,14 @@ Merged on December 27, 2026. Both pages use the modules in `app/lw/`. Many are t
 - It redraws only the part of the map a stroke changed, water included (`windows.mjs`). The Pages editor redraws the whole water layer each time.
 - It opens worlds up to 769 points a side. The Pages editor stops at 512: if the last open world is wider, it shows Worlds instead and leaves that world untouched.
 - Its footer still says v2.19.2. It has no version number of its own.
+
+**The front page** (`first-land.mjs`; user, December 27, 2026; [design](docs/superpowers/specs/2026-12-27-first-land-design.md)) promises little and lets the visitor's hand deliver. It is `app/pocket.html` itself, in the class `intro`, at `/`, `/index.html` or with `?first`: open sea, a small wordmark, *It’s just water.* and a ring that hints at a drag. The first drag makes land. After a pause the view pulls back to the whole block, and **Forge ahead** brings Pocket's tools in around the island, on every device.
+
+- Pocket hands `firstLand()` a small set of functions and asks it before acting on a touch, a key or the wheel. Only one finger or the left button draws. **Nothing is stored before Forge ahead,** and maps already saved are not opened or changed.
+- *Your maps*, *Your worlds* and *My images* show only for someone who has them (`kept.mjs`, which never creates a database by looking). The images page, `app/images.html`, took over *My terrain images* from the old homepage; the pictures are where they were.
+- **Open in Studio**, beside Share on a computer, puts a new copy of the map and its place names in Worlds each time (`to-studio.mjs`). Pocket's own map stays as it is.
+- Without WebGL 2 the page is the wordmark and Forge ahead, which leads to Studio.
+- jsdom ignores which style rule outranks which. A button that no one could see passed every test, so check this page in a real browser after touching its styles.
 
 **Pocket** (`pocket.mjs` and `pocket-*.mjs`) shares the Studio order of **Land, Text, Raise, Lower, Smooth, Flatten, River, Path, Paint** and adds Lake last. Land starts selected. Tap Adjust to change brush settings. Pocket Path paints a narrow loam trail. Pocket Text places point labels on local maps. Tap a label to edit or delete it. Studio Text supports points, strokes and loops on the 2D map, with visibility and placement controls. Studio stores names separately in browser storage by world ID. Labels are absent from picture and project exports in both apps. Views: 3D, 2D, Heightmap, Parchment, Biome.
 
@@ -519,7 +527,7 @@ GitHub Pages builds `main:/` automatically (legacy build; no workflow file). Bef
 
 After merging, find the Pages run for the exact merge commit, wait for success, then load the live site and confirm the footer and the changed flow. A push is not a deployment. To roll back, revert the faulty commits through a PR and verify Pages again; note any schema implications for files saved by the newer version.
 
-**Then the same version goes to https://landwright.vercel.app.** That project isn't connected to GitHub, so a merge doesn't reach it. `vercel.json` gives `/`, `/studio`, `/pocket` and `/lw/` the files in `app/`; `tests/vercel.test.mjs` checks that nothing they load is missing. To send a version there without connecting the project, create a production deployment of two files: `vercel.json` with `"buildCommand":"bash build.sh"` and `"outputDirectory":"public"`, and a `build.sh` that downloads the merge commit from codeload.github.com into `public/` (`app/`, `rivercut-favicon.svg` and the two files in `studies/terrain-film/`) and stops if their checksum isn't the expected one. Compare what the address serves with the merge afterwards. A rollback to an earlier production deployment is one step in Vercel. Maps are kept per address, in the browser: maps that testers made in the older Studio there open unchanged in the present one.
+**Then the same version goes to https://landwright.vercel.app.** That project isn't connected to GitHub, so a merge doesn't reach it. `vercel.json` gives `/` Pocket's page, and `/studio`, `/pocket`, `/images` and `/lw/` the files in `app/`; `tests/vercel.test.mjs` checks that nothing they load is missing. To send a version there without connecting the project, create a production deployment of two files: `vercel.json` with `"buildCommand":"bash build.sh"` and `"outputDirectory":"public"`, and a `build.sh` that downloads the merge commit from codeload.github.com into `public/` (`app/` and `rivercut-favicon.svg`) and stops if their checksum isn't the expected one. Compare what the address serves with the merge afterwards. A rollback to an earlier production deployment is one step in Vercel. Maps are kept per address, in the browser: maps that testers made in the older Studio there open unchanged in the present one.
 
 ## 10. Reusable development skill
 

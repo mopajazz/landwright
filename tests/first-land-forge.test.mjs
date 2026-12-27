@@ -30,6 +30,13 @@ test('a real piece of land is followed by the whole block, a second after the li
  page.turn(200);
  assert.equal(has(page,'revealed'),true);assert.ok(block(page.view()),page.view());
 });
+test('the button can be seen and pressed once the block is in view, and not before',async()=>{
+ const page=await openPocket({tag:'button',url:FRONT}),looks=()=>{const s=page.w.getComputedStyle(page.$('forge'));return [s.visibility,s.opacity,s.pointerEvents].join(' ')};
+ draw(page);page.turn(500);assert.equal(looks(),'hidden 0 none');
+ page.turn(700);assert.equal(looks(),'visible 1 auto');
+ const plain=await openPocket({tag:'button plain',url:FRONT,webgl:false}),s=plain.w.getComputedStyle(plain.$('forge'));
+ assert.equal([s.visibility,s.opacity,s.pointerEvents].join(' '),'visible 1 auto');
+});
 test('a single tap is given longer, in case there is more to come',async()=>{
  const page=await openPocket({tag:'tap',url:FRONT});
  tap(page);assert.ok(page.land()>0||(page.turn(20),page.land()>0));page.turn(4000);assert.equal(has(page,'revealed'),false);
