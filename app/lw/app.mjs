@@ -213,7 +213,7 @@ function redrawWater(){
  const opts={inland:layers.rivers.visible,sea,wet:wetBox?wet:null,w:N,box};
  let any=writeWater(heights,field,baseSurface,terrain?null:oceanImage.data,visibleOceanSurface,opts);
  if(terrain){
-  const patch=drawShore({...opts,bed:heights,field,base:baseSurface,rgba:oceanImage.data,scale});
+  const patch=drawShore({...opts,bed:heights,field,base:baseSurface,rgba:oceanImage.data,scale,hillShade:shade&&layers.elevation.visible});
   any=patch.any;box=patch.area;
  }
  oceanVisible||=any;
