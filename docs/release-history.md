@@ -814,3 +814,9 @@ Drafts [#59](https://github.com/mopajazz/landwright/pull/59) (Low sun), [#60](ht
 - **Shadows on trees:** behind a wall 70 high, Low sun darkens grass by about 25% and the trees beside it by about 1%.
 - **Shadow length:** walls 70 and 110 high cast the same shadow. A wall 1 to 3 blocks wide casts a striped one.
 - **Fixes tried in a scratch copy, not in any branch:** steps of at most one block, a limit of 64 blocks instead of 40, and the ground light handed to the woods. The stripes went, the shadow crossed the trees and the length followed the height further. Calculating the light for a whole map went from 42 to 53 ms, and settling after a short stroke from 2.5 to 5.9 ms.
+
+## Studio low sun (pending review)
+
+Studio adapts #54 to the tiled painter. The original Hill shading remains the default. Low sun is a session switch for Terrain view. The bed, brush mechanics, saved project and Pocket controls are unchanged. The painter caches shadows, updates slope during edits, then refreshes the affected area including the down-sun margin. Close zoom skips the earlier short shadow when the longer cast is active.
+
+In a local Node run on a 256-square bed, 100 edits to a 16-square patch took a median 0.06 ms for the deferred light update and 0.96 ms for the subsequent shadow computation alone. This excludes texture painting and display. A full initial bake took about 27 ms. Verify drawing, settling and orbit on a physical Chromebook before considering a default change.

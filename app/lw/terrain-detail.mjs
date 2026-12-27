@@ -53,7 +53,7 @@ float terrainDetail(vec2 uv, float ocean) {
   float strata = detailNoise(vec2(h*.72+warp,p.x*.6+p.y*.48))-.5;
   grain += strata * smoothstep(2.0,9.0,slope) * .15;
   float shadow = 0.0;
-  for(int i=0;i<5;i++){
+  if(u_lighting<1.5)for(int i=0;i<5;i++){
    float distance = 1.0+float(i)*2.0;
    float ridge = localHeight(uv+sun*distance/u_cells);
    shadow = max(shadow,smoothstep(-1.0,3.0,ridge-h-distance*.85));
@@ -130,7 +130,7 @@ export function createMapDetail(canvas) {
       gl.uniform4f(map,t.x,t.y,t.scale*gw,t.scale*gh);
       gl.uniform2f(cells,gw,gh);
       gl.uniform1f(amount,Math.min(1,Math.max(0,(t.scale-3)/5)));
-      gl.uniform1f(lighting,shade?1:0);
+      gl.uniform1f(lighting,shade===2?2:shade?1:0);
       gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
     }
   };

@@ -1,3 +1,4 @@
+import {bakeLight} from 'lw/ground-light.mjs';
 import {CANVAS,startGround} from 'lw/new-world.mjs'
 import {brushDefaults,holdAmount} from 'lw/sculpt.mjs'
 import {BRUSHES,brushOutline,brushPatches,SOFT,sweep} from 'lw/brush-shapes.mjs'
@@ -236,7 +237,7 @@ function drawMapDetail(t,w,h){
   if(!mapDetail){mapDetailFailed=true;return;}
   mapDetailCanvas.addEventListener('webglcontextlost',()=>{mapDetailFailed=true;});
  }
- mapDetail.render(detailPixels,detailStamp,G,t,w,h,map.width,map.height,shade&&layers.elevation.visible);
+ mapDetail.render(detailPixels,detailStamp,G,t,w,h,map.width,map.height,shade&&layers.elevation.visible?(lowSun?2:1):0);
  ctx.drawImage(mapDetailCanvas,0,0,w,h);
 }
 const groundMap=document.createElement('canvas'),groundContext=groundMap.getContext('2d');groundMap.width=N;groundMap.height=H;
@@ -298,11 +299,48 @@ function updateSurface(){
  putBack(baseSurface,G,win,top,near);
  waterBox=join(waterBox,near);
 }
-function flushTexture(){
+// Studio session preference. Lighting never participates in project state or brush history.
+let lightCache={},lowSun=false,settleLight;
+function lowSunActive(){
+ return lowSun&&shade&&layers.elevation.visible&&view==='terrain';
+}
+// Shadow bounds use inclusive ends, picture windows use exclusive ends.
+function lightWindow(p){
+ return grow({x0:p.x0,y0:p.y0,x1:p.x1+1,y1:p.y1+1},0,G);
+}
+function settleShadows(){
+ if(!lowSunActive()||!lightCache.pending)return;
+ if(down||relief.active){settleLight=setTimeout(settleShadows,120);return}
+ pictureBox=join(pictureBox,lightWindow(lightCache.pending));
+ scheduleFrame();
+}
+$('low-sun').onclick=()=>{
+ lowSun=!lowSun;
+ if(!lowSun){clearTimeout(settleLight);lightCache={}}
+ $('low-sun').setAttribute('aria-pressed',String(lowSun));
+ $('low-sun').classList.toggle('on',lowSun);
+ picture.forget();refresh();
+};
+function flushTexture(interactive=false){
+ // An export can occur between the last deferred stroke and the idle redraw.
+ if(!interactive&&lowSunActive()&&lightCache.pending)pictureBox=join(pictureBox,lightWindow(lightCache.pending));
  if(!pictureBox)return;
  updateSurface();
- const box=pictureBox;pictureBox=null;
- const drawn=picture.draw({n:G,view,sea,water,shade:shade&&layers.elevation.visible,contours:contours&&layers.elevation.visible,surface:layers.surface.visible,forests:layers.forests.visible,oceanShown:oceanSurface(),
+ let box=pictureBox;pictureBox=null;
+ let groundLight;
+ const lit=lowSunActive();
+ $('low-sun').disabled=!shade||!layers.elevation.visible||view!=='terrain';
+ if(lit){
+  const deferred=interactive&&(down||relief.active);
+  const pass=bakeLight(heights,G,lightCache,undefined,{defer:deferred});
+  groundLight=pass.light;
+  if(pass.box)box=join(box,lightWindow(pass.box));
+  if(pass.deferred){
+   clearTimeout(settleLight);
+   settleLight=setTimeout(settleShadows,120);
+  }
+ }
+ const drawn=picture.draw({groundLight,n:G,view,sea,water,shade:shade&&layers.elevation.visible,contours:contours&&layers.elevation.visible,surface:layers.surface.visible,forests:layers.forests.visible,oceanShown:oceanSurface(),
   heights,depth:field.depth,materials:surfaceMaterials,paintAlpha,paintColors,character:surfaceCharacter,beds:forestHabitat.get(routes,G).riverWater,grain:grainNoise,woodland},box);
  surfaceBounds=join(surfaceBounds,drawn);
  if(view!=='terrain'){detailPixels=null;return;}
@@ -432,7 +470,7 @@ function renderFrame(time){
   }
  }
  const changedScene=!!pictureBox||(workspaceMode==='3d'&&(sceneDirty||surfaceBounds!==null));
- flushTexture();
+ flushTexture(true);
  // Wait for the final segment before it displaces water or starts erosion.
  const changedOcean=aimedLine?.pre?(!!waterBox&&redrawWater()):updateWater(time);
  if(!requested&&!changedOcean&&!changedScene)return;
@@ -460,7 +498,7 @@ function renderFrame(time){
   sceneDirty=false;
  }
  mc.clearRect(0,0,w,h);
- if(renderer)renderer.draw(w,h,camera,shade&&layers.elevation.visible&&!isParchment());
+ if(renderer)renderer.draw(w,h,camera,shade&&layers.elevation.visible&&!isParchment()?(lowSun&&view==='terrain'?2:1):0);
  else{renderTerrain(mc,w,h,surfaceHeights,i=>[fallbackPixels[i*4],fallbackPixels[i*4+1],fallbackPixels[i*4+2]],sea,false,camera,orbitPointer?6:3,orbitPointer||view!=='terrain'&&!isParchment()&&!visibleForest()?null:{image:combined,mask:view==='terrain'||isParchment()?new Float32Array(N*H).fill(1):woodland.coverage});if(layers.shapes.visible&&view!=='height'){const project=(x,y)=>projectTerrain(x,y,sampleTerrain(x,y,surfaceHeights,sea,false,G)+.2,w,h,camera);for(let shape of drawings)drawProjectedShape(mc,shape,project);}for(let m of sceneMarks().sort((a,b)=>{let depth=m=>((m.x-N/2)*Math.sin(camera.yaw)+(m.y-H/2)*Math.cos(camera.yaw))*Math.cos(camera.pitch)+(sampleTerrain(m.x,m.y,surfaceHeights,sea,false,G)-62)*verticalScale(G)*Math.sin(camera.pitch);return depth(a)-depth(b);})){let p=projectTerrain(m.x,m.y,sampleTerrain(m.x,m.y,surfaceHeights,sea,false,G),w,h,camera),scale=terrainScale(w,h,camera);let size=m.size*64/44*scale,kind=ATLAS_TYPES.indexOf(m.type);mc.globalAlpha=m.opacity??1;mc.drawImage(landmarkAtlas,kind*64,0,64,64,p.x-size/2,p.y-size/2,size,size);mc.globalAlpha=1;}}
  draw3DBrush();const project=p=>projectTerrain(p.x,p.y,sampleTerrain(p.x,p.y,surfaceHeights,sea,false,G)+.5,w,h,camera);drawRoutePreview(mc,project);drawAimedLine(mc,project);
  let duration=performance.now()-started,delta=time-lastFrameTime;if(lastFrameTime&&delta>0&&delta<200&&(orbitPointer||down)){let fps=1000/delta;averageFps=averageFps?averageFps*.8+fps*.2:fps;}lastFrameTime=time;

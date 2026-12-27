@@ -28,7 +28,8 @@ function plainColour(s, i, x, y, w, h, out, o) {
     if (a) { const c = s.paintColors, j = i * 3; r = r * (1 - a) + c[j] * a; g = g * (1 - a) + c[j + 1] * a; b = b * (1 - a) + c[j + 2] * a; }
     if (view !== 'biome') {
       let light = 1;
-      if (s.shade) {
+      if (s.groundLight) light = s.groundLight[i];
+      else if (s.shade) {
         const dx = heights[x < w - 1 ? i + 1 : i] - heights[x ? i - 1 : i], dy = heights[y < h - 1 ? i + w : i] - heights[y ? i - w : i];
         light = Math.max(.47, Math.min(1.4, 1 + (dx + dy) * .055));
       }
@@ -70,18 +71,20 @@ export function createMapPicture(ground, woods, image = (data, w, h) => new Imag
       p.stamped = [p.heights, p.weights, p.paintAlpha, ocean, ...(p.canopy ? [p.canopy] : [])];
       return p;
     }
+    p.groundLight = cut(s.groundLight);
     p.character = cut(s.character); p.beds = cut(s.beds);
     p.colours = new Uint8ClampedArray(count * 4);
     const near = grow(area, 1, n), width = win.x1 - win.x0;
     for (let y = near.y0; y < near.y1; y++) for (let x = near.x0; x < near.x1; x++) plainColour(s, y * w + x, x, y, w, h, p.colours, ((y - win.y0) * width + x - win.x0) * 4);
     p.stamped = [p.heights, p.weights, p.paintAlpha, ocean, p.character, p.beds, p.colours];
+    if (p.groundLight) p.stamped.push(p.groundLight);
     return p;
   }
   function paint(s, area, p = gather(s, area)) {
     const {n, sea, water, shade, contours, parchment, surface, view} = s, scale = s.scale, common = {n: p.n, area: p.area, heights: p.heights, sea, water, shade};
     put(paper, parchment
       ? renderParchment({...common, ocean: p.ocean, river: s.none(p.heights.length), canopy: p.canopy, weights: surface ? p.weights : null, paintAlpha: p.paintAlpha, contours})
-      : renderEarthen({...common, scale, view, rawRiverWater: p.beds, paintAlpha: p.paintAlpha, weights: p.weights, character: p.character, baseColors: p.colours, surfaceVisible: surface, oceanOpaque: p.ocean}),
+      : renderEarthen({...common, groundLight:p.groundLight, scale, view, rawRiverWater: p.beds, paintAlpha: p.paintAlpha, weights: p.weights, character: p.character, baseColors: p.colours, surfaceVisible: surface, oceanOpaque: p.ocean}),
       area.x0 * scale, area.y0 * scale);
     put(leaf, renderWoodland({...s.woodland, n}, area), area.x0 * 4, area.y0 * 4);
   }
