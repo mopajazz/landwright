@@ -1,5 +1,7 @@
 # A slimmer Paint panel in Studio
 
+*(The More row was removed on December 27, 2026. The user took Opacity and the texture dials for gone, so they are back in view under Size. Everything else here still holds. See the release history.)*
+
 **Why.** On a 1280 × 800 screen the Paint panel needs 933 px and has 682. The paints, which are what people come for, are at the bottom and cut off, below two sliders that nearly always stay where they are. The sixteen swatches have no names unless you point at them.
 
 **The rule.** Size, brush and paints are always in view. Everything else is behind one row, **More**.

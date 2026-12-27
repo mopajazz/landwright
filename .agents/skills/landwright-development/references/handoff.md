@@ -17,7 +17,7 @@ Landwright is a map builder that runs in the browser. You start on a square of l
 | App | For | Address | How it differs |
 | --- | --- | --- | --- |
 | **Pages editor** | Desktop | https://mopajazz.github.io/landwright/editor.html | The original. The homepage and the desktop download lead here. Seven brush icons. |
-| **Studio** | Desktop | https://mopajazz.github.io/landwright/app/studio.html | A newer copy of the same editor: four named brushes (Soft, Sharp, Rough, Scattered), tools that keep building while held, a slimmer Paint panel, and less redrawing after each stroke. |
+| **Studio** | Desktop | https://mopajazz.github.io/landwright/app/studio.html | A newer copy of the same editor: four named brushes (Soft, Sharp, Rough, Scattered), tools that keep building while held, and less redrawing after each stroke. |
 | **Pocket** | Phone | https://mopajazz.github.io/landwright/app/pocket.html | Its own simple interface with four groups: Land, Sculpt, Paint, Water. Shares Studio's terrain code. |
 
 No page links to Studio or Pocket yet. More in §4.9.
@@ -71,7 +71,7 @@ No page links to Studio or Pocket yet. More in §4.9.
 | Look | Eleven earthen ground materials with terrain-responsive texture; terrain-integrated woodland; close-zoom surface detail. Static: no ambient animation (Walk and Living World were removed on December 1, 2026). |
 | Worlds | Every world is stored in the browser's IndexedDB (§8). **The Pages editor and Studio share one library** on the live site; Pocket keeps its own maps (§4.9). The app reopens the last world; **Worlds** (header, Ctrl/Cmd+O) is the only way to create, switch, import, copy, delete or download. |
 | Exports | From each world's menu in Worlds: Small / Medium / Large / Extra large map image (1024 / 2048 / 4096 / 8192 px wide), 8-bit or 16-bit Heightmap PNG at grid size with bed elevations only, and the editable project JSON ("backup file"). Works for closed worlds too. |
-| Tests | `npm test`: **495 passed, 0 failed** (December 27, 2026). |
+| Tests | `npm test`: **496 passed, 0 failed** (December 27, 2026). |
 | Settlements | **Parked.** Removed in v2.9; the user may want them back in a different form (§12). |
 
 **Preserve:** the header has no Download or Export button; the user removed them in favour of the Worlds library. Beginner guidance must prominently say to start Raise/Lower at **5–10% Strength**, use short strokes, inspect, and increase gradually. Keep eight tools. Never save derived water, canopy or texture geometry into bed heights or project files.
@@ -311,7 +311,7 @@ Merged on December 27, 2026. Both pages use the modules in `app/lw/`. Many are t
 
 - **Brushes** (`brush-shapes.mjs`, `strokes.mjs`, shared with Pocket): Soft, Sharp, Rough and Scattered, each with a picture made by the brush itself, plus the switches **Square** and **Straight line**. River, Land and Smooth use their own plain brush.
 - Raise and Lower keep building, and Smooth and Flatten keep working, while the button is held.
-- **Paint** shows size, brushes and paints. Opacity, the paint's own dial and *Shift erases* are behind one row, **More**.
+- **Paint** shows Size, Opacity and the paint's own dial, then brushes and paints. *Shift erases* has its own line below them when there is more than one thing to erase. From December 24 to 27, 2026 a closed row called **More** held these settings, and the user took the dials for gone. **Do not put a dial behind a closed row again.** Windows up to 820 px high, such as a school Chromebook's, get closer spacing so that the dials and paints fit (`max-height` rule in `app/studio.html`).
 - It redraws only the part of the map a stroke changed, water included (`windows.mjs`). The Pages editor redraws the whole water layer each time.
 - It opens worlds up to 769 points a side. The Pages editor stops at 512: if the last open world is wider, it shows Worlds instead and leaves that world untouched.
 - Its footer still says v2.19.2. It has no version number of its own.
@@ -521,7 +521,7 @@ Open `http://localhost:8000/` for the homepage or `http://localhost:8000/editor.
 
 ### Tests
 
-495 tests in `tests/`, for all three apps (Node unit tests plus jsdom interaction tests with stubbed canvas). They verify data, events, history and rendering logic, not GPU pixels, PNG encoding, touch, or perceived quality. Notes:
+496 tests in `tests/`, for all three apps (Node unit tests plus jsdom interaction tests with stubbed canvas). They verify data, events, history and rendering logic, not GPU pixels, PNG encoding, touch, or perceived quality. Notes:
 
 - `interactions.test.mjs` compares whole project states. A failing `deepEqual` on large arrays can exhaust memory and kill the process instead of printing a diff; run the file alone with `node --test --test-reporter=spec tests/interactions.test.mjs` to find the test.
 

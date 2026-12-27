@@ -771,6 +771,16 @@ The user asked for a set canvas to start on, as in WorldPainter, without the pre
 - **Water start:** new land comes out of the sea dry. `water-field.mjs` is now the same as Studio's (`calmSea`: deep sea soaks up waves, and rising ground pushes the sea aside). One Land stroke in Chromium, land cells still under water after 1 s, 3 s and 14 s: 5,158, 4,199 and 514 of about 5,100 before; 0 each time now. The drawing itself took about the same time (one run each).
 - **The page comes to rest.** Ground that rose but stayed under water was marked wet for good, so both desktop editors kept redrawing after a stroke along a shore: 726 ms of work per second here with the old water, 448 with the new water alone, 0 with both changes (`dryWet`). Creeks and springs still keep the water moving.
 
+### Studio: the dials back in view
+
+The user reported the opacity dials as "completely gone", and the texture dials with them. Nothing had stopped working: on December 24 both went behind a closed row, More, to make room for the paints.
+
+- Opacity is back under Size, in the place Strength has for Raise. The paint's own dial (Growth, Drying, Ripples and so on, or Density for Forest) is under it, as in the Pages editor. The More row, its summary and its saved preference are gone.
+- *Shift erases* has its own line under the paints, only when there is a choice.
+- The paint tour has a step for each of the two dials.
+- Windows up to 820 px high get closer spacing: tool buttons 36 px high instead of 44, less padding, and no BRUSH heading. Words keep their size.
+- Paint with Grass in headless Chromium, before and now. The paints end 45 and 43 px below the fold at 1366 × 625, and 30 and 28 at 1280 × 680. At 1366 × 768 and 1280 × 800 everything fits, as before. Not tried on a real Chromebook.
+
 ### Deployment checks before v2.21.0
 
 Moved here from the handoff on December 27, 2026, as written.
