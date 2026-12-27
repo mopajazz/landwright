@@ -167,7 +167,7 @@ const dabHeight=(kind,r)=>15.7*r/(r+4)*(LIFT[kind]||1)
 // from null, the dab adds to what is there. A taper eases the front of a moving
 // brush. Nothing a stroke builds is steeper than so many steps per cell, by
 // default about 68 degrees, so it makes cliffs and not needles.
-export function raiseGround(a,n,p,r,{brush,dir=1,push,pre,floor,ceiling,from=p,taper=false,steepest=spikeSlope(n)}){
+export function raiseGround(a,n,p,r,{brush,dir=1,push,pre,floor,ceiling,from=p,taper=false,steepest=spikeSlope(n),touched}){
  const start=from||p,tall=push/100*dabHeight(brush.kind,r),base=from?pre:a
  const dx=p.x-start.x,dy=p.y-start.y,long=Math.hypot(dx,dy),front=taper&&long?1/(long*Math.min(r,10)):0
  sweep(n,start,p,r,brush,(i,w,x,y)=>{
@@ -178,6 +178,7 @@ export function raiseGround(a,n,p,r,{brush,dir=1,push,pre,floor,ceiling,from=p,t
   // The last steps before a height limit come slowly.
   const h=base[i],room=dir>0?ceiling-h:h-floor
   if(room<=0)return
+  if(touched)touched[i]=Math.max(touched[i],r);
   const change=Math.min(room,w*tall*clamp(room/14,.08,1))
   a[i]=dir>0?Math.max(a[i],h+change):Math.min(a[i],h-change)
  },true)

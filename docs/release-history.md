@@ -25,6 +25,10 @@ A critical review of the live app compared the UI against this handoff. The inte
 
 Verified by the full test suite and by screenshots in headless Chromium (Canvas fallback) at 1440×900 in dark and light themes, at 1024px, and at 390px. Real-GPU and touch-device checks are still outstanding (§9 smoke list items 10–12).
 
+## Studio review — Rough relief (unreleased)
+
+Four brushes remain. Studio records the Rough footprint during Raise and Lower. On release an eight-neighbour runoff model carves branching valleys in the added relief, or its inverse for Lower. A feather reduces the round outline on repeated passes. Straight lines settle only on commit. Brush pictures share the finish. No material rules, extra settings or new save fields. Pocket does not request this pass.
+
 ## 15. River Taper, Meander and Reflow upgrade
 
 Merged with the contextual-toolbox review and Overworld removal; those UI changes are preserved. No toolbar tool or project schema version was added.
