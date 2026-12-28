@@ -882,3 +882,13 @@ Thirty-four modules, two style sheets, three unused pictures, the old page kept 
 - **The River stroke profile** (`studies/river-stroke-profile/`) measures Studio. Its committed numbers are still the original's.
 - Not carried over, because Studio has nothing of the kind: the raster cache, the old noise-texture woodland, strokes limited to a height per pass, and the Hard, Coastline and Grain brushes by name. Tests of Studio's own replacements were there already.
 - **Checked:** in headless Chromium the homepage, Studio, Pocket, `editor.html` and the earthen study open without errors or missing files. The water fault shows on v2.22.1 and not on v2.22.2. In Electron on Linux the desktop app opens and takes a stroke, from source and as an unpacked build (54 files, as before). **Not tried:** Windows, macOS and a real graphics card.
+
+## v2.22.3 Flatten reaches the edge of the map, December 28, 2026
+
+The user, about terrain that runs up the sides of a map: "once i get terrain running up the side of them its hard to even it out."
+
+- **Preserve map edges is gone from Studio.** It was on by default and showed only with Flatten. It held the outer row and column still and feathered over four cells, so that flattening did not move the outline in 3D. Raise, Lower and Smooth never had it, so terrain could climb the side and Flatten, the tool that would take it down, could not.
+- **Measured** on a ridge along one side of a flat map at 80, Soft, size 42, Strength 45%, 15 passes to a target of 80. Heights 0, 1, 2, 3 and 4 cells in from the edge: before, 129, 130, 132, 133, 133; with the option, 129, 88, 81, 80, 80; without it, 80 throughout. 15 passes of Smooth left the edge at 110.
+- Pocket lost the same option on December 24, 2026, for the same wall.
+- Saved maps are unchanged. A rim that is already there goes with Flatten along the side.
+- **Checked:** in headless Chromium, mouse strokes raised a ridge along the left side of a new world to 133 at the edge, and Flatten took it to 80, level with the ground beside it, in 2D and 3D. The toolbox was looked at in both themes. **Not tried:** a real graphics card, or the desktop app.

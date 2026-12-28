@@ -231,11 +231,8 @@ export function smoothGround(a,n,p,r,{push,from=p}){
   })
  }
 }
-// Moves the ground towards one height. With edges, the rim of the map is kept.
-export function flattenGround(a,n,p,r,{brush,push,target,edges=false,from=p}){
- const share=dabShare(r,push)/1000,{w:gw,h:gh}=dims(n)
- sweep(n,from,p,r,brush,(i,w,x,y)=>{
-  if(edges)w*=Math.min(1,x/4,y/4,(gw-1-x)/4,(gh-1-y)/4)
-  a[i]+=(target-a[i])*(1-Math.exp(-w*share))
- })
+// Moves the ground towards one height, right up to the edge of the map.
+export function flattenGround(a,n,p,r,{brush,push,target,from=p}){
+ const share=dabShare(r,push)/1000
+ sweep(n,from,p,r,brush,(i,w)=>{a[i]+=(target-a[i])*(1-Math.exp(-w*share))})
 }

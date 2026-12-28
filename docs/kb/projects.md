@@ -36,7 +36,7 @@ Choose **Worlds → Import**. A non-interlaced 16-bit grayscale PNG preserves bo
 
 **My river is dry or buried after sculpting.** Check Water and River water visibility. Reflow can recalculate and recut the river, but repeated reflow deepens the bed. Undo is available.
 
-**The map edge appears bent in 3D.** This is projected elevation, not an automatic resize. Flatten preserves the perimeter by default; other tools can intentionally alter edges.
+**The map edge appears bent in 3D.** This is projected elevation, not an automatic resize. Every sculpting tool reaches the edge, so ground raised or lowered there changes the outline. To straighten it, drag Flatten along the side.
 
 **My forest is missing.** Check Forests visibility, density and suitable terrain. Water, cliffs and saved path corridors suppress trees while retaining density. [Forest guidance](forests.md) explains clearing, old paint, and dormant density.
 

@@ -41,9 +41,9 @@ Paint opacity accumulates across separate strokes. Repeated pointer samples insi
 
 - **D / E** lower or raise the target by 1 block, or 10 with Shift. The target stays between the world's Seabed floor and Highest peak.
 - **[ / ]** decrease or increase Strength. Hold Shift for four steps. Use lower strength to ease a slope into a path and higher strength to level a terrace. The ground changes only when you brush.
-- At full brush coverage away from the rim, one dab toward a target of 120 moves a cell at 80 to 81.4 at 35% Strength, or to 84 at 100%. Repeated dabs close the remaining gap.
+- At full brush coverage, one dab toward a target of 120 moves a cell at 80 to 81.4 at 35% Strength, or to 84 at 100%. Repeated dabs close the remaining gap.
 
-Preserve map edges holds the perimeter fixed and feathers nearby cells. Uncheck it only to intentionally reshape the rim. This protection is specific to Flatten, not every terrain tool.
+Flatten works right up to the edge of the map. If terrain has run up the side, set the target to the height of the ground nearby and drag along the edge. Smooth softens a ridge there but takes many passes to bring it down.
 
 ## Why is my terrain too tall or too spiky?
 
