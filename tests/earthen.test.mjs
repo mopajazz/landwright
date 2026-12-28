@@ -1,13 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {EARTHEN_MATERIALS,renderEarthen} from '../earthen.mjs';
-import {MATERIAL_IDS} from '../material-paint.mjs';
+import './support/app-modules.mjs';
+const {EARTHEN_MATERIALS,renderEarthen}=await import('../app/lw/earthen.mjs');
+const {MATERIAL_IDS}=await import('../app/lw/material-paint.mjs');
 
 function scene(id=1){
   const n=16, size=n*n, channels=MATERIAL_IDS.length;
   const weights=new Uint8Array(size*channels), baseColors=new Uint8ClampedArray(size*4);
   for(let i=0;i<size;i++){weights[i*channels+MATERIAL_IDS.indexOf(id)]=255;baseColors.set([125,125,125,255],i*4);}
-  return {n,resolution:64,heights:new Float32Array(size).fill(90),sea:30,rawRiverWater:new Float32Array(size).fill(-1),riverWater:new Float32Array(size).fill(-1),paintAlpha:new Float32Array(size).fill(1),weights,baseColors};
+  return {n,scale:4,heights:new Float32Array(size).fill(90),sea:30,rawRiverWater:new Float32Array(size).fill(-1),riverWater:new Float32Array(size).fill(-1),paintAlpha:new Float32Array(size).fill(1),weights,baseColors};
 }
 test('eleven distinct deterministic spatial textures preserve authoritative arrays',()=>{
   const signatures=new Set();
@@ -24,7 +25,7 @@ test('eleven distinct deterministic spatial textures preserve authoritative arra
 });
 test('legacy, diagnostics and visible water preserve the composite',()=>{
   const s=scene(), expected=s.baseColors;
-  s.resolution=s.n;
+  s.scale=1;
   for(const view of ['height','biome']) assert.deepEqual(renderEarthen({...s,view}).data,expected);
   assert.deepEqual(renderEarthen({...s,sea:100}).data,expected);
   assert.deepEqual(renderEarthen({...s,riverWater:new Float32Array(256).fill(100)}).data,expected);
@@ -50,8 +51,8 @@ test('bilinear coverage mixes pigment linearly and world samples agree across re
   }
   const blend=renderEarthen(a).data;
   for(let i=0;i<blend.length;i++) assert.ok(Math.abs(blend[i]-(grass[i]*128+clay[i]*127)/255)<=1);
-  const full=renderEarthen({...a,resolution:48}).data;
-  const active=renderEarthen({...a,resolution:16}).data;
+  const full=renderEarthen({...a,scale:3}).data;
+  const active=renderEarthen({...a,scale:1}).data;
   for(let y=0;y<16;y++)for(let x=0;x<16;x++){
     const hi=((3*y+1)*48+3*x+1)*4,lo=(y*16+x)*4;
     assert.deepEqual(active.slice(lo,lo+4),full.slice(hi,hi+4));
@@ -66,30 +67,21 @@ test('bilinear coverage mixes pigment linearly and world samples agree across re
   }
 });
 function mixByte(a,b,t){return a+(b-a)*t;}
-test('cached full-resolution terrain stays identical to a fresh render across local and global edits',()=>{
-  const cache={},s=scene(7);
-  const check=()=>{const incremental=renderEarthen({...s,cache}),fresh=renderEarthen(s);assert.deepEqual(incremental.data,fresh.data);assert.equal(incremental.width,64);return incremental;};
-  const initial=check(),buffer=initial.data; s.heights[120]+=9;s.baseColors[120*4]=190;
-  assert.equal(check().data,buffer,'local edits retain the high-resolution buffer');
-  s.weights.fill(0,120*MATERIAL_IDS.length,121*MATERIAL_IDS.length);s.paintAlpha[120]=0;check();s.sea=95;check();s.water=false;check();s.view='height';check();s.view='terrain';check();
-});
-
-test('cached earthen ground is restored when opaque ocean coverage recedes',()=>{
+test('ground under opaque water is left out, and drawn once the water recedes',()=>{
   const s=scene();
   s.heights.fill(25);
-  const oceanOpaque=new Uint8Array(s.n*s.n).fill(1), cache={};
+  const oceanOpaque=new Uint8Array(s.n*s.n).fill(1);
   const pixel=(data,index)=>Array.from(data.slice(index,index+4));
   const center=(32*64+32)*4;
-  assert.deepEqual(pixel(renderEarthen({...s,cache,oceanOpaque}).data,center),[125,125,125,255]);
+  assert.deepEqual(pixel(renderEarthen({...s,oceanOpaque}).data,center),[125,125,125,255]);
   oceanOpaque[8*s.n+8]=0;
-  const updated=renderEarthen({...s,cache,oceanOpaque}).data;
+  const updated=renderEarthen({...s,oceanOpaque}).data;
   assert.notDeepEqual(pixel(updated,center),[125,125,125,255]);
-  assert.deepEqual(updated,renderEarthen({...s,oceanOpaque}).data);
 });
 
 test('valley shade darkens a sheltered floor while keeping flat land and diagnostics clear',()=>{
  const s=scene();
- s.resolution=s.n;
+ s.scale=1;
  const sample=()=>renderEarthen(s).data[(8*16+8)*4];
  const open=sample();
  for(let y=0;y<16;y++)for(let x=0;x<16;x++)s.heights[y*16+x]+=Math.max(0,Math.abs(x-8)-1)*5;
@@ -104,16 +96,15 @@ test('valley shade darkens a sheltered floor while keeping flat land and diagnos
  assert.deepEqual(renderEarthen(s).data,s.baseColors);
 });
 
-test('valley shading updates its full area in the cache and leaves the water surface alone',()=>{
- const s=scene(),cache={};
+test('valley shading reaches across its full area and leaves the water surface alone',()=>{
+ const s=scene();
  const center=(8*16+8)*4;
- s.resolution=16;
- const prior=renderEarthen({...s,cache}).data[center];
+ s.scale=1;
+ const prior=renderEarthen(s).data[center];
  s.heights[8*16+14]+=30;
- const changed=renderEarthen({...s,cache}).data;
+ const changed=renderEarthen(s).data;
  assert.ok(changed[center]<prior);
- assert.deepEqual(changed,renderEarthen(s).data);
  s.riverWater[8*16+8]=95;
- const water=renderEarthen({...s,cache}).data;
+ const water=renderEarthen(s).data;
  assert.deepEqual(water.slice(center,center+4),s.baseColors.slice(center,center+4));
 });

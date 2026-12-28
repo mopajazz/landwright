@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {BIOME_BRUSHES, biomeCell, coveCell, coveSetting} from '../biome-paint.mjs';
+import './support/app-modules.mjs';
+const {BIOME_BRUSHES, biomeCell, coveCell, coveSetting}=await import('../app/lw/biome-paint.mjs');
 
 const N = 96;
 const smooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };

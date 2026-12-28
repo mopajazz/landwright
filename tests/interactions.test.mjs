@@ -1,13 +1,15 @@
 import {test,after} from 'node:test';
 import assert from 'node:assert/strict';
-import {TOURS} from '../tours.mjs';
+import './support/app-modules.mjs';
+const {TOURS}=await import('../app/lw/tours.mjs');
 import fs from 'node:fs/promises';
 import {JSDOM} from 'jsdom';
-import{pickTerrain,projectTerrain,sampleTerrain}from'../terrain3d.mjs';
+import {pageClock,pageErrors} from './support/page-clock.mjs';
+const {pickTerrain,projectTerrain,sampleTerrain}=await import('../app/lw/terrain3d.mjs');
 // Real DOM events and application state; canvas methods are stubbed because these
 // tests verify editing/history behavior, not raster rendering or PNG encoding.
-const dom=new JSDOM(await fs.readFile(new URL('./support/original-editor.html',import.meta.url),'utf8'),{url:'https://example.test/'});
-const w=dom.window,doc=w.document,$=id=>doc.getElementById(id);let blobs=[],symbols=0,strokes=0,draws=[],moves=[],shiftErase=false;
+const dom=new JSDOM(await fs.readFile(new URL('../app/studio.html',import.meta.url),'utf8'),{url:'https://example.test/'});
+const w=dom.window,errors=pageErrors(w),doc=w.document,$=id=>doc.getElementById(id);let blobs=[],symbols=0,strokes=0,draws=[],moves=[],shiftErase=false;
 const canvasContext=new Proxy({createImageData:(x,y)=>({data:new Uint8ClampedArray(x*y*4)}),getImageData:(x,y,a,b)=>({data:new Uint8ClampedArray(a*b*4)}),drawImage:(...args)=>draws.push(args),moveTo:(...args)=>moves.push(args),translate:()=>{symbols++;},stroke:()=>{strokes++;}},{get:(o,k)=>k in o?o[k]:()=>{}});
 w.HTMLCanvasElement.prototype.getContext=type=>type==='2d'?canvasContext:null;
 w.HTMLCanvasElement.prototype.toBlob=function(cb){cb(new Blob(['image']));};
@@ -15,31 +17,43 @@ w.HTMLCanvasElement.prototype.toDataURL=()=>'data:image/png;base64,'+'A'.repeat(
 w.HTMLCanvasElement.prototype.setPointerCapture=()=>{};
 w.HTMLAnchorElement.prototype.click=()=>{};
 for(let id of['map','preview']){Object.defineProperty($(id),'clientWidth',{value:id==='map'?1024:224});Object.defineProperty($(id),'clientHeight',{value:id==='map'?768:165});}
-Object.assign(globalThis,{requestAnimationFrame:cb=>{cb(performance.now());return 1;},document:doc,localStorage:w.localStorage,devicePixelRatio:1,ResizeObserver:class{observe(){}}});
+const turn=pageClock(w);
+Object.assign(globalThis,{document:doc,localStorage:w.localStorage,devicePixelRatio:1,ResizeObserver:class{observe(){}}});
 const oldCreate=URL.createObjectURL,oldRevoke=URL.revokeObjectURL;
 URL.createObjectURL=b=>{blobs.push(b);return'blob:test'};URL.revokeObjectURL=()=>{};
 w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};
 w.HTMLDialogElement.prototype.close=function(value){this.open=false;if(value!==undefined)this.returnValue=value;this.dispatchEvent(new w.Event('close'));};
-const app=await import('../app.mjs');
-await app.worldsReady();
+const app=await import('../app/lw/app.mjs');
+await app.worldsReady();turn(8);
 // The open world's project, round-tripped through JSON exactly as a backup file would be.
-async function state(){return JSON.parse(JSON.stringify(app.projectState()));}
+async function state(){turn(40);return JSON.parse(JSON.stringify(app.projectState()));}
 // Library helpers. Comparisons use JSON strings so a failure does not print a diff of whole heightfields.
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-async function settle(){for(let i=0;i<4;i++){await new Promise(r=>setTimeout(r,0));await app.worldsReady();}}
+async function settle(){for(let i=0;i<4;i++){await new Promise(r=>setTimeout(r,0));await app.worldsReady();turn(4);}}
 async function openFromLibrary(id){if(!$('library').open)$('worlds').click();doc.querySelector(`[data-world="${id}"] .world-open`).click();await settle();}
 async function menuAction(id,action){if(!$('library').open)$('worlds').click();doc.querySelector(`[data-world="${id}"] .world-more`).click();const item=$('world-menu').querySelector(`[data-action="${action}"]`);assert.ok(item,`menu has ${action}`);item.click();await settle();}
-function key(key,more={}){doc.body.dispatchEvent(new w.KeyboardEvent('keydown',{key,bubbles:true,...more}));}
-function pointer(type,x=512,y=380){$('map')['on'+type](new w.MouseEvent(type,{clientX:x,clientY:y,button:0,bubbles:true,shiftKey:shiftErase}));}
-function touch(type,id,x,y,primary=false){const e=new w.MouseEvent(type,{clientX:x,clientY:y,button:0,bubbles:true});Object.defineProperty(e,'pointerId',{value:id});Object.defineProperty(e,'pointerType',{value:'touch'});Object.defineProperty(e,'isPrimary',{value:primary});$('map')['on'+type](e);}
-function clickTool(t){shiftErase=false;doc.querySelector(`[data-tool="${t}"]`).click();}
+function key(key,more={}){doc.body.dispatchEvent(new w.KeyboardEvent('keydown',{key,bubbles:true,...more}));turn();}
+// Studio takes no notice of a press shorter than a twelfth of a second, so one
+// lasts a little longer here.
+const hold=type=>turn(type==='pointerdown'?8:3);
+function pointer(type,x=512,y=380){$('map')['on'+type](new w.MouseEvent(type,{clientX:x,clientY:y,button:0,bubbles:true,shiftKey:shiftErase}));hold(type);}
+function touch(type,id,x,y,primary=false){const e=new w.MouseEvent(type,{clientX:x,clientY:y,button:0,bubbles:true});Object.defineProperty(e,'pointerId',{value:id});Object.defineProperty(e,'pointerType',{value:'touch'});Object.defineProperty(e,'isPrimary',{value:primary});$('map')['on'+type](e);hold(type);}
+function clickTool(t){shiftErase=false;doc.querySelector(`[data-tool="${t}"]`).click();turn();}
 // New worlds are all one size; any other size comes from a file, as an older map would.
 async function levelMap(size){const n=size*size,project={version:9,size,name:'Level',heights:Array(n).fill(80),paint:Array(n).fill(0),paintColors:Array(n*3).fill(0),paintAlpha:Array(n).fill(0),forest:Array(n).fill(0),surfaceMaterials:'',sea:62,water:true,shade:true,routes:[],marks:[],shapes:[]};
  Object.defineProperty($('file'),'files',{configurable:true,value:[{name:'level.json',size:100,text:async()=>JSON.stringify(project)}]});await $('file').onchange();}
+// The brush in hand, and how it draws.
+function brush(kind,{square=false,straight=false}={}){doc.querySelector(`[data-brush="${kind}"]`).click();for(const [id,on] of [['square',square],['straight',straight]])if(($(id).getAttribute('aria-pressed')==='true')!==on)$(id).click();}
 after(()=>{URL.createObjectURL=oldCreate;URL.revokeObjectURL=oldRevoke;});
-import * as legacyRoutes from '../routes.mjs';
-test('Raise and Lower use a percentage Strength remembered separately from Smooth and Flatten',()=>{clickTool('raise');assert.equal($('strength').value,'8');assert.equal($('strengthout').value,'8%');assert.equal($('strength-name').textContent,'Strength');clickTool('lower');assert.equal($('strength').value,'8');clickTool('flatten');assert.equal($('strength').value,'35');clickTool('smooth');assert.equal($('strength').value,'35');clickTool('raise');$('strength').value='100';$('strength').dispatchEvent(new w.Event('input'));assert.equal($('strengthout').value,'100%');clickTool('lower');assert.equal($('strength').value,'100');clickTool('flatten');assert.equal($('strength').value,'35');clickTool('raise');assert.equal($('strength').value,'100');$('strength').value='8';$('strength').dispatchEvent(new w.Event('input'));});
-test('resizing keys preserve active tool, and shift-wheel does not zoom',()=>{key('s');assert.equal($('size').value,'41');assert.ok(doc.querySelector('[data-tool="raise"]').classList.contains('selected'));key('W',{shiftKey:true});assert.equal($('size').value,'51');let zoom=$('zoomtext').textContent;$('map').dispatchEvent(new w.WheelEvent('wheel',{deltaY:-10,shiftKey:true,bubbles:true,cancelable:true}));assert.equal($('size').value,'52');assert.equal($('zoomtext').textContent,zoom);});
+const legacyRoutes=await import('../app/lw/routes.mjs');
+test('Raise and Lower share a Strength, and Smooth and Flatten another, as a percentage',()=>{
+ clickTool('smooth');const blend=$('strength').value;
+ clickTool('raise');assert.equal($('strength-name').textContent,'Strength');assert.equal($('strengthout').value,$('strength').value+'%');
+ $('strength').value='100';$('strength').dispatchEvent(new w.Event('input'));assert.equal($('strengthout').value,'100%');
+ clickTool('lower');assert.equal($('strength').value,'100');clickTool('flatten');assert.equal($('strength').value,blend);clickTool('raise');assert.equal($('strength').value,'100');
+ $('strength').value='8';$('strength').dispatchEvent(new w.Event('input'));
+});
+test('resizing keys preserve active tool, and shift-wheel does not zoom',()=>{key('s');assert.equal($('size').value,'23');assert.ok(doc.querySelector('[data-tool="raise"]').classList.contains('selected'));key('W',{shiftKey:true});assert.equal($('size').value,'33');let zoom=$('zoomtext').textContent;$('map').dispatchEvent(new w.WheelEvent('wheel',{deltaY:-10,shiftKey:true,bubbles:true,cancelable:true}));assert.equal($('size').value,'34');assert.equal($('zoomtext').textContent,zoom);});
 test('rejected JSON import preserves redo and project',async()=>{pointer('pointerdown');pointer('pointerup');$('undo').click();assert.equal($('redo').disabled,false);let before=await state();Object.defineProperty($('file'),'files',{configurable:true,value:[{name:'bad.json',size:5,text:async()=>'{"version":2}'}]});await $('file').onchange();assert.equal($('redo').disabled,false);assert.deepEqual(await state(),before);});
 test('switching tools during a stroke cannot edit locked relief',async()=>{doc.querySelector('[data-layer="elevation"][data-action="locked"]').click();let before=await state();clickTool('paint');pointer('pointerdown');key('r');pointer('pointermove',530,390);pointer('pointerup');assert.deepEqual((await state()).heights,before.heights);doc.querySelector('[data-layer="elevation"][data-action="locked"]').click();});
 test('water toggle clears redo and can be independently undone',async()=>{clickTool('raise');pointer('pointerdown');pointer('pointerup');$('undo').click();assert.equal($('redo').disabled,false);const before=await state();$('water').click();assert.equal($('redo').disabled,true);$('undo').click();assert.equal((await state()).water,before.water);});
@@ -53,11 +67,13 @@ test('zero opacity leaves paint, landmarks and drawings unchanged for opacity-dr
 test('undo during a held brush gesture stops subsequent edits and preserves redo',async()=>{clickTool('paint');let before=await state();pointer('pointerdown',500,300);pointer('pointermove',570,350);key('z',{ctrlKey:true});assert.ok(JSON.stringify(await state())===JSON.stringify(before),'Project should remain at the restored state');pointer('pointermove',620,400);pointer('pointerup',620,400);assert.ok(JSON.stringify(await state())===JSON.stringify(before),'Project should remain at the restored state');assert.equal($('redo').disabled,false);$('redo').click();assert.notDeepEqual((await state()).paintAlpha,before.paintAlpha);});
 
 function worldScreen(x,y,s){let camera={yaw:-.65,pitch:.65,zoom:1,panX:0,panY:0},height=sampleTerrain(x,y,s.heights,s.sea,s.water);return projectTerrain(x,y,height,224,165,camera);}
-function event3(type,p,more={}){$('preview')['on'+type](new w.MouseEvent(type,{clientX:p.x,clientY:p.y,button:0,bubbles:true,shiftKey:shiftErase,...more}));}
+function event3(type,p,more={}){$('preview')['on'+type](new w.MouseEvent(type,{clientX:p.x,clientY:p.y,button:0,bubbles:true,shiftKey:shiftErase,...more}));hold(type);}
 test('all sculpt tools edit terrain directly in the 3D workspace',async()=>{$('mode3d').click();$('orbit-reset').click();$('opacity').value='100';$('strength').value='100';$('target').value='20';for(let tool of['raise','smooth','lower','flatten']){clickTool(tool);let before=await state(),p=worldScreen(140,140,before);event3('pointerdown',p);event3('pointerup',p);let after=await state();assert.ok(JSON.stringify(after.heights)!==JSON.stringify(before.heights),tool+' should alter terrain');assert.equal($('map').hidden,true);}});
 test('surface paint and coastline removal work in 3D',async()=>{clickTool('paint');doc.querySelector('[data-material="5"]').click();let before=await state(),p=worldScreen(170,130,before);event3('pointerdown',p);event3('pointerup',p);assert.ok(JSON.stringify((await state()).paintColors)!==JSON.stringify(before.paintColors));clickTool('land');before=await state();p=worldScreen(140,140,before);event3('pointerdown',p,{shiftKey:true});event3('pointerup',p,{shiftKey:true});assert.ok(JSON.stringify((await state()).heights)!==JSON.stringify(before.heights));});
 test('selecting an editing tool exits Orbit mode without leaving 3D',()=>{$('mode3d').click();$('orbit-toggle').click();assert.equal($('orbit-toggle').getAttribute('aria-pressed'),'true');clickTool('paint');assert.equal($('orbit-toggle').getAttribute('aria-pressed'),'false');assert.equal($('map').hidden,true);$('mode2d').click();});
-test('Canvas fallback reduces draw work while orbiting and restores full detail on release',()=>{$('mode3d').click();$('preview').onpointerdown(new w.MouseEvent('pointerdown',{clientX:100,clientY:100,button:2}));strokes=0,draws=[],moves=[];$('preview').onpointermove(new w.MouseEvent('pointermove',{clientX:110,clientY:105,button:2}));let moving=strokes;strokes=0,draws=[],moves=[];$('preview').onpointerup(new w.MouseEvent('pointerup',{clientX:110,clientY:105,button:2}));assert.ok(strokes>moving*3,'Full detail should return after orbit ends');$('mode2d').click();});
+test('Canvas fallback reduces draw work while orbiting and restores full detail on release',()=>{$('mode3d').click();$('preview').onpointerdown(new w.MouseEvent('pointerdown',{clientX:100,clientY:100,button:2}));turn();strokes=0,draws=[],moves=[];$('preview').onpointermove(new w.MouseEvent('pointermove',{clientX:110,clientY:105,button:2}));turn(1);let moving=strokes;strokes=0,draws=[],moves=[];$('preview').onpointerup(new w.MouseEvent('pointerup',{clientX:110,clientY:105,button:2}));turn(1);assert.ok(moving>0&&strokes>moving*3,'Full detail should return after orbit ends');$('mode2d').click();});
+// Sharp blends its rim, so a slightly wider brush is needed to clear all it laid.
+function wider(work){const size=$('size').value;$('size').value=String(+size+6);work();$('size').value=size;}
 function eraseTarget(value){clickTool('paint');shiftErase=true;$('erase-target').value=value;$('erase-target').dispatchEvent(new w.Event('change'));}
 test('Erase surface paint reveals base color without altering terrain and supports undo',async()=>{$('mode2d').click();clickTool('paint');$('opacity').value='100';pointer('pointerdown',550,400);pointer('pointerup',550,400);let before=await state();assert.equal(doc.querySelector('[data-tool="erase"]'),null);eraseTarget('surface');pointer('pointerdown',550,400);pointer('pointerup',550,400);let after=await state();assert.ok(after.paintAlpha.reduce((a,b)=>a+b,0)<before.paintAlpha.reduce((a,b)=>a+b,0));assert.deepEqual(after.heights,before.heights);$('undo').click();assert.deepEqual((await state()).paintAlpha,before.paintAlpha);});
 test('eraser respects the selected layer lock',async()=>{eraseTarget('surface');doc.querySelector('[data-layer="surface"][data-action="locked"]').click();let before=await state();pointer('pointerdown',550,400);pointer('pointerup',550,400);assert.deepEqual((await state()).paintAlpha,before.paintAlpha);doc.querySelector('[data-layer="surface"][data-action="locked"]').click();});
@@ -67,15 +83,15 @@ test('toolbox resize supports pointer and keyboard with persisted bounds',()=>{l
 test('light and dark preferences persist without modifying project data',async()=>{let before=await state();$('theme-toggle').click();assert.equal(doc.documentElement.dataset.theme,'light');assert.equal(JSON.parse(w.localStorage.getItem('landwright-ui')).theme,'light');$('theme-toggle').click();assert.equal(doc.documentElement.dataset.theme,'dark');assert.deepEqual(await state(),before);});
 test('Flatten UI protects map edges by default and allows explicitly unlocking them',async()=>{clickTool('flatten');$('strength').value='100';$('target').value='120';$('opacity').value='100';assert.equal($('preserve-edges').checked,true);const scale=Math.min((1024-70)/256,(768-96)/256),x=(1024-256*scale)/2+2*scale,y=(768-256*scale)/2-4+128*scale;let before=await state();for(let j=0;j<10;j++){pointer('pointerdown',x,y);pointer('pointerup',x,y);}let after=await state();for(let i=0;i<256;i++){assert.equal(after.heights[i],before.heights[i]);assert.equal(after.heights[i*256],before.heights[i*256]);assert.equal(after.heights[i*256+255],before.heights[i*256+255]);assert.equal(after.heights[255*256+i],before.heights[255*256+i]);}$('preserve-edges').checked=false;pointer('pointerdown',x,y);pointer('pointerup',x,y);assert.notEqual((await state()).heights[128*256],after.heights[128*256],"unlocked edges flatten toward the target");$('preserve-edges').checked=true;});
 test('New world creates a separate world and keeps the previous one',async()=>{const before=await state(),firstId=app.libraryState().currentId;for(const[kind,height]of[['land',80],['water',30]]){$('new').click();$('newdialog').close(kind);let s=await state();assert.equal(s.size,256);assert.equal(s.heights.length,256*256);assert.ok(s.heights.every(h=>h===height));assert.ok(s.paint.every(p=>p===0));assert.equal(s.routes.length,0);assert.equal($('undo').disabled,true,'a new world starts with its own empty history');assert.notEqual(app.libraryState().currentId,firstId);}await settle();const library=app.libraryState();assert.ok(library.worlds.some(w=>w.id===firstId&&!w.deleted),'the earlier world is still in the library');await openFromLibrary(firstId);assert.ok(same(await state(),before),'opening the earlier world brings it back unchanged');assert.equal(app.libraryState().currentId,firstId);});
-test('small project save/import preserves size and edits after 3D reset',async()=>{await levelMap(128);const saved=await state();$('new').click();$('newdialog').close('land');Object.defineProperty($('file'),'files',{configurable:true,value:[{name:'small.json',size:100,text:async()=>JSON.stringify(saved)}]});await $('file').onchange();assert.deepEqual(await state(),saved);$('mode3d').click();$('orbit-reset').click();clickTool('raise');let c={yaw:-.65,pitch:.65,zoom:1,size:128},p=projectTerrain(64,64,80,224,165,c);for(let type of['pointerdown','pointerup'])$('preview')['on'+type](new w.MouseEvent(type,{clientX:p.x,clientY:p.y,button:0,bubbles:true}));assert.ok((await state()).heights.some(h=>h>80));$('mode2d').click();});
-test('Coastline and Sand combine without switching tools or altering elevation',async()=>{$('new').click();$('newdialog').close('land');clickTool('paint');doc.querySelector('[data-brush="coast"]').click();assert.equal(doc.querySelector('[data-tool="paint"]').getAttribute('aria-pressed'),'true');doc.querySelector('[data-material="2"]').click();assert.equal(doc.querySelector('[data-brush="coast"]').getAttribute('aria-pressed'),'true');const before=await state();pointer('pointerdown');pointer('pointerup');let after=await state();assert.deepEqual(after.heights,before.heights);assert.ok(after.paint.some(x=>x===2));assert.equal(after.marks.length,0);clickTool('raise');clickTool('paint');assert.equal(doc.querySelector('[data-brush="coast"]').getAttribute('aria-pressed'),'true');});
-test('brushes and materials never select another tool; brush menus stay visible',()=>{assert.equal(doc.querySelector('[data-brush="forest"]'),null);assert.ok(doc.querySelector('[data-brush="hard"]'));for(let tool of['raise','paint']){clickTool(tool);for(let brush of['soft','coast','hard','grain']){let b=doc.querySelector(`[data-brush="${brush}"]`);if(!b.disabled)b.click();assert.equal(doc.querySelector(`[data-tool="${tool}"]`).getAttribute('aria-pressed'),'true');}doc.querySelector('[data-material="2"]').click();assert.equal(doc.querySelector(`[data-tool="${tool}"]`).getAttribute('aria-pressed'),'true');assert.equal($('brush-settings').hidden,false);assert.equal($('palette-section').hidden,tool!=='paint');assert.equal($('brush-controls').hidden,false);}});
-test('all six paint footprints paint Sand in 3D without modifying relief or landmarks',async()=>{$('mode3d').click();$('orbit-reset').click();clickTool('paint');$('opacity').value='100';doc.querySelector('[data-material="2"]').click();for(let brush of['soft','hard','coast','grain','soft-square','hard-square']){doc.querySelector(`[data-brush="${brush}"]`).click();const before=await state();let p=worldScreen(128,128,before);event3('pointerdown',p);event3('pointerup',p);const after=await state();assert.ok(after.paint.some(x=>x===2),brush);assert.notDeepEqual(after.paintAlpha,before.paintAlpha,brush);assert.deepEqual(after.heights,before.heights);assert.deepEqual(after.marks,before.marks);$('undo').click();} });
+test('small project save/import preserves size and edits after 3D reset',async()=>{await levelMap(128);const saved=await state();$('new').click();$('newdialog').close('land');Object.defineProperty($('file'),'files',{configurable:true,value:[{name:'small.json',size:100,text:async()=>JSON.stringify(saved)}]});await $('file').onchange();assert.deepEqual(await state(),saved);$('mode3d').click();$('orbit-reset').click();clickTool('raise');let c={yaw:-.65,pitch:.65,zoom:1,size:128},p=projectTerrain(64,64,80,224,165,c);for(let type of['pointerdown','pointerup'])event3(type,p);assert.ok((await state()).heights.some(h=>h>80));$('mode2d').click();});
+test('Scattered and Sand combine without switching tools or altering elevation',async()=>{$('new').click();$('newdialog').close('land');clickTool('paint');doc.querySelector('[data-brush="scattered"]').click();assert.equal(doc.querySelector('[data-tool="paint"]').getAttribute('aria-pressed'),'true');doc.querySelector('[data-material="2"]').click();assert.equal(doc.querySelector('[data-brush="scattered"]').getAttribute('aria-pressed'),'true');const before=await state();pointer('pointerdown');pointer('pointerup');let after=await state();assert.deepEqual(after.heights,before.heights);assert.ok(after.paint.some(x=>x===2));assert.equal(after.marks.length,0);clickTool('raise');clickTool('paint');assert.equal(doc.querySelector('[data-brush="scattered"]').getAttribute('aria-pressed'),'true');});
+test('brushes and materials never select another tool; brush menus stay visible',()=>{assert.equal(doc.querySelector('[data-brush="forest"]'),null);for(let tool of['raise','paint']){clickTool(tool);for(let brush of['soft','sharp','rough','scattered']){let b=doc.querySelector(`[data-brush="${brush}"]`);b.click();assert.equal(doc.querySelector(`[data-tool="${tool}"]`).getAttribute('aria-pressed'),'true');}doc.querySelector('[data-material="2"]').click();assert.equal(doc.querySelector(`[data-tool="${tool}"]`).getAttribute('aria-pressed'),'true');assert.equal($('brush-settings').hidden,false);assert.equal($('palette-section').hidden,tool!=='paint');assert.equal($('brush-controls').hidden,false);}});
+test('all four brushes, round and square, paint Sand in 3D without modifying relief or landmarks',async()=>{$('mode3d').click();$('orbit-reset').click();clickTool('paint');$('opacity').value='100';doc.querySelector('[data-material="2"]').click();for(const kind of['soft','sharp','rough','scattered'])for(const square of[false,true]){brush(kind,{square});const what=kind+(square?' square':''),before=await state();let p=worldScreen(128,128,before);event3('pointerdown',p);event3('pointerup',p);const after=await state();assert.ok(after.paint.some(x=>x===2),what);assert.ok(!same(after.paintAlpha,before.paintAlpha),what);assert.deepEqual(after.heights,before.heights);assert.deepEqual(after.marks,before.marks);$('undo').click();}brush('soft');});
 test('Drawing and Details are removed from toolbar, settings, and keyboard shortcuts',async()=>{assert.equal(doc.querySelector('[data-tool="draw"]'),null);assert.equal(doc.querySelector('[data-tool="stamp"]'),null);assert.equal($('drawing-settings'),null);assert.equal($('stamp-settings'),null);clickTool('paint');let before=await state();for(let k of['d','D','t','T']){key(k);assert.equal(doc.querySelector('[data-tool="paint"]').getAttribute('aria-pressed'),'true');}assert.deepEqual(await state(),before);assert.equal(doc.querySelectorAll('[data-tool]').length,8);});
 test('new maps show only terrain layers and surface erasing',async()=>{$('new').click();$('newdialog').close('land');assert.equal(doc.querySelectorAll('.layer-row').length,2);assert.deepEqual([...$('erase-target').options].map(o=>o.value),['surface']);});
-test('legacy drawings and landmarks survive import as a new world, terrain edits, undo, and artwork download',async()=>{const {makeShape}=await import('../shapes.mjs');let project=await state();project.marks=[{type:'tree',x:128,y:128,size:10,opacity:1}];project.shapes=[makeShape('line',{x:120,y:120},{x:140,y:140},{color:'#123456',width:2,opacity:1,filled:false},false,256)];Object.defineProperty($('file'),'files',{configurable:true,value:[{name:'legacy.json',size:100,text:async()=>JSON.stringify(project)}]});await $('file').onchange();assert.deepEqual((await state()).marks,project.marks);assert.deepEqual((await state()).shapes,project.shapes);assert.equal(doc.querySelectorAll('.layer-row').length,4);assert.deepEqual([...$('erase-target').options].map(o=>o.value),['surface','landmarks','shapes']);$('mode2d').click();clickTool('paint');pointer('pointerdown');pointer('pointerup');$('undo').click();assert.deepEqual((await state()).marks,project.marks);assert.deepEqual((await state()).shapes,project.shapes);symbols=strokes=0,draws=[],moves=[];await menuAction(app.libraryState().currentId,'map-1024');assert.ok(symbols>0&&strokes>0);doc.querySelector('[data-layer="landmarks"][data-action="visible"]').click();doc.querySelector('[data-layer="shapes"][data-action="visible"]').click();symbols=strokes=0,draws=[],moves=[];await menuAction(app.libraryState().currentId,'map-1024');assert.equal(symbols,0);assert.equal(strokes,0);$('library').close();});
-test('starting fresh after legacy erasing restores surface eraser controls',()=>{eraseTarget('landmarks');assert.equal($('opacity').disabled,false);$('new').click();$('newdialog').close('land');assert.equal($('erase-target').value,'surface');assert.equal($('opacity').disabled,false);assert.match($('erase-description').textContent,/natural terrain/);});
-test('erasing the last legacy mark never changes target mid-gesture and refreshes controls on release',async()=>{let project=await state();project.marks=[{type:'tree',x:128,y:128,size:10,opacity:1}];project.paintAlpha.fill(1);project.paint.fill(1);Object.defineProperty($('file'),'files',{configurable:true,value:[{name:'legacy.json',size:100,text:async()=>JSON.stringify(project)}]});await $('file').onchange();eraseTarget('landmarks');pointer('pointerdown');assert.equal($('erase-target').value,'landmarks');pointer('pointermove',520,380);let during=await state();assert.equal(during.marks.length,0);assert.deepEqual(during.paintAlpha,project.paintAlpha);pointer('pointerup',520,380);assert.equal($('erase-target').value,'surface');assert.equal($('opacity').disabled,false);assert.match($('erase-description').textContent,/natural terrain/);$('undo').click();assert.deepEqual((await state()).marks,project.marks);});
+test('legacy drawings and landmarks survive import as a new world, terrain edits, undo, and artwork download',async()=>{const {makeShape}=await import('../app/lw/shapes.mjs');let project=await state();project.marks=[{type:'tree',x:128,y:128,size:10,opacity:1}];project.shapes=[makeShape('line',{x:120,y:120},{x:140,y:140},{color:'#123456',width:2,opacity:1,filled:false},false,256)];Object.defineProperty($('file'),'files',{configurable:true,value:[{name:'legacy.json',size:100,text:async()=>JSON.stringify(project)}]});await $('file').onchange();assert.deepEqual((await state()).marks,project.marks);assert.deepEqual((await state()).shapes,project.shapes);assert.equal(doc.querySelectorAll('.layer-row').length,4);assert.deepEqual([...$('erase-target').options].map(o=>o.value),['surface','landmarks','shapes']);$('mode2d').click();clickTool('paint');pointer('pointerdown');pointer('pointerup');$('undo').click();assert.deepEqual((await state()).marks,project.marks);assert.deepEqual((await state()).shapes,project.shapes);symbols=strokes=0,draws=[],moves=[];await menuAction(app.libraryState().currentId,'map-1024');assert.ok(symbols>0&&strokes>0);doc.querySelector('[data-layer="landmarks"][data-action="visible"]').click();doc.querySelector('[data-layer="shapes"][data-action="visible"]').click();symbols=strokes=0,draws=[],moves=[];await menuAction(app.libraryState().currentId,'map-1024');assert.equal(symbols,0);assert.equal(strokes,0);$('library').close();});
+test('starting fresh after legacy erasing restores surface eraser controls',()=>{eraseTarget('landmarks');assert.equal($('opacity').disabled,false);$('new').click();$('newdialog').close('land');assert.equal($('erase-target').value,'surface');assert.equal($('opacity').disabled,false);assert.match($('erase-description').textContent,/natural ground/);});
+test('erasing the last legacy mark never changes target mid-gesture and refreshes controls on release',async()=>{let project=await state();project.marks=[{type:'tree',x:128,y:128,size:10,opacity:1}];project.paintAlpha.fill(1);project.paint.fill(1);Object.defineProperty($('file'),'files',{configurable:true,value:[{name:'legacy.json',size:100,text:async()=>JSON.stringify(project)}]});await $('file').onchange();eraseTarget('landmarks');pointer('pointerdown');assert.equal($('erase-target').value,'landmarks');pointer('pointermove',520,380);let during=await state();assert.equal(during.marks.length,0);assert.deepEqual(during.paintAlpha,project.paintAlpha);pointer('pointerup',520,380);assert.equal($('erase-target').value,'surface');assert.equal($('opacity').disabled,false);assert.match($('erase-description').textContent,/natural ground/);$('undo').click();assert.deepEqual((await state()).marks,project.marks);});
 function routeClick(x,y){pointer('pointerdown',x,y);pointer('pointerup',x,y);}
 test('legacy routes from older projects still load, draw local water and keep Reflow',async()=>{$('mode2d').click();$('new').click();$('newdialog').close('land');
  const s=await state(),n=s.size,h=Float32Array.from(s.heights),p=Uint8Array.from(s.paint),c=Uint8ClampedArray.from(s.paintColors),a=Float32Array.from(s.paintAlpha);
@@ -111,13 +127,13 @@ test('Path is a freehand brush: paints its surface, clears trees, keeps heights 
  const changed=after.paint.map((v,i)=>v!==before.paint[i]?i:-1).filter(i=>i>=0);assert.ok(changed.length>0&&changed.every(i=>after.paint[i]===3),'paints Bedrock');
  assert.ok(after.forest.reduce((t,v)=>t+v,0)<before.forest.reduce((t,v)=>t+v,0),'clears trees on the track');
  $('undo').click();assert.ok(JSON.stringify(await state())===JSON.stringify(before));});
-test('Path and River use the ordinary brush controls and keep their water modes',()=>{for(const t of ['path','river']){clickTool(t);assert.equal($('size-label').hidden,false);assert.equal($('size').disabled,false);assert.equal($('brush-settings').hidden,false);assert.match($('toolkeys').textContent,/brush size/);assert.equal(doc.querySelector('#route-width').closest('label').hidden,true);}
+test('Path and River use the ordinary brush controls and keep their water modes',()=>{for(const t of ['path','river']){clickTool(t);assert.equal($('size-label').hidden,false);assert.equal($('size').disabled,false);assert.equal($('brush-settings').hidden,t==='river','River has a plain brush of its own');assert.match($('toolkeys').textContent,/brush size/);assert.equal(doc.querySelector('#route-width').closest('label').hidden,true);}
  clickTool('river');$('water-dropper').click();assert.equal($('wand-controls').hidden,true);assert.equal($('river-depth-label').hidden,false);$('water-dropper').click();assert.equal($('wand-controls').hidden,false);});
 test('reflow rivers is one undo group, recuts wet channels, leaves paths and ocean unchanged, and respects locks',async()=>{let s=await state();assert.ok(s.routes.some(r=>r.type==='river'));const before=structuredClone(s);$('reflow-rivers').click();let after=await state();assert.equal(after.sea,before.sea);assert.deepEqual(after.routes.filter(r=>r.type==='path'),before.routes.filter(r=>r.type==='path'));assert.ok(after.routes.filter(r=>r.type==='river').some((r,i)=>r.points.some((p,j)=>p.level!==before.routes.filter(r=>r.type==='river')[i].points[j].level)));$('undo').click();assert.ok(JSON.stringify(await state())===JSON.stringify(before));$('redo').click();assert.ok(JSON.stringify(await state())===JSON.stringify(after));doc.querySelector('[data-layer="elevation"][data-action="locked"]').click();const locked=await state();assert.equal($('reflow-rivers').disabled,true);$('reflow-rivers').click();assert.ok(JSON.stringify(await state())===JSON.stringify(locked));doc.querySelector('[data-layer="elevation"][data-action="locked"]').click();});
-test('Forest paints density with a stable tool, target density and opacity-once-per-stroke; undo restores ground',async()=>{$('mode2d').click();await levelMap(128);clickTool('paint');doc.querySelector('[data-material="4"]').click();assert.equal($('forest-settings').hidden,false);assert.equal(doc.querySelector('[data-tool="paint"]').getAttribute('aria-pressed'),'true');doc.querySelector('[data-brush="hard"]').click();$('forest-density').value='80';$('opacity').value='50';let before=await state();pointer('pointerdown');for(let j=0;j<12;j++)pointer('pointermove');pointer('pointerup');let after=await state();assert.equal(after.version,9);assert.ok(Math.abs(Math.max(...after.forest)-.4)<.0001);assert.deepEqual(after.paintAlpha,before.paintAlpha);assert.deepEqual(after.heights,before.heights);assert.ok(doc.querySelector('[data-layer="forests"]'));assert.ok([...$('erase-target').options].some(o=>o.value==='forests'));$('undo').click();assert.deepEqual((await state()).forest,before.forest);$('redo').click();assert.deepEqual((await state()).forest,after.forest);assert.equal(doc.querySelectorAll('[data-tool]').length,8);});
-test('Forest erase honors opacity and its own locks while preserving surface color; Shift Forest clears',async()=>{clickTool('paint');doc.querySelector('[data-material="2"]').click();$('opacity').value='100';pointer('pointerdown');pointer('pointerup');let before=await state();eraseTarget('forests');assert.equal($('opacity').disabled,false);doc.querySelector('[data-layer="forests"][data-action="locked"]').click();pointer('pointerdown');pointer('pointerup');assert.deepEqual((await state()).forest,before.forest);doc.querySelector('[data-layer="forests"][data-action="locked"]').click();$('opacity').value='50';pointer('pointerdown');pointer('pointerup');let cleared=await state();assert.ok(cleared.forest.reduce((a,b)=>a+b,0)<before.forest.reduce((a,b)=>a+b,0));assert.deepEqual(cleared.paintAlpha,before.paintAlpha);assert.deepEqual(cleared.heights,before.heights);clickTool('paint');doc.querySelector('[data-material="4"]').click();$('opacity').value='100';$('map').onpointerdown(new w.MouseEvent('pointerdown',{clientX:512,clientY:380,button:0,shiftKey:true}));pointer('pointerup');assert.ok((await state()).forest.every(v=>v===0));assert.equal($('erase-target').value,'forests');});
+test('Forest paints density with a stable tool, target density and opacity-once-per-stroke; undo restores ground',async()=>{$('mode2d').click();await levelMap(128);clickTool('paint');doc.querySelector('[data-material="4"]').click();assert.equal($('forest-settings').hidden,false);assert.equal(doc.querySelector('[data-tool="paint"]').getAttribute('aria-pressed'),'true');brush('sharp');$('forest-density').value='80';$('opacity').value='50';let before=await state();pointer('pointerdown');for(let j=0;j<12;j++)pointer('pointermove');pointer('pointerup');let after=await state();assert.equal(after.version,9);assert.ok(Math.abs(Math.max(...after.forest)-.4)<.0001);assert.deepEqual(after.paintAlpha,before.paintAlpha);assert.deepEqual(after.heights,before.heights);assert.ok(doc.querySelector('[data-layer="forests"]'));assert.ok([...$('erase-target').options].some(o=>o.value==='forests'));$('undo').click();assert.deepEqual((await state()).forest,before.forest);$('redo').click();assert.deepEqual((await state()).forest,after.forest);assert.equal(doc.querySelectorAll('[data-tool]').length,8);});
+test('Forest erase honors opacity and its own locks while preserving surface color; Shift Forest clears',async()=>{clickTool('paint');doc.querySelector('[data-material="2"]').click();$('opacity').value='100';pointer('pointerdown');pointer('pointerup');let before=await state();eraseTarget('forests');assert.equal($('opacity').disabled,false);doc.querySelector('[data-layer="forests"][data-action="locked"]').click();pointer('pointerdown');pointer('pointerup');assert.deepEqual((await state()).forest,before.forest);doc.querySelector('[data-layer="forests"][data-action="locked"]').click();$('opacity').value='50';pointer('pointerdown');pointer('pointerup');let cleared=await state();assert.ok(cleared.forest.reduce((a,b)=>a+b,0)<before.forest.reduce((a,b)=>a+b,0));assert.deepEqual(cleared.paintAlpha,before.paintAlpha);assert.deepEqual(cleared.heights,before.heights);clickTool('paint');doc.querySelector('[data-material="4"]').click();$('opacity').value='100';wider(()=>{shiftErase=true;pointer('pointerdown');pointer('pointerup');shiftErase=false;});assert.ok((await state()).forest.every(v=>v===0));assert.equal($('erase-target').value,'forests');});
 test('Forest edits work in 3D, survive project import, reject malformed imports without losing redo, and clear on new world',async()=>{clickTool('paint');doc.querySelector('[data-material="4"]').click();$('mode3d').click();$('orbit-reset').click();let before=await state(),p=projectTerrain(64,64,80,224,165,{yaw:-.65,pitch:.65,zoom:1,size:128});event3('pointerdown',p);event3('pointerup',p);let saved=await state();assert.ok(saved.forest.some(v=>v>0));assert.deepEqual(saved.heights,before.heights);Object.defineProperty($('file'),'files',{configurable:true,value:[{name:'forest.json',size:100,text:async()=>JSON.stringify(saved)}]});await $('file').onchange();assert.deepEqual((await state()).forest,saved.forest);assert.equal($('undo').disabled,true,'an imported world starts with its own history');$('water').click();$('undo').click();let restored=await state();assert.equal($('redo').disabled,false);Object.defineProperty($('file'),'files',{configurable:true,value:[{name:'badforest.json',size:100,text:async()=>JSON.stringify({...saved,forest:[2]})}]});await $('file').onchange();assert.equal($('redo').disabled,false);assert.ok(JSON.stringify(await state())===JSON.stringify(restored));$('mode2d').click();$('new').click();$('newdialog').close('land');assert.ok((await state()).forest.every(v=>v===0));});
-test('stopping a Forest stroke with Escape retains edits and reconciles conditional layer/erase controls',async()=>{$('mode2d').click();await levelMap(128);clickTool('paint');doc.querySelector('[data-material="4"]').click();doc.querySelector('[data-brush="hard"]').click();$('forest-density').value='100';$('opacity').value='100';pointer('pointerdown');key('Escape');assert.ok((await state()).forest.some(v=>v>0));assert.ok(doc.querySelector('[data-layer="forests"]'));assert.ok([...$('erase-target').options].some(o=>o.value==='forests'));eraseTarget('forests');pointer('pointerdown');key('Escape');assert.ok((await state()).forest.every(v=>v===0));assert.equal(doc.querySelector('[data-layer="forests"]'),null);assert.equal($('erase-target').value,'forests');});
+test('stopping a Forest stroke with Escape retains edits and reconciles conditional layer/erase controls',async()=>{$('mode2d').click();await levelMap(128);clickTool('paint');doc.querySelector('[data-material="4"]').click();brush('sharp');$('forest-density').value='100';$('opacity').value='100';pointer('pointerdown');key('Escape');assert.ok((await state()).forest.some(v=>v>0));assert.ok(doc.querySelector('[data-layer="forests"]'));assert.ok([...$('erase-target').options].some(o=>o.value==='forests'));eraseTarget('forests');wider(()=>{pointer('pointerdown');key('Escape');});assert.ok((await state()).forest.every(v=>v===0));assert.equal(doc.querySelector('[data-layer="forests"]'),null);assert.equal($('erase-target').value,'forests');});
 test('3D woodland rendering preserves legacy landmark order in project data',async()=>{let s=await state();s.marks=[{type:'mountain',x:110,y:110,size:9,opacity:1},{type:'tree',x:5,y:5,size:9,opacity:1}];Object.defineProperty($('file'),'files',{configurable:true,value:[{name:'legacyorder.json',size:100,text:async()=>JSON.stringify(s)}]});await $('file').onchange();$('mode3d').click();$('orbit-reset').click();assert.deepEqual((await state()).marks,s.marks);$('mode2d').click();});
 
 async function flatTestWorld(){$('mode2d').click();await levelMap(128);}
@@ -136,8 +152,8 @@ test('New world asks for a name and Land or Water, and closing it changes nothin
 test('New World adds a world instead of offering to replace or back up the open one',()=>{$('new').click();assert.equal($('backup-world'),null);assert.doesNotMatch($('newdialog').textContent,/replace|back up/i);$('newdialog').close('cancel');});
 test('Download artwork from Worlds: map sizes and heightmap, for the open world and a closed one',async()=>{await settle();const before=await state(),openId=app.libraryState().currentId;const original=w.HTMLCanvasElement.prototype.toBlob;const sizes=[];w.HTMLCanvasElement.prototype.toBlob=function(cb){sizes.push([this.width,this.height]);cb(new Blob(['image']));};try{$('worlds').click();assert.equal($('library').open,true);for(const n of[1024,2048,4096]){await menuAction(openId,`map-${n}`);assert.deepEqual(sizes.at(-1),[n,n]);assert.ok(same(await state(),before));}await menuAction(openId,'heightmap');assert.deepEqual(sizes.at(-1),[before.size,before.size]);const other=app.libraryState().worlds.find(w=>w.id!==openId&&!w.deleted);assert.ok(other,'another world exists from earlier tests');blobs=[];await menuAction(other.id,'map-1024');assert.deepEqual(sizes.at(-1),[1024,1024]);assert.equal(blobs.length,1);assert.ok(same(await state(),before),'rendering a closed world leaves the open world untouched');assert.equal(app.libraryState().currentId,openId);await menuAction(other.id,'heightmap');assert.deepEqual(sizes.at(-1),[other.size,other.size]);}finally{w.HTMLCanvasElement.prototype.toBlob=original;$('library').close();}});
 
-test('earthen palette lists eleven ground swatches with accessible names, Forest separate, seven named footprints',()=>{clickTool('paint');assert.deepEqual([...doc.querySelectorAll('#palette [data-material]')].map(e=>+e.dataset.material),[6,7,9,2,3,12,8,11,1,10,5,4]);for(const b of doc.querySelectorAll('[data-material],[data-biome-brush]'))assert.ok(b.getAttribute('aria-label')&&b.dataset.tip,b.dataset.material);assert.equal(doc.querySelectorAll('#palette .material-family').length,0);doc.querySelector('[data-brush="coast"]').click();assert.equal($('brush-name').textContent,'Coastline');for(const b of doc.querySelectorAll('[data-brush]'))assert.ok(b.getAttribute('aria-label'));assert.ok(doc.querySelector('[data-group="cover"] [data-material="4"]'));assert.ok(doc.querySelector('[data-brush="grain"]'));assert.equal(doc.querySelectorAll('[data-brush]').length,7);doc.querySelector('[data-brush="grain"]').click();assert.match($('paint-status').textContent,/Grain/);assert.equal(doc.querySelectorAll('[data-tool]').length,8);});
-test('earthen material coverage paints, mixes once per stroke, erases, and restores through undo',async()=>{await flatTestWorld();clickTool('paint');doc.querySelector('[data-brush="hard"]').click();$('opacity').value='50';doc.querySelector('[data-material="7"]').click();const before=await state();pointer('pointerdown');for(let i=0;i<5;i++)pointer('pointermove');pointer('pointerup');const clay=await state();assert.equal(clay.version,9);assert.ok(clay.surfaceMaterials.length>0);let bytes=Uint8Array.from(atob(clay.surfaceMaterials),c=>c.charCodeAt(0)),cell=64*128+64;assert.ok(bytes[cell*8+5]>=127&&bytes[cell*8+5]<=128);assert.deepEqual(clay.heights,before.heights);assert.deepEqual(clay.forest,before.forest);doc.querySelector('[data-material="8"]').click();pointer('pointerdown');pointer('pointerup');const mixed=await state();bytes=Uint8Array.from(atob(mixed.surfaceMaterials),c=>c.charCodeAt(0));assert.ok(bytes[cell*8+5]>0&&bytes[cell*8+6]>0);$('undo').click();assert.equal((await state()).surfaceMaterials,clay.surfaceMaterials);$('redo').click();assert.equal((await state()).surfaceMaterials,mixed.surfaceMaterials);eraseTarget('surface');$('opacity').value='100';pointer('pointerdown');pointer('pointerup');const erased=await state();bytes=erased.surfaceMaterials?Uint8Array.from(atob(erased.surfaceMaterials),c=>c.charCodeAt(0)):new Uint8Array(128*128*8);assert.ok([...bytes.slice(cell*8,cell*8+8)].every(v=>v===0));assert.deepEqual(erased.heights,before.heights);});
+test('earthen palette lists eleven ground swatches with accessible names, Forest separate, four named brushes',()=>{clickTool('paint');assert.deepEqual([...doc.querySelectorAll('#palette [data-material]')].map(e=>+e.dataset.material),[6,7,9,2,3,12,8,11,1,10,5,4]);for(const b of doc.querySelectorAll('[data-material],[data-biome-brush]'))assert.ok(b.getAttribute('aria-label')&&b.dataset.tip,b.dataset.material);assert.equal(doc.querySelectorAll('#palette .material-family').length,0);assert.deepEqual([...doc.querySelectorAll('[data-brush]')].map(b=>b.textContent.trim()),['Soft','Sharp','Rough','Scattered']);assert.ok(doc.querySelector('[data-group="cover"] [data-material="4"]'));assert.equal(doc.querySelectorAll('[data-tool]').length,8);});
+test('earthen material coverage paints, mixes once per stroke, erases, and restores through undo',async()=>{await flatTestWorld();clickTool('paint');brush('sharp');$('opacity').value='50';doc.querySelector('[data-material="7"]').click();const before=await state();pointer('pointerdown');for(let i=0;i<5;i++)pointer('pointermove');pointer('pointerup');const clay=await state();assert.equal(clay.version,9);assert.ok(clay.surfaceMaterials.length>0);let bytes=Uint8Array.from(atob(clay.surfaceMaterials),c=>c.charCodeAt(0)),cell=64*128+64;assert.ok(bytes[cell*8+5]>=127&&bytes[cell*8+5]<=128);assert.deepEqual(clay.heights,before.heights);assert.deepEqual(clay.forest,before.forest);doc.querySelector('[data-material="8"]').click();pointer('pointerdown');pointer('pointerup');const mixed=await state();bytes=Uint8Array.from(atob(mixed.surfaceMaterials),c=>c.charCodeAt(0));assert.ok(bytes[cell*8+5]>0&&bytes[cell*8+6]>0);$('undo').click();assert.equal((await state()).surfaceMaterials,clay.surfaceMaterials);$('redo').click();assert.equal((await state()).surfaceMaterials,mixed.surfaceMaterials);eraseTarget('surface');$('opacity').value='100';pointer('pointerdown');pointer('pointerup');const erased=await state();bytes=erased.surfaceMaterials?Uint8Array.from(atob(erased.surfaceMaterials),c=>c.charCodeAt(0)):new Uint8Array(128*128*8);assert.ok([...bytes.slice(cell*8,cell*8+8)].every(v=>v===0));assert.deepEqual(erased.heights,before.heights);});
 test('old blended paint and legacy palette RGB survive migration; malformed material coverage preserves world and redo',async()=>{await flatTestWorld();let legacy=await state();legacy.version=6;delete legacy.surfaceMaterials;legacy.paint[0]=3;legacy.paintAlpha[0]=.37;legacy.paintColors.splice(0,3,101,118,137);Object.defineProperty($('file'),'files',{configurable:true,value:[{name:'oldpaint.json',size:100,text:async()=>JSON.stringify(legacy)}]});await $('file').onchange();const migrated=await state();assert.equal(migrated.version,9);assert.equal(migrated.surfaceMaterials,'');assert.deepEqual(migrated.paintColors,legacy.paintColors);assert.deepEqual(migrated.paintAlpha,legacy.paintAlpha);$('water').click();$('undo').click();const before=await state();assert.equal($('redo').disabled,false);Object.defineProperty($('file'),'files',{configurable:true,value:[{name:'badcoverage.json',size:100,text:async()=>JSON.stringify({...migrated,surfaceMaterials:'not-base64!'})}]});await $('file').onchange();assert.ok(same(await state(),before));assert.equal($('redo').disabled,false);});
 test('all eleven earthen materials paint in 3D without changing terrain or forest density',async()=>{await flatTestWorld();$('mode3d').click();$('orbit-reset').click();clickTool('paint');$('opacity').value='100';const before=await state();for(let id of[1,6,7,3,8,9,2,5,10,11,12]){doc.querySelector(`[data-material="${id}"]`).click();let p=projectTerrain(64,64,80,224,165,{yaw:-.65,pitch:.65,zoom:1,size:128});event3('pointerdown',p);event3('pointerup',p);const s=await state();assert.equal(s.paint[64*128+64],id);assert.deepEqual(s.heights,before.heights);assert.deepEqual(s.forest,before.forest);}assert.ok((await state()).surfaceMaterials.length>0);$('mode2d').click();});
 
@@ -214,7 +230,7 @@ test('Smooth spikes lowers thin walls across the map in one undoable step and re
 test('Pan tool is removed; H selects nothing and Space still pans',()=>{assert.equal(doc.querySelector('[data-tool="pan"]'),null);clickTool('raise');key('h');key('H');assert.equal(doc.querySelector('[data-tool="raise"]').getAttribute('aria-pressed'),'true');});
 test('two-finger touch drag pans without editing; a touch that started a stroke is undone',async()=>{await flatTestWorld();$('fit').click();clickTool('raise');const before=await state(),redoDisabled=$('redo').disabled;draws=[];touch('pointerdown',1,512,380);touch('pointerdown',2,560,380);touch('pointermove',1,572,410);touch('pointermove',2,620,410);touch('pointerup',1,572,410);touch('pointerup',2,620,410);assert.deepEqual((await state()).heights,before.heights);assert.equal($('redo').disabled,redoDisabled);const mapDraw=draws.filter(a=>a.length===5&&Math.abs(a[3]-672)<.01).at(-1);assert.ok(mapDraw);assert.ok(Math.abs(mapDraw[1]-(176+60))<.01,String(mapDraw[1]));assert.equal(doc.querySelector('[data-tool="raise"]').getAttribute('aria-pressed'),'true');touch('pointerdown',3,512,380);touch('pointerup',3,512,380);assert.notDeepEqual((await state()).heights,before.heights);});
 test('lifting and replacing one finger keeps two-finger pan smooth',async()=>{await flatTestWorld();$('fit').click();clickTool('raise');const before=await state();draws=[];touch('pointerdown',1,500,380);touch('pointerdown',2,540,380);touch('pointerup',2,540,380);touch('pointerdown',4,540,380);touch('pointermove',1,530,380);touch('pointermove',4,570,380);touch('pointerup',1,530,380);touch('pointerup',4,570,380);assert.deepEqual((await state()).heights,before.heights);const mapDraw=draws.filter(a=>a.length===5&&Math.abs(a[3]-672)<.01).at(-1);assert.ok(Math.abs(mapDraw[1]-(176+30))<.01,String(mapDraw[1]));});
-test('dials block sits under the tools and shows each tool\'s D/E dial',()=>{const panel=$('tool-settings'),ids=[...panel.children].map(e=>e.id).filter(Boolean);assert.ok(ids.indexOf('brush-controls')>-1&&ids.indexOf('brush-controls')<ids.indexOf('brush-settings'));const dial={raise:'strength-label',lower:'strength-label',smooth:'strength-label',flatten:'target-label',paint:'opacity-label',path:'opacity-label',river:'wand-depth'};const visible=id=>{let el=id==='wand-depth'?$(id).closest('label'):$(id);for(;el&&el!==panel;el=el.parentElement)if(el.hidden)return false;return true;};for(const[t,id]of Object.entries(dial)){clickTool(t);assert.ok($('brush-controls').contains($(id)),t);assert.ok(visible(id),t);for(const other of new Set(Object.values(dial)))if(other!==id&&!(t==='flatten'&&other==='strength-label'))assert.equal(visible(other),false,`${t} hides ${other}`);}clickTool('land');for(const id of new Set(Object.values(dial)))assert.equal(visible(id),false,'land '+id);assert.equal(doc.querySelectorAll('#tools kbd.tool-key').length,8);assert.deepEqual([...doc.querySelectorAll('#tools kbd.tool-key')].map(k=>k.textContent),['R','L','Q','F','V','C','J','P']);});
+test('dials block sits under the tools and shows each tool\'s D/E dial',()=>{const panel=$('tool-settings'),ids=[...panel.children].map(e=>e.id).filter(Boolean);assert.ok(ids.indexOf('brush-controls')>-1&&ids.indexOf('brush-controls')<ids.indexOf('brush-settings'));const dial={raise:'strength-label',lower:'strength-label',smooth:'strength-label',flatten:'target-label',paint:'opacity-label',path:'opacity-label',river:'wand-depth'};const visible=id=>{let el=id==='wand-depth'?$(id).closest('label'):$(id);for(;el&&el!==panel;el=el.parentElement)if(el.hidden)return false;return true;};for(const[t,id]of Object.entries(dial)){clickTool(t);assert.ok($('brush-controls').contains($(id)),t);assert.ok(visible(id),t);for(const other of new Set(Object.values(dial)))if(other!==id&&!(t==='flatten'&&other==='strength-label'))assert.equal(visible(other),false,`${t} hides ${other}`);}clickTool('land');for(const id of new Set(Object.values(dial)))assert.equal(visible(id),false,'land '+id);assert.equal(doc.querySelectorAll('#tools kbd.tool-key').length,8);assert.deepEqual([...doc.querySelectorAll('#tools kbd.tool-key')].map(k=>k.textContent),['C','R','L','Q','F','V','J','P']);});
 test('D/E on Land changes no dial',async()=>{clickTool('land');const ids=['strength','target','opacity','wand-depth'],v=ids.map(i=>$(i).value),b=await state();key('d');key('e');key('E',{shiftKey:true});assert.deepEqual(ids.map(i=>$(i).value),v);assert.deepEqual(await state(),b);});
 test('a touch-up that never arrives cannot turn the next one-finger stroke into a pan',async()=>{await flatTestWorld();clickTool('raise');const before=await state();touch('pointerdown',11,500,380,true);touch('pointerdown',12,540,380);touch('pointerup',12,540,380);touch('pointerdown',13,512,380,true);touch('pointermove',13,520,384,true);touch('pointerup',13,520,384,true);assert.notDeepEqual((await state()).heights,before.heights);assert.equal(doc.body.classList.contains('panning'),false);});
 test('window blur clears touch pan state',async()=>{await flatTestWorld();clickTool('raise');touch('pointerdown',21,500,380,true);touch('pointerdown',22,540,380);w.dispatchEvent(new w.Event('blur'));const before=await state();touch('pointerdown',23,512,380);touch('pointerup',23,512,380);assert.notDeepEqual((await state()).heights,before.heights);});
@@ -226,12 +242,12 @@ test('biome brushes paint surface and canopy in one undo and respect each layer 
  await flatTestWorld();
  $('mode2d').click();
  clickTool('paint');
- doc.querySelector('[data-brush="hard"]').click();
+ brush('sharp');
  $('opacity').value='100';
- const brush=name=>doc.querySelector(`[data-biome-brush="${name}"]`).click();
+ const biome=name=>doc.querySelector(`[data-biome-brush="${name}"]`).click();
  const stroke=()=>{pointer('pointerdown');pointer('pointermove');pointer('pointerup');};
  const before=await state();
- brush('jungle');stroke();
+ biome('jungle');stroke();
  const jungle=await state();
  assert.equal(jungle.version,10);
  assert.ok(jungle.paint.includes(10));
@@ -241,11 +257,11 @@ test('biome brushes paint surface and canopy in one undo and respect each layer 
  $('redo').click();assert.deepEqual(await state(),jungle);
 
  const lock=layer=>doc.querySelector(`[data-layer="${layer}"][data-action="locked"]`).click();
- lock('forests');brush('volcanic');stroke();
+ lock('forests');biome('volcanic');stroke();
  const volcanic=await state();
  assert.ok(volcanic.paint.includes(8)||volcanic.paint.includes(11));
  assert.deepEqual(volcanic.forest,jungle.forest);
- lock('forests');lock('surface');brush('alpine');stroke();
+ lock('forests');lock('surface');biome('alpine');stroke();
  const alpine=await state();
  assert.deepEqual(alpine.surfaceMaterials,volcanic.surfaceMaterials);
  assert.deepEqual(alpine.heights,before.heights);
@@ -304,7 +320,7 @@ test('Parchment exposes every material and paints biome coverage with the full p
  await flatTestWorld();
  doc.querySelector('[data-view="parchment"]').click();
  clickTool('paint');
- doc.querySelector('[data-brush="hard"]').click();
+ brush('sharp');
  $('opacity').value='100';$('size').value='32';
  assert.equal($('palette').querySelectorAll('[data-material]').length,12);
  assert.equal($('palette').querySelectorAll('[data-biome-brush]').length,4);
@@ -312,7 +328,7 @@ test('Parchment exposes every material and paints biome coverage with the full p
  const place=()=>{pointer('pointerdown');pointer('pointerup');};
  for(const [id,name] of [[10,'Moss'],[11,'Lava'],[12,'Metamorphic Rock']]){
   doc.querySelector(`#palette [data-material="${id}"]`).click();
-  assert.match($('paint-status').textContent,new RegExp(name));
+  assert.match($('paint-name').textContent,new RegExp(name));
   place();
   const after=await state();
   assert.ok(after.paint.includes(id));
@@ -333,13 +349,13 @@ test('Paint shows a per-material character dial under Opacity; Forest shows Dens
  const dials=[...$('brush-controls').children];assert.ok(dials.indexOf($('character-label'))>dials.indexOf($('opacity-label')),'the dial sits below Opacity');
  $('character').value='100';$('character').oninput();assert.equal($('characterout').value,'100%');
  doc.querySelector('#palette [data-material="11"]').click();assert.equal($('character-name').textContent,'Heat');assert.equal($('character').value,'50','each material remembers its own dial');
- doc.querySelector('#palette [data-material="4"]').click();assert.equal($('character-label').hidden,true);assert.equal($('forest-settings').hidden,false);assert.equal($('forest-note').hidden,false);
+ doc.querySelector('#palette [data-material="4"]').click();assert.equal($('character-label').hidden,true);assert.equal($('forest-settings').hidden,false);
  doc.querySelector('#palette [data-material="3"]').click();assert.equal($('character').value,'100');
- doc.querySelector('[data-brush="hard"]').click();$('opacity').value='100';let before=await state();assert.equal(before.surfaceCharacter,undefined);
+ brush('sharp');$('opacity').value='100';let before=await state();assert.equal(before.surfaceCharacter,undefined);
  pointer('pointerdown');pointer('pointerup');let after=await state();assert.equal(typeof after.surfaceCharacter,'string');assert.equal(after.version,9,'the dial needs no new schema');
  const bytes=Uint8Array.from(atob(after.surfaceCharacter),c=>c.charCodeAt(0));assert.equal(Math.max(...bytes),255);
  $('undo').click();assert.equal((await state()).surfaceCharacter,undefined);$('redo').click();assert.equal((await state()).surfaceCharacter,after.surfaceCharacter);
- shiftErase=true;pointer('pointerdown');pointer('pointerup');shiftErase=false;assert.equal((await state()).surfaceCharacter,undefined,'erasing the paint eases the dial back to neutral');
+ shiftErase=true;wider(()=>{pointer('pointerdown');pointer('pointerup');});shiftErase=false;assert.equal((await state()).surfaceCharacter,undefined,'erasing the paint eases the dial back to neutral');
  clickTool('raise');assert.equal($('character-label').hidden,true);});
 test('[ and ] step the Paint character dial and Forest density without touching Opacity',async()=>{clickTool('paint');doc.querySelector('#palette [data-material="8"]').click();$('opacity').value='60';const start=+$('character').value;
  key(']');assert.equal(+$('character').value,start+5);assert.equal($('characterout').value,$('character').value+'%');key('[',{code:'BracketLeft'});key('[',{code:'BracketLeft'});assert.equal(+$('character').value,start-5);
@@ -365,7 +381,7 @@ test('Paint palette: four headed groups, one-click selection, density only for F
  assert.equal($('forest-settings').hidden,true);
  assert.equal(cove.getAttribute('aria-pressed'),'true');
  assert.equal(doc.querySelectorAll('#palette [aria-pressed="true"]').length,1,'exactly one brush is selected');
- assert.match($('paint-status').textContent,/Appalachian Cove/);
+ assert.match($('paint-name').textContent,/Appalachian Cove/);
  const tip=$('swatch-tip'),scree=doc.querySelector('#palette [data-material="8"]');
  scree.dispatchEvent(new w.FocusEvent('focusin',{bubbles:true}));
  assert.equal(tip.hidden,false);
@@ -393,7 +409,7 @@ test('Paint tour points at the palette groups that exist at runtime',()=>{
 test('Appalachian Cove paints ground and canopy in one undo, leaves height alone, and Shift erases it',async()=>{
  await flatTestWorld();
  clickTool('paint');
- doc.querySelector('[data-brush="hard"]').click();
+ brush('sharp');
  $('opacity').value='100';
  const before=await state();
  doc.querySelector('[data-biome-brush="cove"]').click();
@@ -429,7 +445,7 @@ test('height shows beside the cursor for Raise, Lower and Flatten only; Alt + cl
 });
 test('tool buttons use one plain mark each and keep their names and keys',()=>{
  const marks=[...doc.querySelectorAll('#tools [data-tool]')].map(b=>[b.dataset.tool,b.querySelector('svg.tool-icon')?.innerHTML.length>0,b.textContent.trim().replace(/[A-Z]$/,'')]);
- assert.deepEqual(marks.map(m=>m[0]),['raise','lower','smooth','flatten','river','land','path','paint']);
+ assert.deepEqual(marks.map(m=>m[0]),['land','raise','lower','smooth','flatten','river','path','paint']);
  assert.ok(marks.every(m=>m[1]),'every tool has an icon');
  assert.match(doc.querySelector('[data-tool="raise"] svg').innerHTML,/m5 16 7-8 7 8/,'Raise is a caret up');assert.match(doc.querySelector('[data-tool="lower"] svg').innerHTML,/m5 8 7 8 7-8/,'Lower is a caret down');assert.match(doc.querySelector('[data-tool="flatten"] svg').innerHTML,/M4 18h16/,'Flatten is a line');
 });
@@ -469,86 +485,89 @@ test('redo restores fractional sculpt elevations exactly in memory',async()=>{
 });
 
 
-test('Line previews the bed without saving, then applies one straight Soft Round stroke',async()=>{
+test('Straight line previews the bed without saving, then lays one line as a single undo step',async()=>{
  $('mode2d').click();
  await flatTestWorld();
  $('fit').click();
- const chooseBrush=preset=>doc.querySelector(`[data-brush="${preset}"]`).click();
+ const wobble=[510,430],level=()=>app.liveBed().every(value=>value===80);
  for(const tool of ['raise','flatten']){
   clickTool(tool);
   $('size').value='10';
   $('strength').value='35';
   $('target').value='120';
   const before=(await state()).heights;
-  chooseBrush('soft');
-  pointer('pointerdown',460,380);
-  pointer('pointermove',560,380);
-  pointer('pointerup',560,380);
-  const expected=(await state()).heights;
-  assert.ok(!same(expected,before),tool);
-  $('undo').click();
-  chooseBrush('line');
+  brush('soft');pointer('pointerdown',460,380);pointer('pointerup',460,380);$('undo').click();
+  assert.equal($('redo').disabled,false);
+  brush('soft',{straight:true});
   assert.equal(doc.querySelector(`[data-tool="${tool}"]`).getAttribute('aria-pressed'),'true');
   pointer('pointerdown',460,380);
-  pointer('pointermove',510,430);
+  pointer('pointermove',...wobble);
   assert.ok(app.liveBed().some(value=>value>80),'drag previews the terrain before release');
-  assert.ok(same((await state()).heights,before),'draft stays out of the saved world');
+  assert.ok(same((await state()).heights,before),'the line being aimed stays out of the saved world');
   key('Escape');
   pointer('pointerup',560,380);
-  assert.ok(app.liveBed().every(value=>value===80),'Escape restores the rendered terrain');
+  assert.ok(level(),'Escape restores the rendered terrain');
   assert.ok(same((await state()).heights,before),'cancel leaves terrain unchanged');
   assert.equal($('redo').disabled,false,'cancel preserves redo');
   pointer('pointerdown',460,380);
-  pointer('pointermove',510,430);
+  pointer('pointermove',560,380);
   pointer('pointerup',560,380);
-  assert.ok(same((await state()).heights,expected),tool);
+  const direct=(await state()).heights;
+  assert.ok(!same(direct,before),tool);
   $('undo').click();
   assert.ok(same((await state()).heights,before),'line is one undo step');
+  pointer('pointerdown',460,380);
+  pointer('pointermove',...wobble);
+  pointer('pointermove',560,380);
+  pointer('pointerup',560,380);
+  const touched=heights=>heights.map((h,i)=>h===80?-1:i).filter(i=>i>=0);
+  assert.deepEqual(touched((await state()).heights),touched(direct),'where it was aimed on the way leaves no trail');
+  $('undo').click();
  }
+ brush('soft');
 });
 
-test('3D square and Line gestures share the round tools and undo across both views',async()=>{
+test('Square and Straight line work in 3D and undo across both views',async()=>{
  await flatTestWorld();
  $('mode3d').click();
  $('orbit-reset').click();
  const at=(x,y)=>projectTerrain(x,y,80,224,165,{yaw:-.65,pitch:.65,zoom:1,size:128});
- const start=at(45,64),finish=at(84,64);
- const select=brush=>doc.querySelector('[data-brush="'+brush+'"]').click();
+ const start=at(45,64),finish=at(84,64),level=()=>app.liveBed().every(h=>h===80);
+ const reach=bed=>bed.reduce((cells,h)=>cells+(h>80),0);
  for(const tool of ['raise','flatten']){
   clickTool(tool);
   $('size').value='18';
   $('strength').value='40';
   $('target').value='120';
-  const drag=(brush,detour=false)=>{
-   select(brush);
+  const drag=(kind,ways={},detour=false)=>{
+   brush(kind,ways);
+   const what=[tool,kind,...Object.keys(ways)].join(' ');
    assert.equal(doc.querySelector('[data-tool="'+tool+'"]').getAttribute('aria-pressed'),'true');
    event3('pointerdown',start);
    if(detour)event3('pointermove',at(63,95));
    event3('pointermove',finish);
-   assert.ok(app.liveBed().some(h=>h>80),brush+' moves terrain while dragging in 3D');
+   assert.ok(app.liveBed().some(h=>h>80),what+' moves terrain while dragging in 3D');
    event3('pointerup',finish);
    const result=app.liveBed().slice();
-   assert.ok(result[64*128+64]>80,brush+' reaches the middle');
+   assert.ok(result[64*128+64]>80,what+' reaches the middle');
    $('undo').click();
-   assert.ok(app.liveBed().every(h=>h===80),'one undo restores the flat bed');
+   assert.ok(level(),'one undo restores the flat bed');
    return result;
   };
-  for(const round of ['hard','soft']){
-   const circle=drag(round),square=drag(round+'-square');
-   assert.ok(square.filter(h=>h>80).length>circle.filter(h=>h>80).length);
-  }
-  const expected=drag('soft');
-  assert.deepEqual(drag('line',true),expected,'the detour leaves no trail');
+  for(const kind of ['sharp','soft'])assert.ok(reach(drag(kind,{square:true}))>reach(drag(kind)),kind+' reaches its corners when square');
+  const straight=drag('soft',{straight:true}),aimed=drag('soft',{straight:true},true);
+  assert.ok(straight.every((h,i)=>(h>80)===(aimed[i]>80)),'the detour leaves no trail');
   event3('pointerdown',start);
   event3('pointermove',finish);
   event3('pointercancel',finish);
-  assert.ok(app.liveBed().every(h=>h===80));
+  assert.ok(level());
   assert.equal($('redo').disabled,false);
  }
  $('mode2d').click();
  $('redo').click();
  assert.ok(app.liveBed()[64*128+64]>80,'redo in 2D restores the 3D edit');
  $('undo').click();
+ brush('soft');
 });
 
 
@@ -637,3 +656,5 @@ test('3D wheel zoom holds a terrain point, reaches 12x, and resets without editi
  assert.deepEqual(await state(),before);
  $('mode2d').click();
 });
+
+test('the page threw no errors through all of this',()=>assert.deepEqual(errors,[]));

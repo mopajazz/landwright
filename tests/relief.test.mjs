@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createRelief, OVERSHOOT} from '../relief.mjs';
+import './support/app-modules.mjs';
+const {createRelief, OVERSHOOT}=await import('../app/lw/relief.mjs');
 
 const n = 16;
 const raise = (target, amount) => { for (let y = 4; y < 12; y++) for (let x = 4; x < 12; x++) target[y * n + x] += amount; };
@@ -39,11 +40,11 @@ test('flush lands everything at once, and cells that rise are reported', () => {
   raise(target, 4); target[2 * n + 2] -= 3; relief.touch(2, 2, 11, 11);
   relief.step(bed, 10, i => rose.add(i));
   assert.ok(rose.has(8 * n + 8) && !rose.has(2 * n + 2), 'only rising cells are reported');
-  assert.equal(relief.flush(bed), true);
+  assert.deepEqual(relief.flush(bed), {x0: 2, y0: 2, x1: 11, y1: 11}, 'and where it was still moving');
   assert.equal(bed[8 * n + 8], 54);
   assert.equal(bed[2 * n + 2], 47);
   assert.equal(relief.active, false);
-  assert.equal(relief.flush(bed), false, 'nothing left to flush');
+  assert.equal(relief.flush(bed), null, 'nothing left to flush');
 });
 
 test('a later stroke keeps building on the target, not on the half-risen bed', () => {

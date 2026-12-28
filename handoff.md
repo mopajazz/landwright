@@ -21,7 +21,7 @@ Landwright is a map builder that runs in the browser. You start on a square of l
 
 No page links to Pocket yet. More in §4.9.
 
-**Studio is the one desktop editor** (user, December 27, 2026: "Make Studio the one"). Until then there were two: the original at `editor.html`, which the homepage and the desktop app opened, and Studio, which got nearly all the new work. The user had taken them for one editor that was being updated. `editor.html` now only forwards to Studio, with whatever follows the address. Both kept their worlds in the same place, so nothing had to be moved. **The original's modules in the repository root are no longer loaded by any page**; tests still use them, with the old page in `tests/support/original-editor.html`. Removing them is a separate step (§11).
+**Studio is the one desktop editor** (user, December 27, 2026: "Make Studio the one"). Until then there were two: the original at `editor.html`, which the homepage and the desktop app opened, and Studio, which got nearly all the new work. The user had taken them for one editor that was being updated. `editor.html` now only forwards to Studio, with whatever follows the address. Both kept their worlds in the same place, so nothing had to be moved. **The original's modules in the repository root are no longer loaded by any page or study.** The tests that protect something Studio still does now run against Studio (December 28, 2026); a few that only describe the original are left. Removing the modules is a separate step (§11).
 
 **What just changed (December 27, 2026).** The user found the app substantially slower and confusing, and asked to return to WorldPainter's way: a canvas of a set size to start on. Every new world is now one 256 × 256 square that starts as Land or Water. The map that grew as you drew, the brush that followed the zoom, the premade worlds, the 1K to 8K sizes and the instructions are gone. New land comes out of the sea dry, and the page rests when nothing moves.
 
@@ -58,7 +58,7 @@ No page links to Pocket yet. More in §4.9.
 | Look | Eleven earthen ground materials with terrain-responsive texture; terrain-integrated woodland; close-zoom surface detail. Static: no ambient animation (Walk and Living World were removed on December 1, 2026). |
 | Worlds | Every world is stored in the browser's IndexedDB (§8), kept per address. Studio uses the library the original editor used; Pocket keeps its own maps (§4.9). The app reopens the last world; **Worlds** (header, Ctrl/Cmd+O) is the only way to create, switch, import, copy, delete or download. |
 | Exports | From each world's menu in Worlds: Small / Medium / Large / Extra large map image (1024 / 2048 / 4096 / 8192 px wide), 8-bit or 16-bit Heightmap PNG at grid size with bed elevations only, and the editable project JSON ("backup file"). Works for closed worlds too. Studio also has **Share** and **Download** in its header, and Pocket has **Share** (§4.9). |
-| Tests | `npm test`: **574 passed, 0 failed** (December 27, 2026). |
+| Tests | `npm test`: **563 passed, 0 failed** (December 28, 2026). |
 | Settlements | **Parked.** Removed in v2.9; the user may want them back in a different form (§12). |
 
 **Preserve:** Studio's header has Share and Download, no Print or Export button (user, December 27, 2026; §4.9). Beginner guidance must prominently say to start Raise/Lower at **5–10% Strength**, use short strokes, inspect, and increase gradually. Keep eight tools. Never save derived water, canopy or texture geometry into bed heights or project files.
@@ -492,13 +492,14 @@ Open `http://localhost:8000/` for the homepage or `http://localhost:8000/app/stu
 
 ### Tests
 
-574 tests in `tests/`, for all three apps (Node unit tests plus jsdom interaction tests with stubbed canvas). They verify data, events, history and rendering logic, not GPU pixels, PNG encoding, touch, or perceived quality. Notes:
+563 tests in `tests/`, for Studio, Pocket and the homepage, with a few left for the original editor's modules (Node unit tests plus jsdom interaction tests with stubbed canvas). They verify data, events, history and rendering logic, not GPU pixels, PNG encoding, touch, or perceived quality. Notes:
 
 - `interactions.test.mjs` compares whole project states. A failing `deepEqual` on large arrays can exhaust memory and kill the process instead of printing a diff; run the file alone with `node --test --test-reporter=spec tests/interactions.test.mjs` to find the test.
+- Studio's brushes work for as long as they are held, so a test page needs a clock it can turn: `tests/support/page-clock.mjs`. jsdom only prints errors thrown in a page's own handlers; `pageErrors` there collects them so that a test can fail on them.
 
 Also run `node --check` on changed modules and `git diff --check`.
 
-**Performance baseline.** `node studies/river-stroke-profile/profile.mjs` (Playwright Chromium; about 12 minutes) times one River stroke part by part on its own hilly map at 256 and 512 blocks and three erosion levels, without changing any app file. Visual-pass PRs rerun it and compare with *River stroke baseline* in `docs/release-history.md`; compare runs from the same machine. `tests/river-stroke-profile.test.mjs` fails if a refactor moves a call the profiler times; move the matching rewrite in `profile.mjs` with it.
+**Performance baseline.** `node studies/river-stroke-profile/profile.mjs` (Playwright Chromium; about 12 minutes) times one River stroke in Studio, part by part, on its own hilly map at 256 and 512 blocks and three erosion levels, without changing any app file. Visual-pass PRs run it before and after the change on the same machine. *River stroke baseline* in `docs/release-history.md` was measured in the original editor on another map, so new runs can't be compared with it. `tests/river-stroke-profile.test.mjs` fails if a refactor moves a call the profiler times; move the matching rewrite in `profile.mjs` with it.
 
 ### Manual checks before a release
 
@@ -537,7 +538,7 @@ Limitations (facts, not promises):
 5. Studio is not made for touch (two-finger pan is covered by jsdom tests only); Pocket is the phone app. Nothing in v2.21.0 was tried on a real phone. Accessibility beyond colour contrast is unaudited.
 6. Worlds stay in one browser: no accounts, sync or collaboration, and no backup unless the user downloads files. Clearing the site's data erases them.
 7. No Minecraft/WorldPainter formats, no WorldBox-style simulation.
-8. The original editor's modules are still in the repository root, unused by any page (§0). A fix there reaches nobody. The River stroke profile in `studies/` still measures them, not Studio.
+8. The original editor's modules are still in the repository root, unused by any page or study (§0). A fix there reaches nobody.
 9. Painted Scree looks blotchy in Pocket.
 10. Old CSS selectors remain (legacy tools, `.breadcrumb`, `.smallgreen`); remove deliberately with visual checks.
 
@@ -555,7 +556,7 @@ Process items:
 
 - Add a GitHub Actions workflow that runs `npm test` on pull requests.
 - Publish a desktop release for v2.22.0 if the user wants one (§2). It is the first with Studio in it; the published `desktop-v2.18.7` still has the original editor.
-- Remove the original editor's modules and tests, after porting the tests that protect something Studio still does.
+- Remove the original editor's modules and the tests that only describe it. The other tests have been moved to Studio.
 
 Open pull requests (December 27, 2026):
 

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createWaterField, seaConnected, writeWater, WET} from '../water-field.mjs';
+import './support/app-modules.mjs';
+const {createWaterField, seaConnected, writeWater, WET}=await import('../app/lw/water-field.mjs');
 
 // A sea strip on the west edge, a dry basin below sea level behind a ridge.
 function coast(n = 64) {

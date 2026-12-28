@@ -1,5 +1,6 @@
 import{test}from'node:test';import assert from'node:assert/strict';
-const b=await import('../brushes.mjs');const s=await import('../shapes.mjs');
+import './support/app-modules.mjs';
+const b=await import('../app/lw/brushes.mjs');const s=await import('../app/lw/shapes.mjs');
 test('surface opacity blends repeated colors without replacing existing paint',()=>{let rgb=new Uint8ClampedArray(3),alpha=new Float32Array(1);b.blendPaint(rgb,alpha,0,[100,200,50],.5);assert.ok(Math.abs(alpha[0]-.5)<.001);assert.deepEqual([...rgb],[100,200,50]);b.blendPaint(rgb,alpha,0,[200,100,50],.5);assert.ok(Math.abs(alpha[0]-.75)<.001);assert.ok(rgb[0]>160&&rgb[0]<170);b.blendPaint(rgb,alpha,0,[0,0,0],.5,true);assert.ok(Math.abs(alpha[0]-.375)<.001);});
 test('zero opacity does not change surface colors or coverage',()=>{let rgb=new Uint8ClampedArray([20,30,40]),alpha=new Float32Array([.8]);b.blendPaint(rgb,alpha,0,[200,0,0],0);assert.deepEqual([...rgb],[20,30,40]);assert.equal(alpha[0],new Float32Array([.8])[0]);});
 test('coast brush adds and removes organic land within its footprint',()=>{let n=32,a=new Float32Array(n*n).fill(30);b.coastStroke(a,n,16,16,8,62,1,false);assert.ok(a[16*n+16]>62);assert.equal(a[0],30);b.coastStroke(a,n,16,16,8,62,1,true);assert.ok(a[16*n+16]<62);});

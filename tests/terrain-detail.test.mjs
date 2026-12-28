@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {packTerrainDetail} from '../terrain-detail.mjs';
+import './support/app-modules.mjs';
+const {packTerrainDetail}=await import('../app/lw/terrain-detail.mjs');
 
 test('detail texture preserves fractional relief, canopy and visible inland water',()=>{
   const bed=Float32Array.of(41.5,200.25);

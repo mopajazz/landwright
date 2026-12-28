@@ -1,8 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {wandDab} from '../river-wand.mjs';
-import {erodeField,settleSuspended} from '../erosion.mjs';
-import {createWaterField,WET} from '../water-field.mjs';
+import './support/app-modules.mjs';
+const {wandDab}=await import('../app/lw/river-wand.mjs');
+const {erodeField,settleSuspended}=await import('../app/lw/erosion.mjs');
+const {createWaterField,WET}=await import('../app/lw/water-field.mjs');
 // The app's water: one field with the sea held at the map edge.
 const waterFor=(h,n)=>{const f=createWaterField(n,{sea:62});f.fillSea(h);return f;};
 
@@ -48,7 +49,7 @@ test('the channel is graded downhill along the stroke, through a rise, but holdi
  let deepest=0;for(const v of still)deepest=Math.max(deepest,80-v);assert.ok(deepest<=1+1e-6,`holding still stays within the carve depth (${deepest})`);});
 
 test('a spring from an older map runs out instead of continuously filling a closed basin',async()=>{
- const {feedSprings,springSupply}=await import('../river-wand.mjs');
+ const {feedSprings,springSupply}=await import('../app/lw/river-wand.mjs');
  const water=new Float64Array(64), springs=[{cell:27,rate:100,remaining:springSupply(100)}], add=(i,v)=>{water[i]+=v;};
  const supply=springs[0].remaining;
  assert.ok(supply>0&&supply<=2);
@@ -58,7 +59,7 @@ test('a spring from an older map runs out instead of continuously filling a clos
 });
 
 
-import {feedTrail,STROKE_WATER} from '../river-wand.mjs';
+const {feedTrail,STROKE_WATER}=await import('../app/lw/river-wand.mjs');
 // A short mountain creek beside a meadow, separated by a low bank, driven the
 // way the app drives it: dabs while dragging, simulation ticks of three flow
 // steps, trail water while held, and a short-lived spring after release.
@@ -98,7 +99,7 @@ test('a creek keeps running down its channel; flooding the meadow beyond a low l
  // without erosion (outside an edit) the running water never changes the bed
  const bed=h.slice();for(let k=0;k<200;k++)tick(h,poured,n,{creekHead:head});assert.deepEqual(h,bed);});
 
-import {creekRoute,CREEK_FILL} from '../river-wand.mjs';
+const {creekRoute,CREEK_FILL}=await import('../app/lw/river-wand.mjs');
 test('the creek a stroke leaves is continuous and runs downhill, even past a bump in the bed',()=>{
  const n=64,h=new Float32Array(n*n);for(let y=0;y<n;y++)for(let x=0;x<n;x++)h[y*n+x]=100-x*.4;
  h[32*n+20]-=1.5;h[32*n+30]+=1;// a scour, then a bump of settled sediment

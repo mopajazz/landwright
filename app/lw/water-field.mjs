@@ -230,8 +230,11 @@ export function createWaterField(size, {sea = 62, calmSea = false} = {}) {
 
   // The same where water is moving, for people who prefer to see no waves: the
   // sea there lies still at once and reaches whatever ground has opened to it.
+  // Returns the box of cells it newly reached, or null: that can be far beyond
+  // where water was moving.
   function settleSea(bed) {
-    if (!ocean || !seaOn || !awake) { fillSea(bed); return; }
+    if (!ocean || !seaOn || !awake) { fillSea(bed); return {x0: 0, y0: 0, x1: w, y1: h}; }
+    let ax = w, ay = h, bx = 0, by = 0;
     const fresh = [], reach = i => { if (!ocean[i] && !edge[i] && level > bed[i]) { ocean[i] = 1; fresh.push(i); } };
     const still = i => { depth[i] = level - bed[i]; stop(i); };
     for (let y = Math.max(1, y0); y <= Math.min(h - 2, y1); y++) for (let x = Math.max(1, x0), i = y * w + x; x <= Math.min(w - 2, x1); x++, i++) {
@@ -239,7 +242,12 @@ export function createWaterField(size, {sea = 62, calmSea = false} = {}) {
       if (level > bed[i]) { still(i); for (let k = 0; k < 8; k++) reach(i + offset[k]); }
       else { ocean[i] = 0; stale = true; depth[i] = 0; stop(i); }
     }
-    for (let i; (i = fresh.pop()) !== undefined;) { still(i); for (let k = 0; k < 8; k++) reach(i + offset[k]); }
+    for (let i; (i = fresh.pop()) !== undefined;) {
+      const x = i % w, y = (i - x) / w;
+      ax = Math.min(ax, x); ay = Math.min(ay, y); bx = Math.max(bx, x + 1); by = Math.max(by, y + 1);
+      still(i); for (let k = 0; k < 8; k++) reach(i + offset[k]);
+    }
+    return bx ? {x0: ax, y0: ay, x1: bx, y1: by} : null;
   }
 
   function add(i, volume) {

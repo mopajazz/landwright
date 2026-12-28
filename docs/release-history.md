@@ -860,3 +860,11 @@ The user had taken the original editor and Studio for one editor that was being 
 - **Desktop app:** the build holds 54 files, Studio and `app/lw/`, instead of the original's. Print Map… asks the system to print, because the button it pressed is gone. Share no longer says that the site stayed closed: the app hands it to the browser and gets no page back.
 - **Checked** in headless Chromium: two worlds made in the original (256 × 256 with paint and a river, and 192 × 136) and opened through its old address have every stored field identical in Studio, also after saving again. In Electron on Linux with software graphics: a world made in the old desktop app opens in the new one, from source and from the packaged build. **Not tried:** Windows, macOS, and printing on a real printer.
 - The tutorial and the guides describe Studio's brushes, trees, Share and Download.
+
+## Studio takes over the original editor's tests, December 28, 2026
+
+The original editor's tests checked modules that no page loads any more. They now run against Studio and `app/lw/`, adapted where Studio works differently: four brushes instead of seven, brushes that work while held, one drawing of the ground per box instead of a raster cache, no print dialog.
+
+- **A fault this found in Studio:** with *reduce motion* switched on in the operating system, cutting a channel from the sea into a basin filled the basin at once, but the map did not show the water until something else redrew it. Studio redraws only where water moved, and the sea can reach far beyond that. `settleSea` in `app/lw/water-field.mjs` now says which cells it reached, and they are drawn.
+- **The River stroke profile** (`studies/river-stroke-profile/`) measures Studio. Its committed numbers are still the original's.
+- Not carried over, because Studio has nothing of the kind: the raster cache, the old noise-texture woodland, strokes limited to a height per pass, and the Hard, Coastline and Grain brushes by name. Tests of Studio's own replacements were there already.

@@ -1,8 +1,9 @@
 import{test}from'node:test';
 import assert from'node:assert/strict';
+import './support/app-modules.mjs';
 import{fakeIndexedDB}from'./support/fake-indexeddb.mjs';
 import{bootApp,legacyProject}from'./support/boot-app.mjs';
-import{openLibrary,worldMeta}from'../library.mjs';
+const {openLibrary,worldMeta}=await import('../app/lw/library.mjs');
 
 async function seeded(worlds){const idb=fakeIndexedDB(),lib=await openLibrary(idb),metas=[];for(const[name,extra]of worlds){const p=legacyProject(name),m={...worldMeta(p),...extra};await lib.save(m,p);metas.push(m);}return{idb,metas};}
 

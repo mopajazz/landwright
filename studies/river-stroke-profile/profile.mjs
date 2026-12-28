@@ -3,10 +3,11 @@
 //
 //   node studies/river-stroke-profile/profile.mjs [--runs 3] [--sizes 256,512] [--levels off,gentle,wild]
 //
-// The app is served unchanged from the repository root. While it loads, this
-// script rewrites app.mjs and preview3d.mjs in memory to wrap the parts of a
-// frame in performance.now() timers (nothing on disk changes). A rewrite that
-// no longer matches the source fails loudly instead of measuring nothing.
+// Studio is served from the repository root. While it loads, this script
+// rewrites app.mjs, map-picture.mjs and preview3d.mjs from app/lw/ in memory to
+// wrap the parts of a frame in performance.now() timers (nothing on disk
+// changes). A rewrite that no longer matches the source fails loudly instead of
+// measuring nothing.
 // Results go to results/<size>-<level>-<run>.json and summary.json beside this file.
 import {createRequire} from 'node:module';
 import {createServer} from 'node:http';
@@ -21,26 +22,32 @@ const RUNS = +arg('runs', 3), SIZES = arg('sizes', '256,512').split(',').map(Num
 const STROKE_BLOCKS = 60, STROKE_MS = 2000, RELEASE_MS = 5000, SETTLE_MS = 4000;
 
 // ---- source rewrites -------------------------------------------------------
-const WRAP_IMPORTS = ['renderEarthen', 'erodeField', 'slump', 'renderWoodland', 'buildWoodland', 'packTerrainDetail', 'writeWater', 'wandDab'];
-const WRAP_FUNCTIONS = ['renderFrame', 'flushTexture', 'updateSurface', 'texture', 'recordRaster', 'updateWater', 'erodeSession', 'stepRelief', 'redrawWater', 'draw', 'saveNow'];
+const WRAP_IMPORTS = ['erodeField', 'slump', 'buildWoodland', 'packTerrainDetail', 'writeWater', 'wandDab'];
+const WRAP_FUNCTIONS = ['renderFrame', 'flushTexture', 'updateSurface', 'growTrees', 'updateWater', 'erodeSession', 'stepRelief', 'redrawWater', 'draw', 'saveNow'];
 function must(src, from, to, what) {
-  if (!src.includes(from)) throw Error(`profile rewrite no longer matches app.mjs: ${what}`);
+  if (!src.includes(from)) throw Error(`profile rewrite no longer matches the source: ${what}`);
   return src.replace(from, to);
 }
-export function instrumentApp(src) {
+function renameImports(src, names) {
   const seen = new Set();
   src = src.replace(/import\s*\{([^}]*)\}\s*from/g, (all, list) => 'import{' + list.split(',').map(spec => {
     const name = spec.trim();
-    if (WRAP_IMPORTS.includes(name)) {seen.add(name); return `${name} as ${name}__raw`;}
+    if (names.includes(name)) {seen.add(name); return `${name} as ${name}__raw`;}
     return spec;
   }).join(',') + '}from');
-  for (const name of WRAP_IMPORTS) if (!seen.has(name)) throw Error(`profile rewrite: import ${name} not found`);
+  for (const name of names) if (!seen.has(name)) throw Error(`profile rewrite: import ${name} not found`);
+  return src;
+}
+const wrap = (name, raw) => `function ${name}(...a){const s=performance.now();try{return ${raw}(...a)}finally{globalThis.__lwprof.add(${JSON.stringify(name)},performance.now()-s);globalThis.__lwprof.count(${JSON.stringify(name)},1)}}`;
+export function instrumentApp(src) {
+  src = renameImports(src, WRAP_IMPORTS);
   for (const name of WRAP_FUNCTIONS) src = must(src, `function ${name}(`, `function ${name}__raw(`, `function ${name}`);
-  src = must(src, 'for(let k=0;k<steps&&field.awake;k++){field.step(heights);if(performance.now()-started>budget)break;}',
-    '{const __s=performance.now();let __n=0;for(let k=0;k<steps&&field.awake;k++){field.step(heights);__n++;if(performance.now()-started>budget)break;}__prof.add("water.step",performance.now()-__s);__prof.count("water.steps",__n);}', 'water step loop');
+  src = must(src, 'for(let k=0;k<steps&&field.awake;k++){noteFlow();field.step(heights);if(performance.now()-started>budget)break;}',
+    '{const __s=performance.now();let __n=0;for(let k=0;k<steps&&field.awake;k++){noteFlow();field.step(heights);__n++;if(performance.now()-started>budget)break;}__prof.add("water.step",performance.now()-__s);__prof.count("water.steps",__n);}', 'water step loop');
   src = must(src, 'const box=relief.step(heights,dt,markWet);',
     'const __rs=performance.now(),box=relief.step(heights,dt,markWet);__prof.add("relief.step",performance.now()-__rs);', 'relief.step');
-  const wrap = (name, raw) => `function ${name}(...a){const s=performance.now();try{return ${raw}(...a)}finally{__prof.add(${JSON.stringify(name)},performance.now()-s);__prof.count(${JSON.stringify(name)},1)}}`;
+  src = must(src, 'const picture=createMapPicture(groundMap);',
+    'const picture=createMapPicture(groundMap);{const draw=picture.draw;picture.draw=(...a)=>{const s=performance.now();try{return draw(...a)}finally{globalThis.__lwprof.add("ground",performance.now()-s);globalThis.__lwprof.count("ground",1)}};}', 'the ground picture');
   const footer = [
     'const __prof=globalThis.__lwprof;',
     ...WRAP_IMPORTS.map(n => wrap(n, n + '__raw')),
@@ -49,6 +56,10 @@ export function instrumentApp(src) {
     'globalThis.__lw={get heights(){return heights},get N(){return N},get H(){return H},get field(){return field},get session(){return session},get sea(){return sea},get erosion(){return erosionLevel},transform,size:()=>+$("size").value,depth:()=>+$("wand-depth").value,tool:()=>tool};'
   ].join('\n');
   return src + '\n' + footer + '\n';
+}
+// The ground is drawn tile by tile, only where it changed.
+export function instrumentPicture(src) {
+  return renameImports(src, ['renderEarthen']) + '\n' + wrap('renderEarthen', 'renderEarthen__raw') + '\n';
 }
 export function instrumentPreview(src) {
   src = must(src, ' function frame(){', ' function frame(){const __s=performance.now();try{return frame__raw()}finally{globalThis.__lwprof.add("preview3d",performance.now()-__s)}}\n function frame__raw(){', 'preview3d frame');
@@ -77,9 +88,10 @@ function serve() {
   const server = createServer(async (req, res) => {
     const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^([/\\])+/, '');
     try {
-      let body = await readFile(join(root, path === 'editor.html' ? 'tests/support/original-editor.html' : path || 'index.html'));
-      if (path === 'app.mjs') body = instrumentApp(body.toString());
-      if (path === 'preview3d.mjs') body = instrumentPreview(body.toString());
+      let body = await readFile(join(root, path || 'index.html'));
+      if (path === 'app/lw/app.mjs') body = instrumentApp(body.toString());
+      if (path === 'app/lw/map-picture.mjs') body = instrumentPicture(body.toString());
+      if (path === 'app/lw/preview3d.mjs') body = instrumentPreview(body.toString());
       res.writeHead(200, {'content-type': TYPES[extname(path)] || 'application/octet-stream', 'cache-control': 'no-store'});
       res.end(body);
     } catch {res.writeHead(404); res.end();}
@@ -114,7 +126,7 @@ async function run(browser, base, size, level, index) {
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
-  await page.goto(`${base}/editor.html?new`);
+  await page.goto(`${base}/app/studio.html?new`);
   await page.waitForSelector('#newdialog[open]');
   await page.evaluate(() => document.getElementById('newdialog').close('cancel'));
   const created = performance.now();
@@ -209,7 +221,7 @@ async function run(browser, base, size, level, index) {
 }
 
 // ---- summary ---------------------------------------------------------------
-const PARTS = ['pointermove', 'wandDab', 'water.step', 'erodeField', 'slump', 'erodeSession', 'relief.step', 'updateSurface', 'buildWoodland', 'renderWoodland', 'texture', 'renderEarthen', 'recordRaster', 'packTerrainDetail', 'redrawWater', 'writeWater', 'draw', 'preview3d', 'renderFrame', 'saveNow'];
+const PARTS = ['pointermove', 'wandDab', 'water.step', 'erodeField', 'slump', 'erodeSession', 'relief.step', 'updateSurface', 'buildWoodland', 'growTrees', 'ground', 'renderEarthen', 'packTerrainDetail', 'redrawWater', 'writeWater', 'draw', 'preview3d', 'renderFrame', 'saveNow'];
 const q = (a, p) => {if (!a.length) return 0; const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))];};
 const round = v => Math.round(v * 100) / 100;
 function summarize(runs) {
@@ -225,7 +237,7 @@ function summarize(runs) {
     const dt = frames.map(f => f.dt);
     const seconds = frames.reduce((s, f) => s + f.dt, 0) / 1000;
     const calls = k => round(frames.reduce((s, f) => s + (f.counts[k] || 0), 0) / seconds);
-    out[phase] = {seconds: round(seconds / runs.length), erosionStepsPerSecond: calls('erodeField'), groundRebuildsPerSecond: calls('renderEarthen'), framesDrawnPerSecond: calls('renderFrame'), frames: frames.length, interval: {median: round(q(dt, .5)), p95: round(q(dt, .95)), over20: dt.filter(d => d > 20).length}, waterStepsPerSecond: round(frames.reduce((s, f) => s + (f.counts['water.steps'] || 0), 0) / (frames.reduce((s, f) => s + f.dt, 0) / 1000)), parts};
+    out[phase] = {seconds: round(seconds / runs.length), erosionStepsPerSecond: calls('erodeField'), groundRepaintsPerSecond: calls('ground'), groundTilesPerSecond: calls('renderEarthen'), framesDrawnPerSecond: calls('renderFrame'), frames: frames.length, interval: {median: round(q(dt, .5)), p95: round(q(dt, .95)), over20: dt.filter(d => d > 20).length}, waterStepsPerSecond: round(frames.reduce((s, f) => s + (f.counts['water.steps'] || 0), 0) / (frames.reduce((s, f) => s + f.dt, 0) / 1000)), parts};
   }
   const mean = k => round(runs.reduce((s, r) => s + k(r), 0) / runs.length);
   out.carving = {fall: mean(r => r.stroke.fall), maxCutAtRelease: mean(r => r.cutAtRelease.max), meanCutAtRelease: mean(r => r.cutAtRelease.mean), maxCutAfter5s: mean(r => r.cutAfter5s.max), meanCutAfter5s: mean(r => r.cutAfter5s.mean), minBedDropAfter5s: mean(r => r.minBedBefore - r.minBedAfter5s), sessionOpenAfter5s: runs.filter(r => r.sessionOpenAfter5s).length};

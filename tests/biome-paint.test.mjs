@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {EARTHEN_MATERIALS, renderEarthen} from '../earthen.mjs';
-import {MATERIAL_IDS, encodeProjectMaterials, loadProjectMaterials} from '../material-paint.mjs';
-import {biomeCell} from '../biome-paint.mjs';
+import './support/app-modules.mjs';
+const {EARTHEN_MATERIALS, renderEarthen}=await import('../app/lw/earthen.mjs');
+const {MATERIAL_IDS, encodeProjectMaterials, loadProjectMaterials}=await import('../app/lw/material-paint.mjs');
+const {biomeCell}=await import('../app/lw/biome-paint.mjs');
 
 test('new materials produce distinct textured pixels at four samples per block',()=>{
   const n=16;

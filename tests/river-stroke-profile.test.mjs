@@ -1,21 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {instrumentApp, instrumentPreview} from '../studies/river-stroke-profile/profile.mjs';
+import {instrumentApp, instrumentPicture, instrumentPreview} from '../studies/river-stroke-profile/profile.mjs';
 
-// The visual-pass baseline (docs/release-history.md, "River stroke baseline")
-// is rerun on every visual-pass PR. Its profiler rewrites app.mjs in memory, so
-// keep it matching the source: a refactor that moves a timed call should move
-// the matching rewrite in studies/river-stroke-profile/profile.mjs with it.
-test('the River stroke profiler still instruments app.mjs and preview3d.mjs', () => {
-  const app = instrumentApp(readFileSync(new URL('../app.mjs', import.meta.url), 'utf8'));
-  for (const name of ['renderEarthen', 'erodeField', 'slump', 'renderWoodland', 'writeWater', 'wandDab']) assert.match(app, new RegExp(`${name} as ${name}__raw`));
+const studio = name => readFileSync(new URL('../app/lw/' + name, import.meta.url), 'utf8');
+
+// The profiler rewrites Studio's modules in memory, so keep it matching the
+// source: a refactor that moves a timed call should move the matching rewrite in
+// studies/river-stroke-profile/profile.mjs with it.
+test('the River stroke profiler still instruments Studio', () => {
+  const app = instrumentApp(studio('app.mjs'));
+  for (const name of ['erodeField', 'slump', 'buildWoodland', 'writeWater', 'wandDab']) assert.match(app, new RegExp(`${name} as ${name}__raw`));
   assert.match(app, /__prof\.add\("water\.step"/);
   assert.match(app, /__prof\.add\("relief\.step"/);
+  assert.match(app, /__lwprof\.add\("ground"/);
   assert.match(app, /globalThis\.__lw=/);
-  assert.match(instrumentPreview(readFileSync(new URL('../preview3d.mjs', import.meta.url), 'utf8')), /function frame__raw\(\)/);
+  assert.match(instrumentPicture(studio('map-picture.mjs')), /renderEarthen as renderEarthen__raw/);
+  assert.match(instrumentPreview(studio('preview3d.mjs')), /function frame__raw\(\)/);
 });
 
 test('the profiler refuses a source it no longer matches', () => {
-  assert.throws(() => instrumentApp('import{renderEarthen}from"./x.mjs";'), /profile rewrite/);
+  assert.throws(() => instrumentApp('import{wandDab}from"./x.mjs";'), /profile rewrite/);
+  assert.throws(() => instrumentPicture('export const nothing=1;'), /profile rewrite/);
 });
