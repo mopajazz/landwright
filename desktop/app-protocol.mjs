@@ -34,8 +34,6 @@ export function resolveRequest(root, url) {
   try { parsed = new URL(url); } catch { return null; }
   if (parsed.protocol !== `${SCHEME}:` || parsed.host !== HOST) return null;
   let rel = decodeURIComponent(parsed.pathname);
-  // The website's homepage is not part of the app; the editor is its home.
-  if (rel === '/' || rel === '' || rel === '/index.html') rel = '/editor.html';
   const file = path.resolve(root, '.' + rel);
   const base = path.resolve(root) + path.sep;
   return file.startsWith(base) ? file : null;

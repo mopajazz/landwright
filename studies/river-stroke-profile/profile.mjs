@@ -77,7 +77,7 @@ function serve() {
   const server = createServer(async (req, res) => {
     const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^([/\\])+/, '');
     try {
-      let body = await readFile(join(root, path || 'index.html'));
+      let body = await readFile(join(root, path === 'editor.html' ? 'tests/support/original-editor.html' : path || 'index.html'));
       if (path === 'app.mjs') body = instrumentApp(body.toString());
       if (path === 'preview3d.mjs') body = instrumentPreview(body.toString());
       res.writeHead(200, {'content-type': TYPES[extname(path)] || 'application/octet-stream', 'cache-control': 'no-store'});

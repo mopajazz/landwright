@@ -5,7 +5,7 @@ import fs from 'node:fs/promises';
 import {JSDOM} from 'jsdom';
 
 const N=256,SEA=62,FRAME=1000/60;
-const dom=new JSDOM(await fs.readFile(new URL('../editor.html',import.meta.url),'utf8'),{url:'https://example.test/'});
+const dom=new JSDOM(await fs.readFile(new URL('./support/original-editor.html',import.meta.url),'utf8'),{url:'https://example.test/'});
 const w=dom.window,doc=w.document,$=id=>doc.getElementById(id);
 w.HTMLCanvasElement.prototype.getContext=type=>type!=='2d'?null:new Proxy({createImageData:(x,y)=>({width:x,height:y,data:new Uint8ClampedArray(x*y*4)}),getImageData:(x,y,a,b)=>({data:new Uint8ClampedArray(a*b*4)})},{get:(o,k)=>o[k]??(()=>{})});
 w.HTMLCanvasElement.prototype.toDataURL=()=>'data:image/png;base64,'+'A'.repeat(80);

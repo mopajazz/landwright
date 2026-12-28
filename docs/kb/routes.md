@@ -2,7 +2,7 @@
 
 ## River: draw it and watch it carve
 
-Choose **River (V)**. It is a brush, like Raise or Lower: **W/S changes its width** (the brush size) and the footprint presets apply. It has one setting:
+Choose **River (V)**. It is a brush, like Raise or Lower: **W/S changes its width** (the brush size), and it has its own plain brush. It has one setting:
 
 - **Carve depth** (0.25–4 blocks, default 1.5) is how much one stroke cuts under the center of the brush. Holding still cannot cut more; go over the river again to deepen it. D/E changes it (Shift: four steps).
 
@@ -21,7 +21,7 @@ If you draw over a ridge taller than the channel can cut through, that stretch s
 
 ## Path: lay a track
 
-Choose **Path (J)**, pick Loam, Bedrock or Sand, and drag. Paths paint the surface with the brush footprint and Opacity (D/E), clear trees under the track, and never change heights. Shift-erase it with Paint like any surface paint.
+Choose **Path (J)**, pick Loam, Bedrock or Sand, and drag. Paths paint the surface with the brush in hand and Opacity (D/E), clear trees under the track, and never change heights. Shift-erase it with Paint like any surface paint.
 
 ## Older maps
 

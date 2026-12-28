@@ -8,13 +8,15 @@ New world and Import add a world; they never replace the one you have open. Undo
 
 ## Export types
 
-All three are in each world's **⋯** menu in Worlds, for open and closed worlds alike.
+**Share** and **Download** in the header work on the open map. Share makes a picture of what is on screen, in 2D or 3D, for posting. Download saves the flat map as a picture (PNG), a page to print (PDF) or a heightmap (JSON, which Import opens again as a new world).
 
-- Map image:1024², 2048², 4096² or 8192² top-down PNG of the selected visualization and visible content, including static forests and visible legacy artwork.
+More sizes and the backup file are in each world's **⋯** menu in Worlds, for open and closed worlds alike:
+
+- Map image: 1024², 2048², 4096² or 8192² top-down PNG of the selected visualization and visible content, including static forests and visible legacy artwork.
 - **Heightmap** exports one elevation per terrain cell, including the river bed. Water surfaces, trees and lighting are excluded. The 8-bit option rounds to whole blocks. The 16-bit grayscale PNG maps 0–255 blocks to 0–65,535. In an engine, use linear height data and divide the unsigned sample by 257 to recover blocks.
 - Project JSON: editable authoritative data, not an image.
 
-Map export is not the orbit-camera screenshot. Neither PNG includes editor UI or route previews. Downloaded projects also do not store camera/tool/slider choices.
+A map image is always the flat map; use Share for your 3D view. No picture includes the editor around the map. Downloaded projects also do not store camera/tool/slider choices.
 
 ## Import a heightmap
 
@@ -22,7 +24,7 @@ Choose **Worlds → Import**. A non-interlaced 16-bit grayscale PNG preserves bo
 
 ## Common questions
 
-**Sand does not appear.** Select Paint explicitly, choose Sand and a footprint, and check Surface visibility/lock. Enabled water conceals underwater paint. Land changes height, not paint.
+**Sand does not appear.** Select Paint explicitly, choose Sand and a brush, and check Surface visibility/lock. Enabled water conceals underwater paint. Land changes height, not paint.
 
 **Thin walls, spikes or pits in 3D.** Use **World Settings → Smooth spikes**. It lowers walls and spikes and fills pits that are one or two cells thick across the whole map, keeps cliffs, ridges and valleys that are wider, and is one undo step. Maps edited with Shift + Land before v2.12.1 are the usual source.
 
@@ -44,6 +46,6 @@ Choose **Worlds → Import**. A non-interlaced 16-bit grayscale PNG preserves bo
 
 ## Main shortcuts
 
-R Raise · L Lower · Q Smooth · F Flatten · C/M Land · P/B Paint · J Path · V River. D/E decreases/increases Opacity by5% in Paint or Path. Shift-click/drag in Paint erases the chosen target. W/S changes brush or route width; Shift changes it by 10. Right/Alt-drag orbits in 3D; Space + left-drag, middle-drag or a two-finger touch drag pans. Ctrl/Cmd+Z undoes; Ctrl/Cmd+Shift+Z redoes. Escape cancels a route draft.
+R Raise · L Lower · Q Smooth · F Flatten · C/M Land · P/B Paint · J Path · V River. D/E decreases/increases Opacity by 5% in Paint or Path. Shift-click/drag in Paint erases the chosen target. W/S changes brush or route width; Shift changes it by 10. Right/Alt-drag orbits in 3D; Space + left-drag, middle-drag or a two-finger touch drag pans. Ctrl/Cmd+Z undoes; Ctrl/Cmd+Shift+Z redoes. Escape cancels a route draft.
 
 [New worlds and resolution](worlds.md) explains the difference between editable terrain grids and export pixels. Map images are 1024 to 8192 pixels wide, with the height following the world's shape. Heightmap always remains at the editable grid size.

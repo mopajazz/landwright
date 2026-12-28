@@ -3,9 +3,8 @@ import {MATERIAL_IDS} from 'lw/material-paint.mjs';
 import {cutOut, gridOf, grow, join, tiles, whole, within} from 'lw/windows.mjs';
 import {renderEarthen} from 'lw/earthen.mjs';
 import {renderParchment} from 'lw/parchment.mjs';
-import {renderWoodland} from 'lw/forests.mjs';
 import {WET} from 'lw/water-field.mjs';
-// The picture of the map: one canvas for the ground, one for the woods. A stroke
+// The picture of the ground (trees come on top: studio-woods.mjs). A stroke
 // draws only the box it changed. Asked for more, it goes through the map in
 // tiles and draws those that differ from what they were last drawn from.
 const TILE = 64, STROKE = 160, DAMP = 13, RUBBLE = 20, K = MATERIAL_IDS.length, SCREE = MATERIAL_IDS.indexOf(8);
@@ -55,8 +54,8 @@ function stamp(pieces) {
   return a + ',' + b;
 }
 
-export function createMapPicture(ground, woods, image = (data, w, h) => new ImageData(data, w, h)) {
-  const paper = ground.getContext('2d'), leaf = woods.getContext('2d'), drawn = new Map();
+export function createMapPicture(ground, image = (data, w, h) => new ImageData(data, w, h)) {
+  const paper = ground.getContext('2d'), drawn = new Map();
   const put = (context, {data, width, height}, x, y) => context.putImageData(image(data, width, height), x, y);
 
   // Everything one area is drawn from, cut out with room around it.
@@ -83,7 +82,6 @@ export function createMapPicture(ground, woods, image = (data, w, h) => new Imag
       ? renderParchment({...common, ocean: p.ocean, river: s.none(p.heights.length), canopy: p.canopy, weights: surface ? p.weights : null, paintAlpha: p.paintAlpha, contours})
       : renderEarthen({...common, scale, view, rawRiverWater: p.beds, paintAlpha: p.paintAlpha, weights: p.weights, character: p.character, baseColors: p.colours, surfaceVisible: surface, oceanOpaque: p.ocean}),
       area.x0 * scale, area.y0 * scale);
-    put(leaf, renderWoodland({...s.woodland, n}, area), area.x0 * 4, area.y0 * 4);
   }
   // Deep water hides the ground: no need to draw every grain of it.
   function deep(s, area) {
@@ -99,11 +97,10 @@ export function createMapPicture(ground, woods, image = (data, w, h) => new Imag
       drawn.set(key, 'deep');
       const k = s.scale, w = area.x1 - area.x0, h = area.y1 - area.y0;
       paper.fillStyle = `rgb(${SEABED})`; paper.fillRect(area.x0 * k, area.y0 * k, w * k, h * k);
-      leaf.clearRect(area.x0 * 4, area.y0 * 4, w * 4, h * 4);
       return true;
     }
-    const p = gather(s, area), win = grow(area, 3, s.n), cut = a => cutOut(a, s.n, win), {coverage, allowed, light} = s.woodland;
-    const mark = [s.view, s.sea, s.water, s.shade, s.contours, s.surface, s.forests, s.oceanShown, stamp([...p.stamped, cut(coverage), cut(allowed), cut(light)])].join();
+    const p = gather(s, area);
+    const mark = [s.view, s.sea, s.water, s.shade, s.contours, s.surface, s.parchment && s.forests, s.oceanShown, stamp(p.stamped)].join();
     if (drawn.get(key) === mark) return false;
     drawn.set(key, mark);
     paint(s, area, p);
@@ -118,8 +115,8 @@ export function createMapPicture(ground, woods, image = (data, w, h) => new Imag
     draw(scene, box = whole(scene.n)) {
       const {n, view} = scene, {w, h} = dims(n), parchment = view === 'parchment', scale = view === 'terrain' || parchment ? 4 : 1;
       const s = {...scene, parchment, scale, none};
-      if (ground.width !== w * scale || ground.height !== h * scale || woods.width !== w * 4 || woods.height !== h * 4) {
-        ground.width = w * scale; ground.height = h * scale; woods.width = w * 4; woods.height = h * 4;
+      if (ground.width !== w * scale || ground.height !== h * scale) {
+        ground.width = w * scale; ground.height = h * scale;
         drawn.clear(); box = whole(n);
       }
       let rubble = false;

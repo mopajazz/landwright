@@ -2,6 +2,7 @@
 //
 // Each cell owns one fixed seed, so a wood always grows back the same way: the
 // same trees in the same places, however it was painted, undone or reopened.
+import {dims} from './grid.mjs'
 import {CROWN} from './pocket-crowns.mjs'
 export const TREE=0,FIR=1,SHRUB=2,TUFT=3
 // Numbers per plant: x, y, size, then four bytes: picture (+128 = mirrored),
@@ -18,35 +19,37 @@ export function randomAt(x){
  x^=x>>>16;x=Math.imul(x,0x7feb352d);x^=x>>>15;x=Math.imul(x,0x846ca68b);x^=x>>>16
  return (x>>>8)/16777216
 }
-function noise(x,y){
+export function noise(x,y){
  const i=Math.floor(x),j=Math.floor(y),at=(a,b)=>randomAt(Math.imul(a+4096,8191)+b+77777)
  let u=x-i,v=y-j;u*=u*(3-2*u);v*=v*(3-2*v)
  const a=at(i,j),b=at(i+1,j),c=at(i,j+1),d=at(i+1,j+1)
  return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v
 }
-// Blocks of cells, in the order the renderer draws its tiles.
+// Blocks of cells, in the order the renderer draws its tiles. A map is n cells
+// a side, or {w, h}.
 export function mapBeds(n=256,size=17){
- const beds=[]
- for(let y=0;y+size<=n;y+=size)for(let x=0;x+size<=n;x+=size)
-  beds.push({x0:x,y0:y,x1:x+2*size>n?n-1:x+size-1,y1:y+2*size>n?n-1:y+size-1})
+ const beds=[],{w,h}=dims(n)
+ for(let y=0;y===0||y+size<=h;y+=size)for(let x=0;x===0||x+size<=w;x+=size)
+  beds.push({x0:x,y0:y,x1:x+2*size>w?w-1:x+size-1,y1:y+2*size>h?h-1:y+size-1})
  return beds
 }
-export function createForest(beds,n=256){
- const wide=n*DETAIL,shade=new Uint8Array(wide*wide*2)
+export function createForest(beds,size=256){
+ const {w:n,h:rows}=dims(size)
+ const wide=n*DETAIL,shade=new Uint8Array(wide*rows*DETAIL*2)
  // Rough grids for the floor of a wood, with a rim of empty cells around them.
- const RIM=4,rough=n+2*RIM,thick=new Float32Array(rough*rough),soft=new Float32Array(rough*rough),floor=new Float32Array(rough*rough)
+ const RIM=4,rough=n+2*RIM,plot=rough*(rows+2*RIM),thick=new Float32Array(plot),soft=new Float32Array(plot),floor=new Float32Array(plot)
  const start=new Uint32Array(beds.length),end=new Uint32Array(beds.length),prints=new Uint32Array(beds.length)
  let data=null,spare=null,count=0,seeds=null
  // A plant's fixed choices. Worked out a few rows at a time while the page is
  // idle, or all at once if something has to grow before that. True when done.
  let sown=0
- function sow(rows=n){
+ function sow(count=rows){
   if(!seeds){
-   const cells=n*n,make=()=>new Float32Array(cells)
+   const cells=n*rows,make=()=>new Float32Array(cells)
    seeds={chance:make(),x:make(),y:make(),age:make(),pick:make(),kind:make(),stand:make(),tint:make()}
    data=new Float32Array(cells*PLANT);spare=new Float32Array(cells*PLANT)
   }
-  for(const stop=Math.min(n,sown+rows);sown<stop;sown++)for(let x=0,k=sown*n;x<n;x++,k++){
+  for(const stop=Math.min(rows,sown+count);sown<stop;sown++)for(let x=0,k=sown*n;x<n;x++,k++){
    const y=sown,seed=k*5+1
    seeds.chance[k]=randomAt(seed)
    seeds.x[k]=randomAt(seed+1)-.5;seeds.y[k]=randomAt(seed+2)-.5
@@ -56,7 +59,7 @@ export function createForest(beds,n=256){
    seeds.stand[k]=.7*noise(x/21,y/21)+.3*noise(x/8+50,y/8)
    seeds.tint[k]=.62*noise(x/12+90,y/12+30)+.38*randomAt(seed+0x40000000)
   }
-  return sown===n
+  return sown===rows
  }
  // How much of the ground around is wooded: 1 deep inside a wood, about a half
  // on its edge. Also notes which way the wood lies.
@@ -83,8 +86,8 @@ export function createForest(beds,n=256){
  // none of it. Returns the ground whose shade was redrawn, or null.
  function grow(ground,cover,sea,area){
   // A wood cut by the edge of the map grows as if it went on past it, mirrored.
-  const fold=v=>v<0?-v:v>n-1?2*(n-1)-v:v
-  const growth=(x,y)=>ground[4*(fold(y)*n+fold(x))+2]
+  const fold=(v,last)=>v<0?-v:v>last?2*last-v:v
+  const growth=(x,y)=>ground[4*(fold(y,rows-1)*n+fold(x,n-1))+2]
   const height=(x,y)=>{
    const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j,k=4*(j*n+i),d=4*n
    return (ground[k]*(1-u)+ground[k+4]*u)*(1-v)+(ground[k+d]*(1-u)+ground[k+d+4]*u)*v
@@ -117,7 +120,7 @@ export function createForest(beds,n=256){
     }else{
      px=x+seeds.x[k]*3.6;py=y+seeds.y[k]*3.6
      const u=Math.floor(px+.5),v=Math.floor(py+.5)
-     if(px<0||py<0||px>=n-1||py>=n-1)continue
+     if(px<0||py<0||px>=n-1||py>=rows-1)continue
      const d=growth(u,v)
      if(d<=0||chance>=d*1.75)continue
      const h=height(px,py),c=4*(v*n+u),zone=cover[c+2],rich=cover[c+3]/255
@@ -163,7 +166,7 @@ export function createForest(beds,n=256){
   data=to;spare=from;count=o/PLANT
   if(!changed)return null
   for(const key of ['x0','y0'])changed[key]=Math.max(0,changed[key]-FAR)
-  for(const key of ['x1','y1'])changed[key]=Math.min(n-1,changed[key]+FAR)
+  changed.x1=Math.min(n-1,changed.x1+FAR);changed.y1=Math.min(rows-1,changed.y1+FAR)
   cast(changed)
   return changed
  }

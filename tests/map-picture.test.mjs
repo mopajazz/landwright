@@ -34,14 +34,15 @@ function scene(w, h) {
   s.settle();
   return s;
 }
-const fresh = s => { const a = canvas(), b = canvas(); createMapPicture(a, b, image).draw(s); return [a, b]; };
-const alike = (ground, woods, s, note) => {
-  const [a, b] = fresh(s);
-  for (const [x, y, name] of [[ground, a, 'ground'], [woods, b, 'woods']]) { let n = 0; for (let i = 0; i < y.data.length; i++) if (x.data[i] !== y.data[i]) n++; assert.equal(n, 0, note + ' ' + name); }
+const fresh = s => { const ground = canvas(); createMapPicture(ground, image).draw(s); return ground; };
+const alike = (ground, s, note) => {
+  const {data} = fresh(s);
+  let n = 0; for (let i = 0; i < data.length; i++) if (ground.data[i] !== data[i]) n++;
+  assert.equal(n, 0, note);
 };
 
 test('a stroke draws only around itself and leaves the same picture as drawing it all', () => {
-  const s = scene(260, 200), ground = canvas(), woods = canvas(), picture = createMapPicture(ground, woods, image);
+  const s = scene(260, 200), ground = canvas(), picture = createMapPicture(ground, image);
   picture.draw(s);
   const before = ground.puts;
   for (let step = 0; step < 4; step++) {
@@ -53,32 +54,32 @@ test('a stroke draws only around itself and leaves the same picture as drawing i
     s.settle();
     const drawn = picture.draw(s, box);
     assert.ok(drawn.x1 - drawn.x0 <= 62 && drawn.x0 >= box.x0 - 21, JSON.stringify(drawn));
-    alike(ground, woods, s, 'step ' + step);
+    alike(ground, s, 'step ' + step);
   }
   assert.equal(ground.puts, before + 4);
 });
 
 test('asked for the whole map, it draws only tiles that differ', () => {
-  const s = scene(260, 200), ground = canvas(), woods = canvas(), picture = createMapPicture(ground, woods, image);
+  const s = scene(260, 200), ground = canvas(), picture = createMapPicture(ground, image);
   picture.draw(s);
   assert.equal(picture.draw(s), null, 'nothing changed');
   s.heights[100 * 260 + 100] += 20; s.settle();
   const drawn = picture.draw(s);
   assert.deepEqual(drawn, {x0: 64, y0: 64, x1: 128, y1: 128});
-  alike(ground, woods, s, 'one cell');
-  s.contours = false; picture.draw(s); alike(ground, woods, s, 'without contours');
-  s.view = 'parchment'; picture.draw(s); alike(ground, woods, s, 'parchment');
-  s.view = 'biome'; picture.draw(s); alike(ground, woods, s, 'biome');
-  s.view = 'terrain'; picture.draw(s); alike(ground, woods, s, 'back again');
+  alike(ground, s, 'one cell');
+  s.contours = false; picture.draw(s); alike(ground, s, 'without contours');
+  s.view = 'parchment'; picture.draw(s); alike(ground, s, 'parchment');
+  s.view = 'biome'; picture.draw(s); alike(ground, s, 'biome');
+  s.view = 'terrain'; picture.draw(s); alike(ground, s, 'back again');
 });
 
 test('the ground under deep water is drawn once the water is hidden or gone', () => {
-  const s = scene(260, 200), ground = canvas(), woods = canvas(), picture = createMapPicture(ground, woods, image);
+  const s = scene(260, 200), ground = canvas(), picture = createMapPicture(ground, image);
   picture.draw(s);
-  s.oceanShown = s.water = false; picture.draw(s); alike(ground, woods, s, 'water hidden');
+  s.oceanShown = s.water = false; picture.draw(s); alike(ground, s, 'water hidden');
   s.oceanShown = s.water = true; picture.draw(s);
   for (let y = 70; y < 90; y++) for (let x = 200; x < 220; x++) s.heights[y * 260 + x] = 75;
   s.settle(); picture.draw(s, {x0: 200, y0: 70, x1: 220, y1: 90});
-  const at = (80 * 4 * 1040 + 210 * 4) * 4, [a] = fresh(s);
+  const at = (80 * 4 * 1040 + 210 * 4) * 4, a = fresh(s);
   assert.deepEqual([...ground.data.subarray(at, at + 4)], [...a.data.subarray(at, at + 4)]);
 });

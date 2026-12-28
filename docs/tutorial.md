@@ -2,11 +2,11 @@
 
 This tutorial takes you from a flat field to a sculpted map with a path, river, forests and visual atmosphere. [Open Landwright](https://mopajazz.github.io/landwright/) or browse the [knowledge base](kb/index.md).
 
-> **Prefer to be shown around?** Five short tours (a one-minute welcome, sculpting, water, paint and biomes, printing and export) are at the top of Help (**?**). Each one points at the real controls, so you can try them as you go.
+> **Prefer to be shown around?** Five short tours (a one-minute welcome, sculpting, water, paint and biomes, views and sharing) are at the top of Help (**?**). Each one points at the real controls, so you can try them as you go.
 
 ## Before your first stroke: start with low Strength
 
-**Before using Raise or Lower, set Strength to around 5–10%. Make a short stroke, inspect the result in 3D, and build up with more strokes.** Raise and Lower start at 8%; press D/E to change it. The world's *Highest peak* and *Seabed floor* (World Settings) are never passed. Smooth and Flatten have their own Strength, starting at 35%.
+**Before using Raise or Lower, set Strength to around 5–10%. Make a short stroke, inspect the result in 3D, and build up with more strokes.** The dial starts at 45%, which is strong: one quick stroke lifts the land about 20 blocks, and holding the button keeps adding. Press D to turn it down and E to turn it up. The world's *Highest peak* and *Seabed floor* (World Settings) are never passed. Raise, Lower, Smooth and Flatten share the one Strength dial.
 
 Strength is sculpting power. **Opacity is separate:** it affects Paint, Path, surface erasing, and forest painting/erasing; lowering paint Opacity does not make Raise or Lower gentler. Use Ctrl/Cmd+Z if your first stroke is too strong.
 
@@ -33,11 +33,11 @@ If you need a level area, **Flatten (F)** approaches its target height. Press D/
 ## 3. Paint a shoreline or rocky ridge
 
 1. Select **Paint (P or B)**.
-2. Choose **Sand** and the **Coastline** footprint.
-3. Use D/E to decrease/increase Opacity in5% steps. Start with modest Opacity and paint along a dry bank. Repeat separate strokes to build color.
+2. Choose **Sand** and the **Rough** brush, which gives a ragged edge.
+3. Use D/E to decrease/increase Opacity in 5% steps. Start with modest Opacity and paint along a dry bank. Repeat separate strokes to build color.
 4. Try Bedrock on your ridge and Grass in the lowlands.
 
-Tool, material, and footprint are separate choices. Choosing Sand does not select Paint for you, and Coastline does not secretly become a land-raising tool. Use **Land (C or M)** to add land; hold Shift with Land to remove it. Forest is different from the ground materials: it paints tree density without recoloring the ground.
+Tool, material and brush are separate choices. Choosing Sand does not select Paint for you. Use **Land (C or M)** to add land; hold Shift with Land to remove it. Forest is different from the ground materials: it paints tree density without recoloring the ground.
 
 ## 4. Lay a path
 
@@ -67,8 +67,8 @@ To pour water without carving, use **River → droplet**. To add still water, ch
 
 ## 6. Plant a forest and make a clearing
 
-1. Choose **Paint → Forest**, keeping the same Paint tool and footprint controls.
-2. Start with **Forest density 40–65%** and modest Opacity. Brush a woodland onto gentle, dry land. It appears as textured canopy clusters with natural gaps, rather than outlined tree stamps.
+1. Choose **Paint → Forest**, keeping the same Paint tool and brushes.
+2. Start with **Forest density 40–65%** and modest Opacity. Brush a woodland onto gentle, dry land. Single trees grow there, thicker in the middle and with bushes around the edge. In 3D they stand on the ground.
 3. Hold Shift to clear trees, or use **Paint → Forest, then Shift-click/drag**. Ground color stays intact.
 4. The conditional Forests layer lets you hide or lock the woodland. Undo restores a clearing.
 
@@ -78,9 +78,11 @@ Trees avoid water, steep slopes, and paths (new paths clear the trees they cross
 
 Your world saves itself as you work, and Ctrl/Cmd+S saves immediately. Every world is kept in **Worlds**, but only in this browser: clearing the site's data erases them. For anything you care about, open Worlds, select **⋯** on the world, then **Download backup file**. Keep the `.world.json` file: it contains editable terrain, paint, forest density, river records and layer settings, and **Import** in Worlds brings it back in any browser.
 
-For a picture, open Worlds, select **⋯** on the world, then **Download artwork** and a Map image width (1024, 2048, 4096 or 8192 pixels) for a top-down PNG in the world's shape. This changes image resolution without changing terrain detail. Choose **Heightmap · 16-bit** to preserve fractional bed heights for a game engine or **Heightmap · 8-bit** for whole blocks. This works for worlds that are not open, too. Neither export includes the cursor, route preview, editor UI, or Living World effects. Map export is not a screenshot of your 3D camera.
+For a picture of what is on screen, select **Share** in the header: the flat map, or your 3D view as you have turned it. Pick a site and the picture is copied, ready to paste into your post. **Download** saves the open map as a picture (PNG), a page to print (PDF) or a heightmap (JSON).
 
-To print, select **Print** in the header (or press Ctrl/Cmd+P), choose the paper and a margin, then Print. The map fills the page; choose *Save as PDF* in the print window for a PDF.
+For other sizes, or a world that is not open, open Worlds, select **⋯** on the world, then **Download artwork** and a Map image width (1024, 2048, 4096 or 8192 pixels) for a top-down PNG in the world's shape. This changes image resolution without changing terrain detail. Choose **Heightmap · 16-bit** to preserve fractional bed heights for a game engine or **Heightmap · 8-bit** for whole blocks. None of these include the cursor or the editor around the map.
+
+To print, choose **Download → Page to print** and print the PDF, or press Ctrl/Cmd+P for the map alone on A4.
 
 ## Next steps
 
@@ -97,4 +99,4 @@ If you get lost, open Help & shortcuts in the application. Practice on a disposa
 
 Paint groups its brushes by what you are painting: Earth & Sediment, Rock & Stone, Land Cover and Biomes. Hover over a swatch, or Tab to it, for its name. Try Clay beside a river, Scree below a ridge (the rubble streaks downhill), and Snow across a sheltered hollow. For a whole hillside at once, pick **Appalachian Cove** in Biomes and drag one broad stroke from a valley floor up to the ridge: woodland fills the hollow and its side folds, then gives way to rock and open ground near the top. Their procedural textures respond automatically to the underlying slope, shelter and nearby water. This is a visual response; materials do not move cells or simulate erosion.
 
-Soft Round, Hard Round, Soft Square, Hard Square, Coastline, and Grain control stroke coverage. With Raise or Flatten, choose **Line** and drag to preview a straight Soft Round stroke in 2D or 3D. Release to keep the change or press Escape to cancel. Grain makes a soft-edged scatter: try it with Loam or Scree at low Opacity for broken patches. The material still supplies its own terrain-responsive texture. D/E changes Opacity; successive strokes blend materials. Shift+Paint erases surface coverage and reveals the natural ground. Forest, in Land Cover, is a separate density layer. See [Earthen materials](kb/materials.md).
+Four brushes work with Raise, Lower, Flatten, Path and Paint: **Soft** for gentle shapes, **Sharp** for clean edges, **Rough** for ragged ones and **Scattered** for loose patches. **Square** and **Straight line** work with all four; Smooth has Straight line too. Escape cancels a line while you draw it. Try Scattered with Loam or Scree at low Opacity for broken patches. The material still supplies its own terrain-responsive texture. D/E changes Opacity; successive strokes blend materials. Shift+Paint erases surface coverage and reveals the natural ground. Forest, in Land Cover, is a separate density layer. See [Earthen materials](kb/materials.md).

@@ -30,10 +30,10 @@ test('Windows installs update themselves; macOS and the portable exe are told; s
   assert.equal(updateMode({ platform: 'win32', env: {}, packaged: false }), 'none');
 });
 
-test('the app version matches the web cache revision, and builds publish to this repository', async () => {
+test('the app version matches the one Studio shows, and builds publish to this repository', async () => {
   const pkg = JSON.parse(await readFile(path.join(here, '../package.json'), 'utf8'));
-  const html = await readFile(path.join(here, '../../editor.html'), 'utf8');
-  assert.equal(pkg.version, html.match(/app\.mjs\?v=([\d.]+)/)[1]);
+  const html = await readFile(path.join(here, '../../app/studio.html'), 'utf8');
+  assert.equal(pkg.version, html.match(/Browser edition <b>v([\d.]+)<\/b>/)[1]);
   assert.ok(pkg.dependencies['electron-updater'], 'electron-updater ships with the app');
   assert.deepEqual(pkg.build.publish[0], { provider: 'github', owner: 'mopajazz', repo: 'landwright', releaseType: 'release' });
   for (const file of ['updater.mjs', 'update-version.mjs']) assert.ok(pkg.build.files.includes(file), `${file} is packaged`);
