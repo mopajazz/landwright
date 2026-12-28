@@ -5,10 +5,13 @@ import {JSDOM} from 'jsdom';
 import './app-modules.mjs';
 
 const FRAME=1000/60;
-export async function openStudio(){
+// `storage` is what the browser kept from before.
+// A test file that opens Studio more than once gives each its own `tag`.
+export async function openStudio({storage={},tag=''}={}){
  const dom=new JSDOM(await fs.readFile(new URL('../../app/studio.html',import.meta.url),'utf8'),{url:'https://example.test/studio.html'});
  const w=dom.window,doc=w.document,$=id=>doc.getElementById(id),pictures=[];
- const context=new Proxy({createImageData:(x,y)=>({width:x,height:y,data:new Uint8ClampedArray(x*y*4)}),getImageData:(x,y,a,b)=>({data:new Uint8ClampedArray(a*b*4)})},{get:(o,k)=>k in o?o[k]:()=>{}});
+ for(const [key,value] of Object.entries(storage))w.localStorage.setItem(key,value);
+ const context=new Proxy({measureText:text=>({width:6*text.length}),createImageData:(x,y)=>({width:x,height:y,data:new Uint8ClampedArray(x*y*4)}),getImageData:(x,y,a,b)=>({data:new Uint8ClampedArray(a*b*4)})},{get:(o,k)=>k in o?o[k]:()=>{}});
  w.HTMLCanvasElement.prototype.getContext=function(type){return type!=='2d'?null:this.closest('button')?{...context,createImageData:context.createImageData,putImageData:image=>pictures.push({button:this.closest('button'),image})}:context};
  w.HTMLCanvasElement.prototype.toBlob=cb=>cb(new Blob(['image']));
  w.HTMLCanvasElement.prototype.toDataURL=()=>'data:image/png;base64,'+'A'.repeat(80);
@@ -28,7 +31,7 @@ export async function openStudio(){
  Object.assign(globalThis,{requestAnimationFrame:f=>{frames.set(++asked,f);return asked},cancelAnimationFrame:id=>frames.delete(id),
   document:doc,localStorage:w.localStorage,devicePixelRatio:1,ResizeObserver:class{observe(){}},
   ImageData:class{constructor(data,width,height){Object.assign(this,{data,width,height})}}});
- const app=await import('../../app/lw/app.mjs');
+ const app=await import('../../app/lw/app.mjs'+(tag&&'?'+tag));
  const settle=async()=>{for(let i=0;i<4;i++){await new Promise(r=>setTimeout(r,0));await app.worldsReady()}};
  // Lets time pass, one frame after the other.
  function turn(ms=FRAME){

@@ -1,0 +1,43 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "",
+  "buildCommand": "mkdir -p public/studies && cp -R app rivercut-favicon.svg public/ && cp -R studies/earthen public/studies/",
+  "outputDirectory": "public",
+  "routes": [
+    {
+      "src": "/(.*)",
+      "headers": {
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "strict-origin-when-cross-origin"
+      },
+      "continue": true
+    },
+    {
+      "src": "/(?:app/)?editor(?:\\.html)?",
+      "status": 308,
+      "headers": {
+        "Location": "/studio.html"
+      }
+    },
+    {
+      "src": "/app/(studio|pocket|images)(?:\\.html)?",
+      "status": 308,
+      "headers": {
+        "Location": "/$1.html"
+      }
+    },
+    {
+      "src": "/(?:index\\.html)?",
+      "dest": "/app/pocket.html"
+    },
+    {
+      "src": "/(studio|pocket|images)(?:\\.html)?",
+      "dest": "/app/$1.html"
+    },
+    {
+      "src": "/lw/(.*)",
+      "dest": "/app/lw/$1"
+    }
+  ]
+}

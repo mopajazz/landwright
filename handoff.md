@@ -2,7 +2,7 @@
 
 **Documentation date:** December 28, 2026 (America/New_York)<br>
 **Displayed release:** `v2.22.2` (Studio's footer and the desktop app) · **Project schema written:** `9` or `10` (square), `11` (other pages)<br>
-**Repository:** https://github.com/mopajazz/landwright · **Live app:** https://mopajazz.github.io/landwright/
+**Repository:** https://github.com/mopajazz/landwright · **Live app:** https://landwright.vercel.app/
 
 This document describes **the app as it is now**. It is edited in place whenever behavior changes; it is not appended to. Release-by-release engineering notes (why decisions were made, measurements, rejected directions) live in [docs/release-history.md](docs/release-history.md). Source and tests are authoritative where this document and the code disagree; fix the document when that happens.
 
@@ -16,8 +16,8 @@ Landwright is a map builder that runs in the browser. You start on a square of l
 
 | App | For | Address | How it differs |
 | --- | --- | --- | --- |
-| **Studio** | Desktop | https://mopajazz.github.io/landwright/app/studio.html | The desktop editor. The homepage and the desktop app open it. Four named brushes (Soft, Sharp, Rough, Scattered), tools that keep building while held, Share and Download. |
-| **Pocket** | Phone | https://mopajazz.github.io/landwright/app/pocket.html | Direct tools on a movable toolbar. Shares Studio's terrain code. |
+| **Studio** | Desktop | https://landwright.vercel.app/studio.html | The desktop editor. The homepage and the desktop app open it. Four named brushes (Soft, Sharp, Rough, Scattered), tools that keep building while held, Share and Download. |
+| **Pocket** | Phone | https://landwright.vercel.app/pocket.html | Direct tools on a movable toolbar. Shares Studio's terrain code. |
 
 No page links to Pocket yet. More in §4.9.
 
@@ -44,8 +44,8 @@ No page links to Pocket yet. More in §4.9.
 | Contract | Current state |
 | --- | --- |
 | Release | **v2.22.2**, in [#77](https://github.com/mopajazz/landwright/pull/77): new sea shows at once for people who prefer less motion, and the original editor's files are gone. Before it **v2.22.1**: Raise and Lower start at 25% Strength; **v2.22.0**, merged in [#75](https://github.com/mopajazz/landwright/pull/75): trees in Studio, and Studio as the one desktop editor; and **v2.21.0** (December 27, 2026), merged in [#56](https://github.com/mopajazz/landwright/pull/56) and [#57](https://github.com/mopajazz/landwright/pull/57): one set canvas that starts as Land or Water, calm sea, and Studio and Pocket added under `app/`. The number 2.20.0 is used by the open pull request [#51](https://github.com/mopajazz/landwright/pull/51). |
-| Live deployment | **v2.22.0 is live at both addresses** ([#75](https://github.com/mopajazz/landwright/pull/75), merge `8b09bf7`, December 27, 2026). Every file checked matched the merge, and Studio and Pocket opened there in headless Chromium with no page errors. [landwright.vercel.app](https://landwright.vercel.app/) is not connected to GitHub: each version is deployed by hand, with the front page of [#72](https://github.com/mopajazz/landwright/pull/72), whose handoff describes how. **The desktop app is older:** `desktop-v2.18.7` (December 7, 2026) is still the latest [release](https://github.com/mopajazz/landwright/releases/tag/desktop-v2.18.7), unsigned, and has not been run on a real Mac or Windows computer by Claude. Checks of earlier deployments are in the [release history](docs/release-history.md). |
-| Runtime | Static HTML/CSS/ES modules served by GitHub Pages from `main:/`. No build step, backend, accounts or runtime packages. Studio and Pocket import `lw/x.mjs` through an import map in the page. |
+| Live deployment | Production runs from main on Vercel. The interactive landing page and both editors share one origin. |
+| Runtime | Static HTML/CSS/ES modules served by Vercel from `main`. No build step, backend, accounts or runtime packages. Studio and Pocket import `lw/x.mjs` through an import map in the page. |
 | Project format | Writes **9 or 10** (11 for other shapes), imports **1–11**. Saved: terrain, paint, material coverage, forest density, routes, basin fills, **water sources** (droplet pours as released amounts, springs, basin levels; water itself is never saved), legacy drawings/landmarks, layer flags. |
 | Toolbar | **Eight** tools: Raise, Lower, Smooth, Flatten, River, Land, Path, Paint. |
 | Erasing | **Shift + Paint** with Paint's *Shift erase target*. There is no Erase tool. |
@@ -78,15 +78,15 @@ Several agents and people change this repository. These rules exist because earl
 | --- | --- |
 | Product name | **Landwright** |
 | Repository | https://github.com/mopajazz/landwright (formerly `worldpainter-studio`; GitHub redirects the old repository and git URLs) |
-| Live application | https://mopajazz.github.io/landwright/ (the old `/worldpainter-studio/` Pages path returns 404) |
+| Live application | https://landwright.vercel.app/ (the old `/worldpainter-studio/` Pages path returns 404) |
 | Branch | `main` |
-| Homepage | `index.html` |
+| Homepage | Vercel serves `app/pocket.html` at / in intro mode. |
 | Original editor's address | `editor.html`, which forwards to `app/studio.html` |
-| Studio and Pocket | `app/studio.html`, `app/pocket.html` (§4.9). The homepage and the desktop app open Studio. Nothing links to Pocket. |
-| Hosting | GitHub Pages, branch `main`, directory `/`, legacy build type |
+| Studio and Pocket | `app/studio.html`, `app/pocket.html` (§4.9). The landing page opens either editor. |
+| Hosting | Vercel project landwright. GitHub Pages forwards old links. |
 | Desktop app | `desktop/`: Electron shell for Windows and macOS that serves Studio (`app/studio.html` and `app/lw/`, nothing else) at `app://landwright/` (its own IndexedDB library, separate from the website's). Built by the **Desktop app** workflow. **Releasing:** Actions → Desktop app → **Run workflow** on `main` ("Make a draft release" ticked) builds both platforms and makes a draft release named `desktop-v<version>` from `desktop/package.json`; a matching tag push also works, though Claude sessions can't push tags (proxy 403) and can press the button through the API instead. Publishing the draft creates the tag and rolls the update out. **First release:** `desktop-v2.18.7`, published December 7, 2026 (run 47719454869, from `dd8e34f`); `latest.yml` and the releases API both resolve without authentication. Publishing the draft rolls the update out (`desktop/updater.mjs`): the Windows installer updates itself through electron-updater (`latest.yml` on the release), while macOS and the portable `.exe` check the latest release and offer the download, because unsigned Mac apps can't install updates. The app version in `desktop/package.json` must equal the version in Studio's footer (a desktop test enforces it), and the tag must match it. Unsigned for now. See [desktop/README.md](desktop/README.md). |
 
-The user chose GitHub Pages because their workplace firewall blocked an earlier host. **On December 27, 2026 they said the site will eventually live permanently on Vercel, with the GitHub address pointing there.** Not done yet, and to settle first: worlds are kept per address, so forwarding would leave the ones made at the GitHub address behind; and whether the workplace lets landwright.vercel.app through. Until then keep deploying to GitHub Pages. Browser autosaves are keyed to the `mopajazz.github.io` origin, so they survived the repository rename.
+Worlds stay in browser storage for each origin. Use ?legacy=1 on an old editor URL to export a backup before importing it on Vercel.
 
 Landwright is independently implemented. WorldPainter, WorldBox and Inkarnate inform concepts and interaction preferences; this is not their web edition, contains none of their code, and does not read or write their file formats.
 
@@ -520,12 +520,12 @@ Also run `node --check` on changed modules and `git diff --check`.
 
 ### Releasing
 
-GitHub Pages builds `main:/` automatically (legacy build; no workflow file). Before merging a release PR:
+Use Vercel for production. Before merging a release PR:
 
 - Set the version in Studio's footer (`app/studio.html`), `desktop/package.json` and `desktop/package-lock.json`. A desktop test checks that they match. Current value: `2.22.2`. Documentation-only changes need no bump.
 - Check help text, tutorial and KB against the implemented controls.
 
-After merging, find the Pages run for the exact merge commit, wait for success, then load the live site and confirm the footer and the changed flow. A push is not a deployment. To roll back, revert the faulty commits through a PR and verify Pages again; note any schema implications for files saved by the newer version.
+After merging, verify the deployed commit on Vercel and check the landing page, Pocket and Studio on landwright.vercel.app. Roll back by restoring the previous production deployment.
 
 ## 10. Reusable development skill
 

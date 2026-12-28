@@ -5,7 +5,7 @@
 import { Menu, shell } from 'electron';
 
 const isMac = process.platform === 'darwin';
-const HOME = 'https://mopajazz.github.io/landwright/';
+const HOME = 'https://landwright.vercel.app/';
 const DOCS = 'https://github.com/mopajazz/landwright/blob/main/docs/';
 
 // Send the shortcut to the page as if it had been typed.

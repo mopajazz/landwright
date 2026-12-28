@@ -1,6 +1,6 @@
 # Landwright: your first living landscape
 
-This tutorial takes you from a flat field to a sculpted map with a path, river, forests and visual atmosphere. [Open Landwright](https://mopajazz.github.io/landwright/) or browse the [knowledge base](kb/index.md).
+This tutorial takes you from a flat field to a sculpted map with a path, river, forests and visual atmosphere. [Open Landwright](https://landwright.vercel.app/) or browse the [knowledge base](kb/index.md).
 
 > **Prefer to be shown around?** Five short tours (a one-minute welcome, sculpting, water, paint and biomes, views and sharing) are at the top of Help (**?**). Each one points at the real controls, so you can try them as you go.
 

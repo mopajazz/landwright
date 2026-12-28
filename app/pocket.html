@@ -1,4 +1,8 @@
-<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1, viewport-fit=cover,user-scalable=no"><title>Landwright Pocket</title>
+<!doctype html><html lang=en><head><script>if(location.hostname==="mopajazz.github.io"&&new URLSearchParams(location.search).get("legacy")!=="1")location.replace("https://landwright.vercel.app/pocket.html"+location.search+location.hash)</script><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1, viewport-fit=cover,user-scalable=no"><title>Landwright Pocket</title>
+<meta name="description" content="A terrain editor for imaginary worlds, in your browser.">
+<meta property="og:type" content="website"><meta property="og:title" content="Landwright"><meta property="og:description" content="It’s just water.">
+<meta property="og:image" content="https://landwright.vercel.app/app/first-land.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="../rivercut-favicon.svg">
 <style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
 :root{color-scheme:dark;--gold:#bddb91;--ink:#f5f4ee;--muted:#c2c8c7;--blue:#8ed3ff;--gap:10px;--edge: max(12px,env(safe-area-inset-left));--far:max(12px,env(safe-area-inset-right));--pad:max(12px,env(safe-area-inset-bottom))}
 body{margin:0;background:#000;color:var(--ink);font:13px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;overscroll-behavior:none;overflow:hidden}
@@ -127,6 +131,9 @@ aside.palette{display:block}
 .actions .row{pointer-events:auto}
 #viewPicker.active{color:var(--gold);background:#bddb9118}
 #share span{display:none}
+/* Studio is for a computer. */
+#studio{display:none;padding:0 12px;color:var(--muted)}
+@media(hover:hover) and (pointer:fine) and (min-width:900px){#studio{display:flex}}
 @media(min-width:820px){#share{padding:0 12px 0 8px}#share span{display:inline;font-weight:550}}
 /* On a phone the mark stands for the name, which leaves room for the buttons and the height. */
 @media(max-width:599px){
@@ -190,7 +197,47 @@ body:not([data-tools=bottom]) nav button{height:clamp(40px,calc((100dvh - 232px)
  body:not([data-tools=bottom]) nav svg{height:17px}
  body:not([data-tools=bottom]) #bar{width:min(530px,calc(100vw - 150px))}
 }
+/* The front page (lw/first-land.mjs): everything else is out of sight until the visitor carries on. */
+#first{display:none}
+:is(.intro,.arriving) #first{display:block;position:fixed;inset:0;z-index:5;pointer-events:none;color:#f8f4e7;transition:opacity .45s}
+.arriving #first{opacity:0}.arriving>:is(header,section,#quick){transition:opacity .7s .35s}
+body.intro{background:#0f3f4e}
+.intro>:not(#world,#first){visibility:hidden!important;opacity:0!important;pointer-events:none!important}
+.intro #world{opacity:0;transition:opacity .5s}.intro.awake #world{opacity:1}
+:where(#first) a{color:inherit;font:500 14px system-ui,sans-serif;text-underline-offset:4px}
+#first :focus-visible{outline:3px solid #efbd68;outline-offset:4px}
+#skip{position:absolute;left:50%;top:14px;transform:translate(-50%,-80px);padding:12px 18px;border-radius:7px;background:#e4edc9;color:#16281c}
+#editors{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:8px;pointer-events:auto;text-shadow:0 1px 5px #123}
+#editors a{padding:13px 14px;color:#fff}
+@media(max-height:520px){.revealed #editors,.plain #editors{display:none}}
+#skip:focus{transform:translate(-50%,0)}
+#wordmark{position:absolute;left:0;top:0;display:flex;align-items:center;gap:7px;font:19px Georgia,serif;letter-spacing:-.04em;white-space:nowrap;text-shadow:0 1px 10px #04161c;transform-origin:0 0;transform:translate(calc(20px + env(safe-area-inset-left)),calc(20px + env(safe-area-inset-top)))}
+#wordmark svg{width:27px;height:auto;color:#edd39e;fill:currentColor;stroke:none}
+#line{position:absolute;left:20px;right:20px;top:76%;margin:0;text-align:center;font:clamp(28px,3vw,38px) Georgia,serif;letter-spacing:-.02em;text-shadow:0 1px 14px #04161c;transition:opacity .5s}
+#hint{position:absolute;left:50%;top:46%;width:clamp(240px,64vmin,400px);height:auto;transform:translate(-50%,-50%);overflow:visible;stroke-width:inherit;transition:opacity .25s}
+.touched :is(#line,#hint,#back){opacity:0}
+#back{position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));display:flex;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 170px);text-shadow:0 1px 10px #04161c;transition:opacity .25s}
+#back a{padding:12px 8px}.intro:not(.touched) #back a{pointer-events:auto}
+#onward{position:absolute;left:50%;top:81%;transform:translate(-50%,8px);display:flex;gap:12px;visibility:hidden;opacity:0;transition:opacity .5s,transform .5s,visibility 0s .5s}
+#onward :is(a,button){display:flex;align-items:center;justify-content:center;min-height:48px;padding:9px 26px 10px;border-radius:7px;background:#e4edc9;color:#16281c;font:600 16px/1.3 system-ui,sans-serif;text-decoration:none;white-space:nowrap}
+#onward :is(a,button):hover{background:#fff5dc}#onward :is(a,button):active{background:#d3dfb2}
+#onward button span{font-size:20px;line-height:1}
+@media(prefers-reduced-motion:reduce){#first,#first *,body.intro #world,.arriving>:is(header,section,#quick){transition:none!important}}
+.intro #skip{pointer-events:auto}
+.intro:is(.revealed,.plain) #onward{pointer-events:auto;visibility:visible;opacity:1;transform:translate(-50%,0);transition:opacity .5s,transform .5s}
+/* No WebGL 2: the name and a way in, and nothing that doesn't work. */
+.plain :is(#hint,#line){display:none}
 </style></head><body data-tools="bottom">
+<script>if(/\/(index\.html)?$/.test(location.pathname)||/[?&]first\b/.test(location.search)){document.body.classList.add('intro');document.title='Landwright'}</script>
+<div id="first">
+<a id="skip" href="studio.html">Go straight to the editor</a>
+<div role="navigation" id="editors" aria-label="Open editor"><a href="pocket.html">Pocket</a><a href="studio.html">Studio</a></div>
+<div id="wordmark"><svg viewBox="0 0 104 56" aria-hidden="true"><use href="#rivercut"/></svg>Landwright</div>
+<div id="back" role="navigation" aria-label="From earlier visits"><a href="pocket.html" hidden>Your maps</a><a href="studio.html" hidden>Your worlds</a><a href="images.html" hidden>My images</a></div>
+<svg id="hint" viewBox="72 300 256 226" aria-hidden="true"><path fill="none" stroke="#f6ecc6" stroke-width="5" opacity="0" d="M112 482C92 392 142 326 200 326C264 326 312 388 288 462C280 488 256 498 238 486"/><circle r="24" fill="#f6ecc622" stroke="#f3e2ae" stroke-width="1.6" opacity="0"/></svg>
+<p id="line">It’s just water.</p>
+<div id="onward"><button type="button" id="inPocket">Keep shaping <span aria-hidden="true">→</span></button></div>
+</div>
 <canvas id="world" aria-label="Terrain"></canvas><div id="shade"></div><div id="placenames"></div><dialog id="labeler"><form><label>Place name<input required maxlength="60" autocomplete="off"></label><div><button type="button" id="deleteName">Delete</button><button type="button" id="cancelName">Cancel</button><button>Apply</button></div></form></dialog>
 <header><button id="logo" aria-label="Maps"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 104 56">
   <title>Landwright Rivercut</title>
@@ -201,7 +248,7 @@ body:not([data-tools=bottom]) nav button{height:clamp(40px,calc((100dvh - 232px)
     </g>
   </g>
 </svg>
-Landwright <small>⌄</small></button><div id="height" aria-hidden="true" hidden>Height <b></b><span hidden></span></div><div class="actions"><div class="row" role="group" aria-label="History"><button id="undo" aria-label="Undo"></button><button id="redo" aria-label="Redo"></button></div><div class="row" role="group" aria-label="View controls"><button id="viewPicker" aria-haspopup="dialog" aria-label="Map view"></button><button id="home" aria-label="Center view"></button><button id="hide" aria-label="Hide tools"></button></div><div class="row"><button id="share" aria-label="Share" title="Share a picture of your map" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8M8 11.5H5.5v9h13v-9H16"/></svg><span>Share</span></button></div></div></header>
+Landwright <small>⌄</small></button><div id="height" aria-hidden="true" hidden>Height <b></b><span hidden></span></div><div class="actions"><div class="row" role="group" aria-label="History"><button id="undo" aria-label="Undo"></button><button id="redo" aria-label="Redo"></button></div><div class="row" role="group" aria-label="View controls"><button id="viewPicker" aria-haspopup="dialog" aria-label="Map view"></button><button id="home" aria-label="Center view"></button><button id="hide" aria-label="Hide tools"></button></div><div class="row"><button id="studio" title="Put a copy in your Worlds and open it in Studio">Open in Studio</button><button id="share" aria-label="Share" title="Share a picture of your map" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8M8 11.5H5.5v9h13v-9H16"/></svg><span>Share</span></button></div></div></header>
 
 <div id="spots" role="group" aria-label="Where the tools stand" hidden></div>
 <section aria-label="Toolbox">

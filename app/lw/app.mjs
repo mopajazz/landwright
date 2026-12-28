@@ -1,3 +1,18 @@
+import {studioLandscape,overhead} from 'lw/studio-landscape.mjs'
+const landscape=studioLandscape()
+let breeze
+function drawLandscape(context,w,h,t){
+ clearTimeout(breeze)
+ if(N!==256||H!==256||view!=='terrain'||!shade||!layers.elevation.visible||!layers.surface.visible||!water)return false
+ const ok=landscape.draw(context,w,h,{
+  bed:heights,depth:field.depth,inland:layers.rivers.visible,sea,paint,paintAlpha,weights:surfaceMaterials,character:surfaceCharacter,
+  forest:visibleForest()?forest:null,allowed:woodland?.allowed,contours,grid:!t&&grid,flat:!!t,
+  cam:t?overhead(t,w,h):camera,still:motionQuery??{matches:false}
+ })
+ if(ok&&!motionQuery?.matches&&!document.hidden&&!$('library')?.open)
+  breeze=setTimeout(scheduleFrame,1000/24)
+ return ok
+}
 import {initNames} from 'lw/place-names.mjs'
 let namesPanel
 import {CANVAS,startGround} from 'lw/new-world.mjs'
@@ -40,6 +55,7 @@ import{createGPUTerrain}from'lw/gpu-terrain.mjs';
 import{createWoods,createCrownPictures}from'lw/studio-woods.mjs';
 import{createTours}from'lw/tours.mjs';
 // The brush in hand, for every tool that takes one, and whether it draws straight lines.
+let brushChosen=false;
 let inHand={kind:'soft',square:false},straight=false;
 // The straight line being aimed, if any (see layLine).
 let aimedLine=null;
@@ -206,6 +222,7 @@ function updateWater(time){
 // Draw the water layer (2D overlay and 3D ocean texture) and the visible water
 // surface for 3D, where the water or the ground has changed.
 function redrawWater(){
+ landscape.waterChanged();
  let box=waterBox;waterBox=null;
  if(!oceanImage||oceanMap.width!==N||oceanMap.height!==H){oceanMap.width=N;oceanMap.height=H;oceanImage=oceanContext.createImageData(N,H);oceanVisible=false;}
  if(!oceanSurface()){oceanVisible=false;surfaceHeights=baseSurface;return true;}
@@ -334,6 +351,7 @@ function flushTexture(hurry=true){
  updateSurface();
  growTrees(hurry);
  if(!pictureBox)return;
+ landscape.invalidate();
  const box=pictureBox;pictureBox=null;
  const drawn=picture.draw({n:G,view,sea,water,shade:shade&&layers.elevation.visible,contours:contours&&layers.elevation.visible,surface:layers.surface.visible,forests:layers.forests.visible,oceanShown:oceanSurface(),
   heights,depth:field.depth,materials:surfaceMaterials,paintAlpha,paintColors,character:surfaceCharacter,beds:forestHabitat.get(routes,G).riverWater,grain:grainNoise,woodland},box);
@@ -355,7 +373,7 @@ function updateScaleBar(scale){
  mapScale.lastChild.nodeValue=blocks+(blocks===1?' block':' blocks');
 }
 function transform(){let w=map.clientWidth,h=map.clientHeight;let scale=Math.max(.05,Math.min((w-70)/N,(h-96)/H))*zoom;return{scale,x:(w-N*scale)/2+pan.x,y:(h-H*scale)/2+pan.y-4}}
-function draw(){namesPanel?.schedule();if(workspaceMode==='3d'){sceneDirty=true;scheduleFrame();return;}let w=map.clientWidth,h=map.clientHeight;ctx.clearRect(0,0,w,h);let t=transform();updateScaleBar(t.scale);ctx.save();ctx.shadowColor='#0005';ctx.shadowBlur=36;ctx.drawImage(groundMap,t.x,t.y,N*t.scale,H*t.scale);ctx.restore();if(visibleForest())ctx.drawImage(forestMap,t.x,t.y,N*t.scale,H*t.scale);drawMapDetail(t,w,h);if(oceanVisible)ctx.drawImage(oceanMap,t.x,t.y,N*t.scale,H*t.scale);if(visibleForest())drawCrowns(t,w,h);if(layers.shapes.visible&&view!=='height'){ctx.save();ctx.translate(t.x,t.y);ctx.scale(t.scale,t.scale);ctx.beginPath();ctx.rect(0,0,N,H);ctx.clip();for(let shape of drawings)drawShape(ctx,shape);ctx.restore();}if(layers.landmarks.visible&&view!=='height'){ctx.save();ctx.translate(t.x,t.y);ctx.scale(t.scale,t.scale);for(let m of marks)drawLandmark(ctx,m);ctx.restore();}ctx.strokeStyle='#84988045';ctx.strokeRect(t.x,t.y,N*t.scale,H*t.scale);if(grid){ctx.strokeStyle='#dae5c62a';ctx.lineWidth=.5;for(let i=0;i<=N;i+=16){ctx.beginPath();ctx.moveTo(t.x+i*t.scale,t.y);ctx.lineTo(t.x+i*t.scale,t.y+H*t.scale);ctx.stroke()}for(let i=0;i<=H;i+=16){ctx.beginPath();ctx.moveTo(t.x,t.y+i*t.scale);ctx.lineTo(t.x+N*t.scale,t.y+i*t.scale);ctx.stroke()}}const project=p=>({x:t.x+p.x*t.scale,y:t.y+p.y*t.scale});drawRoutePreview(ctx,project);drawAimedLine(ctx,project);$('zoomtext').textContent=Math.round(zoom*100)+'%';terrainPreview?.schedule();}
+function draw(){namesPanel?.schedule();if(workspaceMode==='3d'){sceneDirty=true;scheduleFrame();return;}let w=map.clientWidth,h=map.clientHeight;ctx.clearRect(0,0,w,h);let t=transform();updateScaleBar(t.scale);if(!drawLandscape(ctx,w,h,t)){ctx.save();ctx.shadowColor='#0005';ctx.shadowBlur=36;ctx.drawImage(groundMap,t.x,t.y,N*t.scale,H*t.scale);ctx.restore();if(visibleForest())ctx.drawImage(forestMap,t.x,t.y,N*t.scale,H*t.scale);drawMapDetail(t,w,h);if(oceanVisible)ctx.drawImage(oceanMap,t.x,t.y,N*t.scale,H*t.scale);if(visibleForest())drawCrowns(t,w,h);}if(layers.shapes.visible&&view!=='height'){ctx.save();ctx.translate(t.x,t.y);ctx.scale(t.scale,t.scale);ctx.beginPath();ctx.rect(0,0,N,H);ctx.clip();for(let shape of drawings)drawShape(ctx,shape);ctx.restore();}if(layers.landmarks.visible&&view!=='height'){ctx.save();ctx.translate(t.x,t.y);ctx.scale(t.scale,t.scale);for(let m of marks)drawLandmark(ctx,m);ctx.restore();}ctx.strokeStyle='#84988045';ctx.strokeRect(t.x,t.y,N*t.scale,H*t.scale);if(grid){ctx.strokeStyle='#dae5c62a';ctx.lineWidth=.5;for(let i=0;i<=N;i+=16){ctx.beginPath();ctx.moveTo(t.x+i*t.scale,t.y);ctx.lineTo(t.x+i*t.scale,t.y+H*t.scale);ctx.stroke()}for(let i=0;i<=H;i+=16){ctx.beginPath();ctx.moveTo(t.x,t.y+i*t.scale);ctx.lineTo(t.x+N*t.scale,t.y+i*t.scale);ctx.stroke()}}const project=p=>({x:t.x+p.x*t.scale,y:t.y+p.y*t.scale});drawRoutePreview(ctx,project);drawAimedLine(ctx,project);$('zoomtext').textContent=Math.round(zoom*100)+'%';terrainPreview?.schedule();}
 function composeSurface(canvasFallback=false){
  const resolution=Math.max(1024,N*4),rows=Math.round(resolution*H/N);
  if(combined.width!==resolution||combined.height!==rows){combined.width=resolution;combined.height=rows;}
@@ -452,6 +470,7 @@ function draw3DBrush(){
  mc.beginPath();patches.forEach(trace);
  mc.fillStyle='#e1f3bd50';mc.fill();
 }
+function drawProjectedOverlays(w,h){if(layers.shapes.visible&&view!=='height'){const project=(x,y)=>projectTerrain(x,y,sampleTerrain(x,y,surfaceHeights,sea,false,G)+.2,w,h,camera);for(let shape of drawings)drawProjectedShape(mc,shape,project);}for(let m of sceneMarks().sort((a,b)=>{let depth=m=>((m.x-N/2)*Math.sin(camera.yaw)+(m.y-H/2)*Math.cos(camera.yaw))*Math.cos(camera.pitch)+(sampleTerrain(m.x,m.y,surfaceHeights,sea,false,G)-62)*verticalScale(G)*Math.sin(camera.pitch);return depth(a)-depth(b);})){let p=projectTerrain(m.x,m.y,sampleTerrain(m.x,m.y,surfaceHeights,sea,false,G),w,h,camera),scale=terrainScale(w,h,camera);let size=m.size*64/44*scale,kind=ATLAS_TYPES.indexOf(m.type);mc.globalAlpha=m.opacity??1;mc.drawImage(landmarkAtlas,kind*64,0,64,64,p.x-size/2,p.y-size/2,size,size);mc.globalAlpha=1;}}
 function renderFrame(time){
  const requested=frameRequested;frameRequested=false;
  workBrush(time);
@@ -474,9 +493,14 @@ function renderFrame(time){
  if(!requested&&!changedOcean&&!changedScene)return;
  if(workspaceMode!=='3d'){draw();return;}
  let started=performance.now(),w=mini.clientWidth,h=mini.clientHeight;if(!w||!h)return;
+ let renderer,fallbackReason;
+ if(drawLandscape(mc,w,h,null)){
+  glCanvas.hidden=true;renderer=true;sceneDirty=false;surfaceBounds=null;uploadedSurfaceLayout=undefined;
+  drawProjectedOverlays(w,h);
+ }else{
  if(!gpu&&!gpuFailed){try{gpu=createGPUTerrain(glCanvas);if(!gpu){gpuFailed=true;gpuFailureReason='WebGL context unavailable';}}catch(error){gpuFailed=true;gpuFailureReason=error.message;}}
- const renderer=gpu?.supportsSize(G)?gpu:null;
- const fallbackReason=gpu?'32-bit WebGL indices unavailable':gpuFailureReason;
+ renderer=gpu?.supportsSize(G)?gpu:null;
+ fallbackReason=gpu?'32-bit WebGL indices unavailable':gpuFailureReason;
  glCanvas.hidden=!renderer;
  if(changedScene||changedOcean){
   if(renderer){
@@ -498,7 +522,8 @@ function renderFrame(time){
  }
  mc.clearRect(0,0,w,h);
  if(renderer)renderer.draw(w,h,camera,shade&&layers.elevation.visible&&!isParchment());
- else{renderTerrain(mc,w,h,surfaceHeights,i=>[fallbackPixels[i*4],fallbackPixels[i*4+1],fallbackPixels[i*4+2]],sea,false,camera,orbitPointer?6:3,orbitPointer||view!=='terrain'&&!isParchment()&&!visibleForest()?null:{image:combined,mask:new Float32Array(N*H).fill(1)});if(layers.shapes.visible&&view!=='height'){const project=(x,y)=>projectTerrain(x,y,sampleTerrain(x,y,surfaceHeights,sea,false,G)+.2,w,h,camera);for(let shape of drawings)drawProjectedShape(mc,shape,project);}for(let m of sceneMarks().sort((a,b)=>{let depth=m=>((m.x-N/2)*Math.sin(camera.yaw)+(m.y-H/2)*Math.cos(camera.yaw))*Math.cos(camera.pitch)+(sampleTerrain(m.x,m.y,surfaceHeights,sea,false,G)-62)*verticalScale(G)*Math.sin(camera.pitch);return depth(a)-depth(b);})){let p=projectTerrain(m.x,m.y,sampleTerrain(m.x,m.y,surfaceHeights,sea,false,G),w,h,camera),scale=terrainScale(w,h,camera);let size=m.size*64/44*scale,kind=ATLAS_TYPES.indexOf(m.type);mc.globalAlpha=m.opacity??1;mc.drawImage(landmarkAtlas,kind*64,0,64,64,p.x-size/2,p.y-size/2,size,size);mc.globalAlpha=1;}}
+ else{renderTerrain(mc,w,h,surfaceHeights,i=>[fallbackPixels[i*4],fallbackPixels[i*4+1],fallbackPixels[i*4+2]],sea,false,camera,orbitPointer?6:3,orbitPointer||view!=='terrain'&&!isParchment()&&!visibleForest()?null:{image:combined,mask:new Float32Array(N*H).fill(1)});drawProjectedOverlays(w,h);}
+ }
  draw3DBrush();const project=p=>projectTerrain(p.x,p.y,sampleTerrain(p.x,p.y,surfaceHeights,sea,false,G)+.5,w,h,camera);drawRoutePreview(mc,project);drawAimedLine(mc,project);
  let duration=performance.now()-started,delta=time-lastFrameTime;if(lastFrameTime&&delta>0&&delta<200&&(orbitPointer||down)){let fps=1000/delta;averageFps=averageFps?averageFps*.8+fps*.2:fps;}lastFrameTime=time;
  terrainPreview?.schedule();$('render-stats').textContent=(renderer?'GPU':'Canvas')+(averageFps?' · '+Math.round(averageFps)+' fps':'');$('render-stats').dataset.renderMs=duration.toFixed(2);$('render-stats').dataset.fps=averageFps.toFixed(1);$('render-stats').dataset.renderer=renderer?'webgl':'canvas';$('render-stats').dataset.fallbackReason=renderer?'':fallbackReason;$('render-stats').title=renderer?'WebGL rendering':'Canvas fallback: '+fallbackReason;
@@ -1000,7 +1025,6 @@ map.addEventListener('wheel',e=>{
 $('plus').onclick=()=>changeZoom(zoom*1.2);
 $('minus').onclick=()=>changeZoom(zoom/1.2);
 $('fit').onclick=()=>{zoom=1;pan={x:0,y:0};draw2DBrush();draw()};
-// Raise and Lower start gentler than Smooth and Flatten: at 45% one quick stroke is a hill.
 let raiseLowerStrength=25,blendStrength=brushDefaults.strength,heightFloor=DEFAULT_FLOOR,heightCeiling=DEFAULT_CEILING,sculptStroke=null;
 for(const key of ['size','strength','target'])$(key).value=brushDefaults[key];
 // Strength is a percentage for every sculpt tool; Raise/Lower and Smooth/Flatten remember theirs separately.
@@ -1013,7 +1037,9 @@ function selectTool(t){namesPanel?.close();if(!['raise','lower','flatten'].inclu
  $('erase-description').textContent=ERASE_NOTES[eraseTarget];
  // Re-selecting the current tool (layer and palette refreshes do this) must not
  // end a stroke in progress, such as a droplet being held down.
- if(down&&t!==tool)end();if(['raise','lower'].includes(tool))raiseLowerStrength=+$('strength').value;else if(['smooth','flatten'].includes(tool))blendStrength=+$('strength').value;if(['raise','lower','smooth','flatten'].includes(t)){strengthUnits(t);$('strength').value=['raise','lower'].includes(t)?raiseLowerStrength:blendStrength;$('strengthout').value=strengthText(t);}orbitPointer=null;orbitMode=false;$('orbit-toggle').setAttribute('aria-pressed','false');$('orbit-toggle').textContent='Orbit';tool=t;if(isRouteTool())$('brush').style.display='none';updateBrushUI();
+ if(down&&t!==tool)end();
+ if(!brushChosen)inHand={...inHand,kind:t==='raise'?'rough':'soft'};
+ if(['raise','lower'].includes(tool))raiseLowerStrength=+$('strength').value;else if(['smooth','flatten'].includes(tool))blendStrength=+$('strength').value;if(['raise','lower','smooth','flatten'].includes(t)){strengthUnits(t);$('strength').value=['raise','lower'].includes(t)?raiseLowerStrength:blendStrength;$('strengthout').value=strengthText(t);}orbitPointer=null;orbitMode=false;$('orbit-toggle').setAttribute('aria-pressed','false');$('orbit-toggle').textContent='Orbit';tool=t;if(isRouteTool())$('brush').style.display='none';updateBrushUI();
  $('erase-settings').hidden=t!=='paint'||paintingBiome()||$('erase-target').options.length<2;$('opacity-label').hidden=!usesOpacity(t);$('brush-controls').hidden=t==='river'&&waterTool();$('size-label').hidden=isRouteTool();$('size-shortcuts').hidden=isRouteTool();$('size').disabled=isRouteTool();$('opacity').disabled=t==='river';$('strength-label').hidden=!['raise','lower','smooth','flatten'].includes(t);$('target-label').hidden=t!=='flatten';$('edge-protection-label').hidden=t!=='flatten';
  const strengthKeys=$('strength-keys');
  strengthKeys.textContent=t==='flatten'?'[/]':'D/E';
@@ -1253,7 +1279,7 @@ for(const [kind,name] of BRUSHES){
  const button=document.createElement('button');
  button.type='button';button.dataset.brush=kind;button.title=BRUSH_TIPS[kind];
  button.innerHTML='<canvas aria-hidden="true"></canvas>'+name;
- button.onclick=()=>chooseBrush({...inHand,kind});
+ button.onclick=()=>{brushChosen=true;chooseBrush({...inHand,kind});};
  $('brush-presets').append(button);
 }
 $('square').onclick=()=>chooseBrush({...inHand,square:!inHand.square});

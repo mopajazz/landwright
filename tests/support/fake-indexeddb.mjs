@@ -8,11 +8,15 @@ export function fakeIndexedDB(){
   const data=dbs.get(name);
   return{objectStoreNames:{contains:n=>data.stores.has(n)},
    createObjectStore(n,{keyPath}={}){data.stores.set(n,{keyPath,rows:new Map()});},
+   close(){},
    transaction(names){const tx={};let pending=0;const done=()=>{if(--pending===0)later(()=>tx.oncomplete?.())};
     tx.objectStore=n=>{const store=data.stores.get(n);if(!store)throw Error('NotFoundError');const op=fn=>{pending++;const r=request(fn);setTimeout(done,0);return r;};
      return{get:k=>op(()=>structuredClone(store.rows.get(k))),getAll:()=>op(()=>[...store.rows.values()].map(v=>structuredClone(v))),put:(v,k)=>op(()=>{store.rows.set(store.keyPath?v[store.keyPath]:k,structuredClone(v));}),delete:k=>op(()=>{store.rows.delete(k);})};};
     if(![].concat(names).length)later(()=>tx.oncomplete?.());return tx;}};
  }
- return{open(name,version){const r={};later(()=>{let upgrade=false;if(!dbs.has(name)){dbs.set(name,{version,stores:new Map()});upgrade=true;}r.result=database(name);if(upgrade)r.onupgradeneeded?.();r.onsuccess?.();});return r;},_dbs:dbs};
+ return{open(name,version){const r={};later(()=>{let upgrade=false;if(!dbs.has(name)){dbs.set(name,{version,stores:new Map()});upgrade=true;}r.result=database(name);
+  // Calling off a first opening leaves no database behind.
+  if(upgrade){r.transaction={abort(){dbs.delete(name);r.error=Error('AbortError')}};r.onupgradeneeded?.();r.transaction=null;}
+  if(r.error)r.onerror?.();else r.onsuccess?.();});return r;},_dbs:dbs};
 }
 

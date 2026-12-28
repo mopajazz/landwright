@@ -2,7 +2,7 @@
 
 A minimalist, dependency-free browser map builder, inspired by WorldPainter's terrain workflow, WorldBox's approachable world creation, and Inkarnate's mapmaking controls. All code and landmark artwork are independently implemented.
 
-**Home:** https://mopajazz.github.io/landwright/ · **Editor (Studio):** https://mopajazz.github.io/landwright/app/studio.html
+**Home:** https://landwright.vercel.app/ · **Editor (Studio):** https://landwright.vercel.app/studio.html
 
 **Complete product and engineering handoff:** [handoff.md](handoff.md)
 
@@ -56,7 +56,7 @@ Landwright also runs as a desktop app for Windows and macOS, wrapping the same f
 
 ## Development and hosting
 
-Serve this directory with any static HTTP server. GitHub Pages serves the root of `main`; `.nojekyll` bypasses Jekyll. There is no build step. Install test-only dependencies with `npm ci`, then run `npm test`. The application itself needs no dependencies. DOM interaction tests stub canvas drawing; they do not verify browser rendering or PNG encoding.
+Serve this directory with any static HTTP server. Vercel serves production using vercel.json. The old Pages site forwards visitors to Vercel. There is no build step. Install test-only dependencies with `npm ci`, then run `npm test`. The application itself needs no dependencies. DOM interaction tests stub canvas drawing; they do not verify browser rendering or PNG encoding.
 
 The app is a map builder, without WorldBox's civilization simulation. It does not load WorldPainter `.world` files or export Minecraft region files. The biome view is a surface visualization, rather than Minecraft biome IDs. Drawings are limited to 500 objects, 1,000 points per freehand path, and 100,000 total points. Landmarks are decorative 2D symbols; the GPU 3D workspace shows the terrain with drawings draped on its surface and landmarks rendered as billboards. Worlds stay in the current browser (IndexedDB) unless you download backup files; the library is specific to each hosting origin and is erased if you clear the site's data. Optional Google Fonts fall back to system fonts when blocked.
 
@@ -123,7 +123,7 @@ New World now offers a live preview of the selected terrain and detail, descript
 
 ## Earthen material study — awaiting art-direction feedback
 
-[Open the standalone swatch sheet](https://mopajazz.github.io/landwright/studies/earthen/). Eight proposed procedural materials — Grass, Loam, Clay, Bedrock, Scree, Mud, Sand and Snow — appear on identical flat/relief terrain against parchment and midnight frames. Includes a mixed landscape, interface theme switch and downloadable comparison PNG. This is a visual prototype, not the editor palette or a physical erosion simulation. No app data, tools, forests or schema changes.
+[Open the standalone swatch sheet](https://landwright.vercel.app/studies/earthen/). Eight proposed procedural materials — Grass, Loam, Clay, Bedrock, Scree, Mud, Sand and Snow — appear on identical flat/relief terrain against parchment and midnight frames. Includes a mixed landscape, interface theme switch and downloadable comparison PNG. This is a visual prototype, not the editor palette or a physical erosion simulation. No app data, tools, forests or schema changes.
 
 ## v2.14 — the Worlds library
 
