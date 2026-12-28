@@ -6,7 +6,7 @@ This tutorial takes you from a flat field to a sculpted map with a path, river, 
 
 ## Before your first stroke: start with low Strength
 
-**Before using Raise or Lower, set Strength to around 5–10%. Make a short stroke, inspect the result in 3D, and build up with more strokes.** The dial starts at 45%, which is strong: one quick stroke lifts the land about 20 blocks, and holding the button keeps adding. Press D to turn it down and E to turn it up. The world's *Highest peak* and *Seabed floor* (World Settings) are never passed. Raise, Lower, Smooth and Flatten share the one Strength dial.
+**Before using Raise or Lower, set Strength to around 5–10%. Make a short stroke, inspect the result in 3D, and build up with more strokes.** The dial starts at 25%, a middle setting: a one-second stroke lifts the land about 12 blocks, and holding the button keeps adding. Press D to turn it down and E to turn it up. The world's *Highest peak* and *Seabed floor* (World Settings) are never passed. Raise and Lower share one Strength; Smooth and Flatten share another, which starts at 45%.
 
 Strength is sculpting power. **Opacity is separate:** it affects Paint, Path, surface erasing, and forest painting/erasing; lowering paint Opacity does not make Raise or Lower gentler. Use Ctrl/Cmd+Z if your first stroke is too strong.
 
