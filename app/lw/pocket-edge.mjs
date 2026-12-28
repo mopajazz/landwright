@@ -39,6 +39,15 @@ export function mapOnScreen(w,h,camera,heights,sea,flat){
 // pair of points for every point along its edge. With `line` at 0 a strip is the cut
 // side, from the ground down to the foot. Otherwise it is the border: that many dots
 // wide on screen, close or far, just outside the map.
+// Studio supplies local levels for lakes and dry basins. Pocket uses one sea.
+export const waterVertex=`
+uniform float seaLevel;
+uniform highp sampler2D levels;
+uniform bool localWater;
+out float waterline;
+float levelAt(ivec2 grid){
+ return localWater?texelFetch(levels,grid/2,0).r:seaLevel;
+}`
 export const edgeVs=`#version 300 es
 precision highp float;
 uniform highp sampler2D map;
@@ -47,7 +56,7 @@ uniform vec4 view;
 uniform vec4 screen;
 uniform float scale;
 uniform int stride;
-uniform float seaLevel;
+${waterVertex}
 uniform int side;
 uniform float line;
 out vec3 at; // place on the map, and height
@@ -56,11 +65,11 @@ ivec2 along(int t){return side==0?ivec2(t,0):side==1?ivec2(510,t):side==2?ivec2(
 float height(ivec2 grid){return stride==2?texelFetch(map,grid/2,0).x:texelFetch(relief,grid,0).x;}
 vec2 turned(vec2 p){return mat2(view.x,view.y,-view.y,view.x)*p;}
 vec2 spot(vec3 p){vec2 q=turned(p.xy-128.);return vec2(q.x,q.y*view.z-(p.z-62.)*.325*view.w)*scale+screen.zw;}
-vec3 rim(int t){ivec2 grid=along(t);return vec3(vec2(grid)*.5,max(seaLevel,height(grid)));}
+vec3 rim(int t){ivec2 grid=along(t);return vec3(vec2(grid)*.5,max(levelAt(grid),height(grid)));}
 void main(){
  int t=gl_VertexID/2*stride;
  bool top=(gl_VertexID&1)==0;
- at=rim(t);ground=height(along(t));
+ waterline=levelAt(along(t));at=rim(t);ground=height(along(t));
  if(line==0.&&!top)at.z=${real(BASE)};
  vec2 xy=spot(at);
  float near=0.;
@@ -84,7 +93,7 @@ precision highp float;
 precision highp int;
 in vec3 at;
 in float ground;
-uniform float seaLevel;
+in float waterline;
 uniform int side;
 uniform float line;
 uniform float strength;
@@ -115,7 +124,7 @@ void main(){
   col*=1.-.22*fine*stone*(1.-smoothstep(.02,.07,abs(n(face*vec2(.8,1.3)+fold)-.5)));
   // Under the grass, dark soil that thins out downwards. Under a beach or the
   // sea, sand.
-  float dry=smoothstep(.6,4.,ground-seaLevel),edge=n(p*.31)+.5*fine*(n(vec2(along*1.3,v))-.5);
+  float dry=smoothstep(.6,4.,ground-waterline),edge=n(p*.31)+.5*fine*(n(vec2(along*1.3,v))-.5);
   vec3 soil=mix(vec3(.80,.70,.49),vec3(.25,.18,.12),dry);
   vec3 under=mix(vec3(.66,.55,.38),vec3(.43,.30,.19),dry);
   col=mix(under,col,smoothstep(2.2,3.6,deep+1.3*edge));
@@ -124,8 +133,8 @@ void main(){
   float lit=side==0?.93:side==1?.60:side==2?.76:1.06;
   col*=lit*mix(.62,1.,smoothstep(0.,9.,v+${real(-BASE*UP)}));
   // The sea is cut too, like glass: pale at the top, darker with depth.
-  if(ground<seaLevel){
-   float down=(seaLevel-at.z)*.325,line=max(.10,fwidth(down));
+  if(ground<waterline){
+   float down=(waterline-at.z)*.325,line=max(.10,fwidth(down));
    vec3 sea=mix(vec3(.33,.68,.68),vec3(.06,.27,.36),1.-exp(-down*.42));
    sea*=mix(1.,lit,.55)*(1.+.10*(n(vec2(along*.16,down*.5))-.5));
    sea=mix(sea,vec3(.74,.92,.89),.75*(1.-smoothstep(line,2.2*line,down)));

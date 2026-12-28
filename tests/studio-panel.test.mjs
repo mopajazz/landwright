@@ -9,6 +9,11 @@ const buttons=()=>[...$('brush-presets').querySelectorAll('button')];
 const pressed=()=>buttons().filter(b=>b.getAttribute('aria-pressed')==='true').map(b=>b.textContent.trim());
 await studio.newMap();
 
+test('Raise starts Rough and Paint starts Soft until a brush is chosen',()=>{
+  tool('raise');assert.deepEqual(pressed(),['Rough']);
+  tool('paint');assert.deepEqual(pressed(),['Soft']);
+  tool('raise');assert.deepEqual(pressed(),['Rough']);
+});
 test('the brushes have names, and each tool shows those it can use',()=>{
   assert.deepEqual(buttons().map(b=>b.textContent.trim()),['Soft','Sharp','Rough','Scattered']);
   assert.equal($('square').textContent.trim(),'Square');assert.equal($('straight').textContent.trim(),'Straight line');
