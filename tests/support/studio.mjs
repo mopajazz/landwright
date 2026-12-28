@@ -6,7 +6,8 @@ import './app-modules.mjs';
 
 const FRAME=1000/60;
 // `storage` is what the browser kept from before.
-export async function openStudio({storage={}}={}){
+// A test file that opens Studio more than once gives each its own `tag`.
+export async function openStudio({storage={},tag=''}={}){
  const dom=new JSDOM(await fs.readFile(new URL('../../app/studio.html',import.meta.url),'utf8'),{url:'https://example.test/studio.html'});
  const w=dom.window,doc=w.document,$=id=>doc.getElementById(id),pictures=[];
  for(const [key,value] of Object.entries(storage))w.localStorage.setItem(key,value);
@@ -30,7 +31,7 @@ export async function openStudio({storage={}}={}){
  Object.assign(globalThis,{requestAnimationFrame:f=>{frames.set(++asked,f);return asked},cancelAnimationFrame:id=>frames.delete(id),
   document:doc,localStorage:w.localStorage,devicePixelRatio:1,ResizeObserver:class{observe(){}},
   ImageData:class{constructor(data,width,height){Object.assign(this,{data,width,height})}}});
- const app=await import('../../app/lw/app.mjs');
+ const app=await import('../../app/lw/app.mjs'+(tag&&'?'+tag));
  const settle=async()=>{for(let i=0;i<4;i++){await new Promise(r=>setTimeout(r,0));await app.worldsReady()}};
  // Lets time pass, one frame after the other.
  function turn(ms=FRAME){

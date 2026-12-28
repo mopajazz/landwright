@@ -58,7 +58,7 @@ Studio and Pocket are also at https://landwright.vercel.app, for the user's focu
 | Look | Eleven earthen ground materials with terrain-responsive texture; terrain-integrated woodland; close-zoom surface detail. Static: no ambient animation (Walk and Living World were removed on December 1, 2026). |
 | Worlds | Every world is stored in the browser's IndexedDB (§8). **The Pages editor and Studio share one library** on the live site; Pocket keeps its own maps (§4.9). The app reopens the last world; **Worlds** (header, Ctrl/Cmd+O) is the only way to create, switch, import, copy, delete or download. |
 | Exports | From each world's menu in Worlds: Small / Medium / Large / Extra large map image (1024 / 2048 / 4096 / 8192 px wide), 8-bit or 16-bit Heightmap PNG at grid size with bed elevations only, and the editable project JSON ("backup file"). Works for closed worlds too. Studio also has **Share** and **Download** in its header, and Pocket has **Share** (§4.9). |
-| Tests | `npm test`: **608 passed, 0 failed** (December 27, 2026). |
+| Tests | `npm test`: **613 passed, 0 failed** (December 28, 2026). |
 | Settlements | **Parked.** Removed in v2.9; the user may want them back in a different form (§12). |
 
 **Preserve:** the Pages editor's header has no Download or Export button; the user removed them in favour of the Worlds library. (Studio has Share and Download since December 27, 2026, at the user's request; see §4.9.) Beginner guidance must prominently say to start Raise/Lower at **5–10% Strength**, use short strokes, inspect, and increase gradually. Keep eight tools. Never save derived water, canopy or texture geometry into bed heights or project files.
@@ -302,12 +302,14 @@ Merged on December 27, 2026. Both pages use the modules in `app/lw/`. Many are t
 - It opens worlds up to 769 points a side. The Pages editor stops at 512: if the last open world is wider, it shows Worlds instead and leaves that world untouched.
 - Its footer still says v2.19.2. It has no version number of its own.
 
-**The front page** (`first-land.mjs`; user, December 27, 2026; [design](docs/superpowers/specs/2026-12-27-first-land-design.md)) promises little and lets the visitor's hand deliver. It is `app/pocket.html` itself, in the class `intro`, at `/`, `/index.html` or with `?first`: open sea, a small wordmark, *It’s just water.* and a ring that hints at a drag. The first drag makes land. After a pause the view pulls back to the whole block, and **Forge ahead** brings Pocket's tools in around the island, on every device.
+**The front page** (`first-land.mjs`; user, December 27, 2026; [design](docs/superpowers/specs/2026-12-27-first-land-design.md)) promises little and lets the visitor's hand deliver. It is `app/pocket.html` itself, in the class `intro`, at `/`, `/index.html` or with `?first`: open sea, a small wordmark, *It’s just water.* and a ring that hints at a drag. The first drag makes land. After a pause the view pulls back to the whole block. On a computer **Continue in Studio** leads and **Continue in Pocket** stands beside it; on a phone or tablet there is only Pocket (user, December 28, 2026: Studio is the main app, Pocket the quick one).
 
-- Pocket hands `firstLand()` a small set of functions and asks it before acting on a touch, a key or the wheel. Only one finger or the left button draws. **Nothing is stored before Forge ahead,** and maps already saved are not opened or changed.
+- Pocket hands `firstLand()` a small set of functions and asks it before acting on a touch, a key or the wheel. Only one finger or the left button draws. **Nothing is stored before that choice,** and maps already saved are not opened or changed.
 - *Your maps*, *Your worlds* and *My images* show only for someone who has them (`kept.mjs`, which never creates a database by looking). The images page, `app/images.html`, took over *My terrain images* from the old homepage; the pictures are where they were.
 - **Open in Studio**, beside Share on a computer, puts a new copy of the map and its place names in Worlds each time (`to-studio.mjs`). Pocket's own map stays as it is.
-- Without WebGL 2 the page is the wordmark and Forge ahead, which leads to Studio.
+- Continue in Studio sends the island there as a world called *First land*, and Pocket keeps nothing. Where no world can be kept, the island carries on in Pocket.
+- **Studio's picture should match Pocket's** (user, December 28, 2026). Today its sea is flat, its coast stepped and its block has no sides, in both views. Not started.
+- Without WebGL 2 the page is the wordmark and Continue in Studio.
 - jsdom ignores which style rule outranks which. A button that no one could see passed every test, so check this page in a real browser after touching its styles.
 
 **Pocket** (`pocket.mjs` and `pocket-*.mjs`) shares the Studio order of **Land, Text, Raise, Lower, Smooth, Flatten, River, Path, Paint** and adds Lake last. Land starts selected. Tap Adjust to change brush settings. Pocket Path paints a narrow loam trail. Pocket Text places point labels on local maps. Tap a label to edit or delete it. Studio Text supports points, strokes and loops on the 2D map, with visibility and placement controls. Studio stores names separately in browser storage by world ID. Labels are absent from picture and project exports in both apps. Views: 3D, 2D, Heightmap, Parchment, Biome.

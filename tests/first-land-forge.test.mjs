@@ -10,7 +10,7 @@ function draw(page,points=[[120,420],[160,380],[210,360],[260,390]]){
  page.touch('up',...points.at(-1));
 }
 const tap=page=>draw(page,[[200,420]]);
-async function forge(page){page.$('forge').click();await page.settle();page.turn(1200);await page.settle()}
+async function pocket(page){page.$('inPocket').click();await page.settle();page.turn(1200);await page.settle()}
 // Turned, and further away than the water was.
 const block=view=>{const [cos,,sin]=view.split(' ').map(Number);return cos<.95&&sin<.7};
 // Two maps from earlier visits, as Pocket keeps them, with some land on each.
@@ -30,11 +30,11 @@ test('a real piece of land is followed by the whole block, a second after the li
  page.turn(200);
  assert.equal(has(page,'revealed'),true);assert.ok(block(page.view()),page.view());
 });
-test('the button can be seen and pressed once the block is in view, and not before',async()=>{
- const page=await openPocket({tag:'button',url:FRONT}),looks=()=>{const s=page.w.getComputedStyle(page.$('forge'));return [s.visibility,s.opacity,s.pointerEvents].join(' ')};
+test('the ways on can be seen and pressed once the block is in view, and not before',async()=>{
+ const page=await openPocket({tag:'button',url:FRONT}),looks=()=>{const s=page.w.getComputedStyle(page.$('onward'));return [s.visibility,s.opacity,s.pointerEvents].join(' ')};
  draw(page);page.turn(500);assert.equal(looks(),'hidden 0 none');
  page.turn(700);assert.equal(looks(),'visible 1 auto');
- const plain=await openPocket({tag:'button plain',url:FRONT,webgl:false}),s=plain.w.getComputedStyle(plain.$('forge'));
+ const plain=await openPocket({tag:'button plain',url:FRONT,webgl:false}),s=plain.w.getComputedStyle(plain.$('onward'));
  assert.equal([s.visibility,s.opacity,s.pointerEvents].join(' '),'visible 1 auto');
 });
 test('a single tap is given longer, in case there is more to come',async()=>{
@@ -64,10 +64,10 @@ test('a window that changes size keeps the picture for the moment',async()=>{
  turnPhone();assert.equal(has(page,'revealed'),true);
  const there=page.view();assert.ok(block(there));page.turn(3000);assert.equal(page.view(),there,'and stays');
 });
-test('Forge ahead brings the tools in around the island and keeps it',async()=>{
+test('Continue in Pocket brings the tools in around the island and keeps it',async()=>{
  const page=await openPocket({tag:'forge',url:FRONT,storage:{pocketBrushes:'{"Land":{"kind":"soft","size":60}}'}}),{w,doc,$}=page;
  draw(page);page.turn(1200);const land=page.land();assert.deepEqual(Object.keys(w.localStorage),['pocketBrushes']);
- await forge(page);
+ await pocket(page);
  for(const name of ['intro','touched','revealed','awake','arriving'])assert.equal(has(page,name),false,name);
  assert.equal($('first'),null);assert.equal(page.land(),land);
  assert.equal(w.location.pathname,'/pocket.html');assert.equal(w.location.search,'');assert.equal(doc.title,'Landwright Pocket');
@@ -78,16 +78,16 @@ test('Forge ahead brings the tools in around the island and keeps it',async()=>{
 });
 test('turning the phone while the tools come in ends the opening, with the whole map in view',async()=>{
  const page=await openPocket({tag:'turned',url:FRONT,still:false});
- draw(page);page.turn(4000);page.$('forge').click();page.turn(400);
+ draw(page);page.turn(4000);page.$('inPocket').click();page.turn(400);
  assert.equal(has(page,'arriving'),true);tap(page);
  [globalThis.innerWidth,globalThis.innerHeight]=[innerHeight,innerWidth];globalThis.onresize();
  assert.equal(has(page,'arriving'),false);assert.equal(page.$('first'),null);
  const view=page.view();page.turn(1500);assert.equal(page.view(),view);
  page.$('home').click();assert.equal(page.view(),view);
 });
-test('after Forge ahead it is Pocket: undo, the wheel and drawing work',async()=>{
+test('after that it is Pocket: undo, the wheel and drawing work',async()=>{
  const page=await openPocket({tag:'after',url:FRONT});
- draw(page);page.turn(1200);await forge(page);const land=page.land(),view=page.view();
+ draw(page);page.turn(1200);await pocket(page);const land=page.land(),view=page.view();
  tap(page);page.turn(50);assert.ok(page.land()>=land);
  page.world.onwheel({clientX:200,clientY:400,deltaY:-300,preventDefault(){}});assert.notEqual(page.view(),view);
  page.$('undo').click();page.$('undo').click();page.turn(50);assert.equal(page.land(),0);
@@ -97,29 +97,29 @@ test('maps from earlier visits are left exactly as they were',async()=>{
  const page=await openPocket({tag:'maps',url:FRONT,storage:before}),{w}=page;
  assert.equal(page.land(),0,'the sea is empty all the same');
  draw(page);page.turn(1200);assert.deepEqual({...w.localStorage},before,'nothing is stored yet');
- await forge(page);
+ await pocket(page);
  for(const key of kept)assert.equal(w.localStorage[key],before[key]);
  assert.deepEqual(JSON.parse(w.localStorage.pocketMaps).maps.map(m=>m.name),['Map 1','Map 2','Map 3']);
 });
-test('a map from the days without an edge is still brought back, but not before Forge ahead',async()=>{
+test('a map from the days without an edge is still brought back, but not before the choice',async()=>{
  const block=new Uint8Array(1+2*64*64),view=new DataView(block.buffer);
  for(let k=0;k<64*64;k++)view.setUint16(1+2*k,k<900?9000:4400,true);
  const before={pocketMaps:'{"next":10,"maps":[{"id":9,"name":"Wide","vault":true}]}','pocketWorld9/':'{"blocks":[65],"bare":true}','pocketWorld9/65':btoa(String.fromCharCode(...block))};
  const page=await openPocket({tag:'wide',url:FRONT,storage:before}),{w}=page;
  draw(page);page.turn(1200);assert.deepEqual({...w.localStorage},before);
- await forge(page);
+ await pocket(page);
  const {maps}=JSON.parse(w.localStorage.pocketMaps);
  assert.deepEqual(maps.map(m=>[m.name,m.vault]),[['Wide',undefined],['Map 2',undefined]]);assert.ok(w.localStorage.pocketWorld9);
 });
 test('a browser that keeps nothing says so, and the island stays',async()=>{
  const page=await openPocket({tag:'refused',url:FRONT,storage:null});
- draw(page);page.turn(1200);const land=page.land();await forge(page);
+ draw(page);page.turn(1200);const land=page.land();await pocket(page);
  assert.equal(has(page,'intro'),false);assert.equal(page.land(),land);
  assert.match(page.$('msg').textContent,/can’t save/);
 });
 test('without WebGL 2 there is the name and a way to Studio',async()=>{
  const page=await openPocket({tag:'plain',url:FRONT,webgl:false});
  assert.equal(has(page,'plain'),true);
- assert.equal(page.$('skip').getAttribute('href'),'studio.html');assert.equal(page.$('forge').getAttribute('href'),'studio.html');
- assert.equal(page.$('forge').textContent,'Forge ahead');
+ assert.equal(page.$('skip').getAttribute('href'),'studio.html');assert.equal(page.$('inStudio').getAttribute('href'),'studio.html');
+ assert.equal(page.w.getComputedStyle(page.$('inPocket')).display,'none');assert.notEqual(page.w.getComputedStyle(page.$('inStudio')).display,'none');
 });

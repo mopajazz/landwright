@@ -1616,6 +1616,7 @@ else {
    if(ownBrush)presets.Land=ownBrush;else delete presets.Land
    storing=true;ui();save();bringOldMaps()
   },
+  studio:openInStudio,
   done(){first=null;ui()}
  })
  else if(!started)startScreen()
@@ -1640,13 +1641,17 @@ function asWorld(){
  if(dirty)render(performance.now())
  return toStudio({name:mapName||'New map',bed,paint,base:baseCoat,alpha:coverage,extra:extraCoats,forest:forestField,source,sea,floor:source?.src.floor,ceiling:source?.src.ceiling})
 }
+async function openInStudio(){
+ const sent=await import('lw/to-studio.mjs').then(m=>m.sendToStudio(asWorld(),labels,{idb:globalThis.indexedDB,storage,first:!!first})).catch(()=>null)
+ if(sent){unsaved=false;location.href='studio.html'}
+ else say('This browser can’t keep worlds · Save a copy, then open it in Studio',4200)
+ return !!sent
+}
 $('#studio').onclick=async()=>{
  if(points.size)return
  cancelPick();panel(false);$('#studio').disabled=true
- const sent=await import('lw/to-studio.mjs').then(m=>m.sendToStudio(asWorld(),labels,{idb:globalThis.indexedDB,storage})).catch(()=>null)
+ await openInStudio()
  $('#studio').disabled=false
- if(sent){unsaved=false;location.href='studio.html'}
- else say('This browser can’t keep worlds · Save a copy, then open it in Studio',4200)
 }
 function exportFile(){
  try{

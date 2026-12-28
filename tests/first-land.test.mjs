@@ -82,5 +82,5 @@ test('with animations off the hint is a still dotted line',async()=>{
 
 test('the keyboard comes first to a way past the opening',async()=>{
  const page=await openPocket({tag:'keys',url:FRONT}),first=page.doc.querySelector('a[href],button,input,[tabindex]');
- assert.equal(first.textContent,'Go straight to the editor');assert.equal(first.getAttribute('href'),'pocket.html');
+ assert.equal(first.textContent,'Go straight to the editor');assert.equal(first.getAttribute('href'),'studio.html');
 });

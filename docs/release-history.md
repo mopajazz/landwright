@@ -846,11 +846,11 @@ The user reported the opacity dials as "completely gone", and the texture dials 
 
 ### The front page is water (December 27, 2026)
 
-The old homepage showed a film and two links, and the app then opened on two flat swatches. The user wanted a page that under-promises and over-delivers, and chose the words, the hint and staying with the island on every device.
+The old homepage showed a film and two links, and the app then opened on two flat swatches. The user wanted a page that under-promises and over-delivers, and chose the words, the hint, and on December 28 the two ways on: Studio, the main app, and Pocket.
 
-- Opening Studio at Forge ahead was tried first. It has no shallows, moving water or cut sides, even in 3D, so the island got plainer the moment someone kept it. It can be looked at again if Studio's water catches up (#63).
+- Studio has a flat sea, a stepped coast and no cut sides, even in 3D, so the island gets plainer when it opens there. Matching the two is the next piece of work.
 - The user tried a playable study on their phone: the first drag was smooth. **Not tried on a school Chromebook.**
-- Walked through in headless Chromium at 390 × 844, 844 × 390, 1366 × 768 and 1920 × 1080, with reduced motion, without WebGL, with a pinch during the first drag, and turning the phone before Forge ahead.
+- Walked through in headless Chromium at 390 × 844, 844 × 390, 1366 × 768 and 1920 × 1080, with reduced motion, without WebGL, with a pinch during the first drag, and turning the phone before carrying on.
 - The front pages before this one are in the history: `index.html` and `app/index.html`.
 
 ### Deployment checks before v2.21.0
