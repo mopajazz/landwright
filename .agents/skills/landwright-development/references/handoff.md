@@ -1,7 +1,7 @@
 # Landwright — engineering and product handoff
 
-**Documentation date:** December 27, 2026 (America/New_York)<br>
-**Displayed release:** `v2.22.0` (Studio's footer and the desktop app) · **Project schema written:** `9` or `10` (square), `11` (other pages)<br>
+**Documentation date:** December 28, 2026 (America/New_York)<br>
+**Displayed release:** `v2.22.2` (Studio's footer and the desktop app) · **Project schema written:** `9` or `10` (square), `11` (other pages)<br>
 **Repository:** https://github.com/mopajazz/landwright · **Live app:** https://mopajazz.github.io/landwright/
 
 This document describes **the app as it is now**. It is edited in place whenever behavior changes; it is not appended to. Release-by-release engineering notes (why decisions were made, measurements, rejected directions) live in [docs/release-history.md](https://github.com/mopajazz/landwright/blob/main/docs/release-history.md). Source and tests are authoritative where this document and the code disagree; fix the document when that happens.
@@ -21,7 +21,7 @@ Landwright is a map builder that runs in the browser. You start on a square of l
 
 No page links to Pocket yet. More in §4.9.
 
-**Studio is the one desktop editor** (user, December 27, 2026: "Make Studio the one"). Until then there were two: the original at `editor.html`, which the homepage and the desktop app opened, and Studio, which got nearly all the new work. The user had taken them for one editor that was being updated. `editor.html` now only forwards to Studio, with whatever follows the address. Both kept their worlds in the same place, so nothing had to be moved. **The original's modules in the repository root are no longer loaded by any page or study.** The tests that protect something Studio still does now run against Studio (December 28, 2026); a few that only describe the original are left. Removing the modules is a separate step (§11).
+**Studio is the one desktop editor** (user, December 27, 2026: "Make Studio the one"). Until then there were two: the original at `editor.html`, which the homepage and the desktop app opened, and Studio, which got nearly all the new work. The user had taken them for one editor that was being updated. `editor.html` now only forwards to Studio, with whatever follows the address. Both kept their worlds in the same place, so nothing had to be moved. The original's own files were removed on December 28, 2026, after its tests had been moved to Studio. They are in the history of the repository, up to commit `c79c149`.
 
 **What just changed (December 27, 2026).** The user found the app substantially slower and confusing, and asked to return to WorldPainter's way: a canvas of a set size to start on. Every new world is now one 256 × 256 square that starts as Land or Water. The map that grew as you drew, the brush that followed the zoom, the premade worlds, the 1K to 8K sizes and the instructions are gone. New land comes out of the sea dry, and the page rests when nothing moves.
 
@@ -35,17 +35,16 @@ No page links to Pocket yet. More in §4.9.
 
 **Not settled**
 
-1. **How strong a first stroke is.** Studio starts Strength at 45%, the original started Raise and Lower at 8%. With a Soft brush of size 24 on flat ground, one stroke of a second lifts the land about 22 blocks, against 3. The user's rule is to teach 5–10% for first strokes (§1); the guides say so. Whether Studio should also *start* low is the user's call.
-2. **Speed on real computers.** All measurements come from a cloud machine without a graphics card. The user has not yet said whether it feels faster.
-3. **Settlements and named places.** Parked, with a rough study in [#55](https://github.com/mopajazz/landwright/pull/55) to react to.
-4. **Light and shadow.** The next agreed visual step is written but not merged ([#54](https://github.com/mopajazz/landwright/pull/54)).
+1. **Speed on real computers.** All measurements come from a cloud machine without a graphics card. The user has not yet said whether it feels faster.
+2. **Settlements and named places.** Parked, with a rough study in [#55](https://github.com/mopajazz/landwright/pull/55) to react to.
+3. **Light and shadow.** The next agreed visual step is written but not merged ([#54](https://github.com/mopajazz/landwright/pull/54)).
 
 ### Contracts
 
 | Contract | Current state |
 | --- | --- |
-| Release | **v2.22.0**, in [#75](https://github.com/mopajazz/landwright/pull/75): trees in Studio, and Studio as the one desktop editor. Before it **v2.21.0** (December 27, 2026), merged in [#56](https://github.com/mopajazz/landwright/pull/56) and [#57](https://github.com/mopajazz/landwright/pull/57): one set canvas that starts as Land or Water, calm sea, and Studio and Pocket added under `app/`. The number 2.20.0 is used by the open pull request [#51](https://github.com/mopajazz/landwright/pull/51). |
-| Live deployment | **v2.21.0 is live**, with Share and Download in Studio, and Share and the height beside your finger in Pocket ([#69](https://github.com/mopajazz/landwright/pull/69), merge `f174a33`, December 27, 2026). All 93 HTML, CSS and module files served by the site matched the merge, and Pocket and Studio worked there in headless Chromium with no page errors. **The desktop app is older:** `desktop-v2.18.7` (December 7, 2026) is still the latest [release](https://github.com/mopajazz/landwright/releases/tag/desktop-v2.18.7), unsigned, and has not been run on a real Mac or Windows computer by Claude. Checks of earlier deployments are in the [release history](https://github.com/mopajazz/landwright/blob/main/docs/release-history.md). |
+| Release | **v2.22.2**, in [#77](https://github.com/mopajazz/landwright/pull/77): new sea shows at once for people who prefer less motion, and the original editor's files are gone. Before it **v2.22.1**: Raise and Lower start at 25% Strength; **v2.22.0**, merged in [#75](https://github.com/mopajazz/landwright/pull/75): trees in Studio, and Studio as the one desktop editor; and **v2.21.0** (December 27, 2026), merged in [#56](https://github.com/mopajazz/landwright/pull/56) and [#57](https://github.com/mopajazz/landwright/pull/57): one set canvas that starts as Land or Water, calm sea, and Studio and Pocket added under `app/`. The number 2.20.0 is used by the open pull request [#51](https://github.com/mopajazz/landwright/pull/51). |
+| Live deployment | **v2.22.0 is live at both addresses** ([#75](https://github.com/mopajazz/landwright/pull/75), merge `8b09bf7`, December 27, 2026). Every file checked matched the merge, and Studio and Pocket opened there in headless Chromium with no page errors. [landwright.vercel.app](https://landwright.vercel.app/) is not connected to GitHub: each version is deployed by hand, with the front page of [#72](https://github.com/mopajazz/landwright/pull/72), whose handoff describes how. **The desktop app is older:** `desktop-v2.18.7` (December 7, 2026) is still the latest [release](https://github.com/mopajazz/landwright/releases/tag/desktop-v2.18.7), unsigned, and has not been run on a real Mac or Windows computer by Claude. Checks of earlier deployments are in the [release history](https://github.com/mopajazz/landwright/blob/main/docs/release-history.md). |
 | Runtime | Static HTML/CSS/ES modules served by GitHub Pages from `main:/`. No build step, backend, accounts or runtime packages. Studio and Pocket import `lw/x.mjs` through an import map in the page. |
 | Project format | Writes **9 or 10** (11 for other shapes), imports **1–11**. Saved: terrain, paint, material coverage, forest density, routes, basin fills, **water sources** (droplet pours as released amounts, springs, basin levels; water itself is never saved), legacy drawings/landmarks, layer flags. |
 | Toolbar | **Eight** tools: Raise, Lower, Smooth, Flatten, River, Land, Path, Paint. |
@@ -285,20 +284,20 @@ Work estimate: `(1 + Σ max(1, ceil(segmentLength × 2))) × (ceil(width × 1.5)
 
 - **Grid shape:** a world is `w × h` cells, cell `(x, y)` at index `y * w + x`. `grid.mjs` `dims(size)` takes a number (square) or `{w, h}`; every engine module (`water-field`, `erosion`, `relief`, `terrain`, brushes, routes, River, forests, `earthen`, `parchment`, rasters, `terrain-detail`, `gpu-terrain`, `terrain3d`, `preview3d`) accepts either. In `app.mjs`, `N` is the width (row stride), `H` the height and `G` the size passed to modules (a number when square, so square worlds behave exactly as before).
 - **New worlds are square.** A page shape (`paper`) only comes from an older world or a file, and is kept when that world is saved.
-- **Rasters** keep the grid's proportions: `width` is pixels across, the height follows (`rasterHeight`). GPU textures and the mesh are `w × h`; `u_cells` and `u_center` are vec2. Map image exports are the chosen width with a proportional height; Heightmap is `w × h`.
-- **Print** (`#print` → `#printdialog`): paper defaults to the world's page (A4 for square worlds), orientation follows the world, margin None/Narrow/Wide (0/10/20 mm). `preparePrint()` composes the map at about 300 dpi of the printable width (1024–4096 px) into `#print-sheet` and writes `@page{size;margin}` into `#print-page`; print CSS hides everything else and forces a light colour scheme so margins print white. `beforeprint` prepares a default sheet for Ctrl/Cmd+P; `afterprint` clears it. Verified as a one-page A4 PDF from headless Chromium.
+- **Rasters** keep the grid's proportions: `width` is pixels across, the height follows. GPU textures and the mesh are `w × h`; `u_cells` and `u_center` are vec2. Map image exports are the chosen width with a proportional height; Heightmap is `w × h`.
+- **Print** has no button or dialog: the browser's own Ctrl/Cmd+P prints the map alone, turned to the world's shape. `beforeprint` has `preparePrint()` put the map into `#print-sheet`; print CSS hides everything else and forces a light colour scheme so margins print white; `afterprint` clears it.
 
 ### 4.9 Studio and Pocket (`app/`)
 
-Merged on December 27, 2026. Both pages use the modules in `app/lw/`. Many are the same files as at the root apart from import paths (`water-field`, `new-world`, `river-wand`, `terrain3d`, `gpu-terrain`, `library` and others), but `app.mjs`, `terrain.mjs`, `brushes.mjs`, `earthen.mjs` and about a dozen more differ. **A fix at the root does not reach Studio by itself, and the other way round.** Tests keep `water-field.mjs` and `new-world.mjs` equal; nothing checks the rest.
+Merged on December 27, 2026. Both pages use the modules in `app/lw/`. A module both use has to work for both.
 
 **Studio** is described by §4.1–4.8, which were written for the original editor; its modules are the ones of the same name in `app/lw/`. Where the two differ, this section holds:
 
 - **Brushes** (`brush-shapes.mjs`, `strokes.mjs`, shared with Pocket): Soft, Sharp, Rough and Scattered, each with a picture made by the brush itself, plus the switches **Square** and **Straight line**. River, Land and Smooth use their own plain brush.
-- Raise and Lower keep building, and Smooth and Flatten keep working, while the button is held. All four share one Strength, 45% to begin with (§4.3's two groups, 8% and 35%, were the original's).
+- Raise and Lower keep building, and Smooth and Flatten keep working, while the button is held. Raise and Lower share one Strength, **25% to begin with** (user, December 27, 2026, between the 45% it had and the 10% Claude suggested); Smooth and Flatten share another, 45%. (§4.3's 8% and 35% were the original's.) Pocket starts all four at 45%. The guides still teach 5–10% for first strokes (§1).
 - **Paint** shows Size, Opacity and the paint's own dial, then brushes and paints. *Shift erases* has its own line below them when there is more than one thing to erase. From December 24 to 27, 2026 a closed row called **More** held these settings, and the user took the dials for gone. **Do not put a dial behind a closed row again.** Windows up to 820 px high, such as a school Chromebook's, get closer spacing so that the dials and paints fit (`max-height` rule in `app/studio.html`).
 - **Share and Download** are in the header instead of Print (user, December 27, 2026). **Download** (`map-files.mjs`) saves the open map as a picture (PNG), a PDF page or a heightmap (JSON), with no sizes to choose. The PDF page has the map's own shape and fits the margins of Letter and A4. The JSON holds the name, width, height, sea level and one row of heights (0–255) per line, from the north-west; Import opens it again as a new world. **Share** (`share-map.mjs`) makes a picture of what is on screen, kept under 5 MB because X takes no more: the whole flat map in 2D, and in 3D the view as the user has turned and zoomed it (`picture3D` draws the same frame once more, larger, without brush, buttons or compass). Download's Picture is always the flat map. No social site takes a picture through a link, so picking Facebook, Reddit or X copies it and opens the site, ready to paste. For Instagram, or where the browser won't copy, the picture is saved instead. The device's own share menu is offered where the browser can send files, and is the main way on touch screens. Ctrl+P still prints the map alone on A4.
-- **Trees** (`studio-woods.mjs`, `gpu-woods.mjs`; user, December 27, 2026: "The trees in studio look terrible"). Studio has Pocket's trees now: the same generator (`pocket-forest.mjs`, which takes any map shape) and the same crown pictures (`pocket-crowns.mjs`). The old canopy was a noise texture laid over the ground, with a raised surface under it; both are gone. (`forests.mjs` in the root still draws them, but no page uses it.) On the flat map, in pictures to share and in the small preview, crowns are drawn from above, over a shaded forest floor, and drawn afresh when they are large on screen, so they stay sharp. In 3D each tree stands on the ground and faces the camera, which needs WebGL 2; without it the crowns are drawn on the ground. Brushes and picking now use the ground itself in 3D, never the canopy. Where trees may grow is still `buildWoodland()` in `forests.mjs`. Density follows a curve, so that its low end stays an open glade. The trees are derived and never saved. While a brush is down they may trail it by about 70 ms. Parchment keeps its own ink woods.
+- **Trees** (`studio-woods.mjs`, `gpu-woods.mjs`; user, December 27, 2026: "The trees in studio look terrible"). Studio has Pocket's trees now: the same generator (`pocket-forest.mjs`, which takes any map shape) and the same crown pictures (`pocket-crowns.mjs`). The old canopy was a noise texture laid over the ground, with a raised surface under it; both are gone. On the flat map, in pictures to share and in the small preview, crowns are drawn from above, over a shaded forest floor, and drawn afresh when they are large on screen, so they stay sharp. In 3D each tree stands on the ground and faces the camera, which needs WebGL 2; without it the crowns are drawn on the ground. Brushes and picking now use the ground itself in 3D, never the canopy. Where trees may grow is still `buildWoodland()` in `forests.mjs`. Density follows a curve, so that its low end stays an open glade. The trees are derived and never saved. While a brush is down they may trail it by about 70 ms. Parchment keeps its own ink woods.
 - It redraws only the part of the map a stroke changed, water included (`windows.mjs`).
 - It opens worlds up to 769 points a side.
 - Its footer shows the version, which the desktop app must match. Its modules have no cache revision, so for up to ten minutes after a release a browser may hold on to an old one.
@@ -325,7 +324,7 @@ Designs, in order: [land first](https://github.com/mopajazz/landwright/blob/main
 
 Tool icons are original inline SVG from `icons.mjs`: 24×24 viewBox, **one plain mark per tool** (v2.19, at the user's request), stroke 2.4–2.8, rounded caps/joins, drawn in the foreground colour at 20px in the tool grid (28px in the collapsed rail). Marks: Raise caret up, Lower caret down, Smooth wave, Flatten line, River one winding line, Land island outline, Path dashed line, Paint solid dot; Settings stays sliders. Raise and Lower differ only by direction, so the large label beside each mark carries the meaning (the older rule against arrow-only distinctions is met by the labels, accessible names, key badges, tooltips and pressed states). Icons are decorative (`aria-hidden`). Toolbox labels, the New world size/shape/start choices and the cursor height use **Atkinson Hyperlegible** (Google Fonts, falling back to DM Sans), chosen for legibility at small sizes.
 
-Semantic color tokens live in `theme.css`, loaded after `style.css`:
+Semantic color tokens are in the styles of `app/studio.html`:
 
 | Token | Dark | Light |
 | --- | --- | --- |
@@ -344,11 +343,14 @@ Semantic color tokens live in `theme.css`, loaded after `style.css`:
 
 ## 6. Source architecture and data flow
 
+Modules named without a folder are in `app/lw/`.
+
 | File | Responsibility |
 | --- | --- |
 | `editor.html` | Forwards to `app/studio.html` |
-| `style.css`, `theme.css` | Base layout (with some obsolete selectors); semantic tokens, responsive toolbox and later overrides |
-| `app.mjs` | State, events, history/autosave, composition, rendering orchestration, import/export, the Worlds controller (open/switch, artwork for closed worlds, delete/restore) |
+| `index.html`, `landing.css`, `landing-library.mjs`, `image-library.mjs` | The homepage |
+| `app/studio.html`, `app/pocket.html` | The two apps, each with its own styles (Studio's still have some obsolete selectors) and an import map for `lw/` |
+| `app.mjs` | Studio: state, events, history/autosave, composition, rendering orchestration, import/export, the Worlds controller (open/switch, artwork for closed worlds, delete/restore) |
 | `library.mjs` | World storage: IndexedDB `landwright` with `worlds` (metadata, thumbnail) and `projects` (JSON text) stores; memory fallback; sorting, trash expiry, copy names |
 | `library-view.mjs` | Draws library cards, Recently deleted and the per-world menu; no storage |
 | `editor.mjs` | Project validation, migration (v1–v10), sizes, default layers, brush-size helpers |
@@ -357,14 +359,18 @@ Semantic color tokens live in `theme.css`, loaded after `style.css`:
 | `brushes.mjs` | Material table, footprints, alpha compositing, Land operation |
 | `earthen.mjs` | Earthen material definitions and procedural ground renderer |
 | `material-paint.mjs` | Per-cell material coverage, blending and Base64 codec |
-| `forests.mjs` | Forest density strokes, woodland canopy, derived canopy relief, habitat cache |
+| `forests.mjs` | Where woodland grows and how thick, habitat cache |
 | `routes.mjs` | Curve sampling, validation and work budget, path/channel rasterization, river field |
 | `water-field.mjs` | The live water field (virtual pipes, sea boundary, sleeping region), `seaConnected`, `writeWater` |
 | `water-dropper.mjs` | Basin fill flood test (`createBasinFill`) |
 | `river-wand.mjs` | River wand: carving dab and grading, trail feeding, old-file springs, drying, creeks and their banks |
 | `relief.mjs` | Terrain changes in motion: target map, damped-spring heave, flush, erosion hand-off |
 | `erosion.mjs` | Edit-window erosion: stream-power capacity, deposition, slumping by material, intensity levels, settling |
-| `raster-cache.mjs` | Retained RGBA rasters with dirty-rectangle rerendering |
+| `map-picture.mjs`, `windows.mjs` | The picture of the ground, drawn only where it changed; cutting a box out of the map and putting it back |
+| `brush-shapes.mjs`, `strokes.mjs`, `sculpt.mjs`, `brush-pictures.mjs` | The four brushes, one stroke from press to release, its timing, and the pictures on the brush buttons |
+| `studio-woods.mjs`, `gpu-woods.mjs` | Studio's trees, from above and in 3D |
+| `map-files.mjs`, `share-map.mjs` | Download and Share |
+| `pocket.mjs`, `pocket-*.mjs` | Pocket (§4.9) |
 | `terrain-detail.mjs` | Close-zoom detail data and GLSL |
 | `terrain3d.mjs` | Projection, Canvas 3D fallback, sampling, full-grid picking, frame scheduler |
 | `gpu-terrain.mjs` | WebGL mesh, buffers, shaders, textures |
@@ -373,9 +379,9 @@ Semantic color tokens live in `theme.css`, loaded after `style.css`:
 | `tours.mjs` | Guided tours: step data, spotlight and card, drawer opening, progress, Help list |
 | `icons.mjs` | Tool and settings icons |
 | `landmarks.mjs`, `shapes.mjs`, `eraser.mjs` | Legacy landmark atlas, legacy drawing geometry and hit testing |
-| `contrast.mjs` | Contrast utilities for tests |
-| `app/` | Studio and Pocket with their own modules in `app/lw/` (§4.9) |
-| `docs/`, `studies/earthen/` | Tutorial, knowledge base, plans, release history, the approved material study |
+| `docs/` | Tutorial, knowledge base, plans, release history |
+| `studies/` | The approved material study (`earthen/`), the River stroke profile (§9) and the homepage's film (`terrain-film/`) |
+| `tests/support/` | Pages, clocks and helpers for tests |
 | `.agents/skills/landwright-development/` | Reusable development skill with a snapshot of this document |
 
 ### Runtime data
@@ -492,7 +498,7 @@ Open `http://localhost:8000/` for the homepage or `http://localhost:8000/app/stu
 
 ### Tests
 
-563 tests in `tests/`, for Studio, Pocket and the homepage, with a few left for the original editor's modules (Node unit tests plus jsdom interaction tests with stubbed canvas). They verify data, events, history and rendering logic, not GPU pixels, PNG encoding, touch, or perceived quality. Notes:
+563 tests in `tests/`, for Studio, Pocket and the homepage (Node unit tests plus jsdom interaction tests with stubbed canvas). They verify data, events, history and rendering logic, not GPU pixels, PNG encoding, touch, or perceived quality. Notes:
 
 - `interactions.test.mjs` compares whole project states. A failing `deepEqual` on large arrays can exhaust memory and kill the process instead of printing a diff; run the file alone with `node --test --test-reporter=spec tests/interactions.test.mjs` to find the test.
 - Studio's brushes work for as long as they are held, so a test page needs a clock it can turn: `tests/support/page-clock.mjs`. jsdom only prints errors thrown in a page's own handlers; `pageErrors` there collects them so that a test can fail on them.
@@ -516,7 +522,7 @@ Also run `node --check` on changed modules and `git diff --check`.
 
 GitHub Pages builds `main:/` automatically (legacy build; no workflow file). Before merging a release PR:
 
-- Set the version in Studio's footer (`app/studio.html`), `desktop/package.json` and `desktop/package-lock.json`. A desktop test checks that they match. Current value: `2.22.0`. The `?v=` cache revision belonged to the original editor and stays at `2.21.0`. Documentation-only changes need no bump.
+- Set the version in Studio's footer (`app/studio.html`), `desktop/package.json` and `desktop/package-lock.json`. A desktop test checks that they match. Current value: `2.22.2`. Documentation-only changes need no bump.
 - Check help text, tutorial and KB against the implemented controls.
 
 After merging, find the Pages run for the exact merge commit, wait for success, then load the live site and confirm the footer and the changed flow. A push is not a deployment. To roll back, revert the faulty commits through a PR and verify Pages again; note any schema implications for files saved by the newer version.
@@ -538,9 +544,8 @@ Limitations (facts, not promises):
 5. Studio is not made for touch (two-finger pan is covered by jsdom tests only); Pocket is the phone app. Nothing in v2.21.0 was tried on a real phone. Accessibility beyond colour contrast is unaudited.
 6. Worlds stay in one browser: no accounts, sync or collaboration, and no backup unless the user downloads files. Clearing the site's data erases them.
 7. No Minecraft/WorldPainter formats, no WorldBox-style simulation.
-8. The original editor's modules are still in the repository root, unused by any page or study (§0). A fix there reaches nobody.
-9. Painted Scree looks blotchy in Pocket.
-10. Old CSS selectors remain (legacy tools, `.breadcrumb`, `.smallgreen`); remove deliberately with visual checks.
+8. Painted Scree looks blotchy in Pocket.
+9. Old CSS selectors remain (legacy tools, `.breadcrumb`, `.smallgreen`); remove deliberately with visual checks.
 
 Open UI items from reviews (not yet assigned):
 
@@ -555,8 +560,8 @@ Open UI items from reviews (not yet assigned):
 Process items:
 
 - Add a GitHub Actions workflow that runs `npm test` on pull requests.
-- Publish a desktop release for v2.22.0 if the user wants one (§2). It is the first with Studio in it; the published `desktop-v2.18.7` still has the original editor.
-- Remove the original editor's modules and the tests that only describe it. The other tests have been moved to Studio.
+- Publish a desktop release for v2.22.2 if the user wants one (§2). It is the first with Studio in it; the published `desktop-v2.18.7` still has the original editor.
+- Run the River stroke profile in full on Studio when the visual pass goes on (§9): its committed numbers are the original editor's.
 
 Open pull requests (December 27, 2026):
 
