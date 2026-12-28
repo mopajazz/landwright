@@ -14,6 +14,13 @@ const usual=()=>{for(const [id,value] of [['opacity',100],['forest-density',65]]
 const dials=()=>[...doc.querySelectorAll('#brush-controls .dial')].filter(shown).map(d=>d.querySelector('.dial-name').textContent);
 await studio.newMap();
 
+test('Raise and Lower start at 25% Strength, Smooth and Flatten at 45%, and each pair keeps its own',()=>{
+  const at=t=>{tool(t);return [+$('strength').value,$('strengthout').value]};
+  for(const [t,percent] of [['raise',25],['lower',25],['smooth',45],['flatten',45],['raise',25]])assert.deepEqual(at(t),[percent,percent+'%'],t);
+  tool('lower');set('strength',12);
+  assert.equal(at('raise')[0],12);assert.equal(at('smooth')[0],45);
+  tool('raise');set('strength',25);
+});
 test('Paint shows Size, Opacity and the paint’s own dial, then brushes and paints',()=>{
   tool('paint');material(5);
   assert.deepEqual(dials(),['Size','Opacity','Depth']);

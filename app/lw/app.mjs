@@ -1000,7 +1000,8 @@ map.addEventListener('wheel',e=>{
 $('plus').onclick=()=>changeZoom(zoom*1.2);
 $('minus').onclick=()=>changeZoom(zoom/1.2);
 $('fit').onclick=()=>{zoom=1;pan={x:0,y:0};draw2DBrush();draw()};
-let raiseLowerStrength=brushDefaults.strength,blendStrength=brushDefaults.strength,heightFloor=DEFAULT_FLOOR,heightCeiling=DEFAULT_CEILING,sculptStroke=null;
+// Raise and Lower start gentler than Smooth and Flatten: at 45% one quick stroke is a hill.
+let raiseLowerStrength=25,blendStrength=brushDefaults.strength,heightFloor=DEFAULT_FLOOR,heightCeiling=DEFAULT_CEILING,sculptStroke=null;
 for(const key of ['size','strength','target'])$(key).value=brushDefaults[key];
 // Strength is a percentage for every sculpt tool; Raise/Lower and Smooth/Flatten remember theirs separately.
 function strengthUnits(){const s=$('strength');s.min='1';s.max='100';s.step='1';$('strength-name').textContent='Strength';}
