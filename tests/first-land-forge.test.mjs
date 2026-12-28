@@ -64,7 +64,7 @@ test('a window that changes size keeps the picture for the moment',async()=>{
  turnPhone();assert.equal(has(page,'revealed'),true);
  const there=page.view();assert.ok(block(there));page.turn(3000);assert.equal(page.view(),there,'and stays');
 });
-test('Continue in Pocket brings the tools in around the island and keeps it',async()=>{
+test('Keep shaping brings the tools in around the island and keeps it',async()=>{
  const page=await openPocket({tag:'forge',url:FRONT,storage:{pocketBrushes:'{"Land":{"kind":"soft","size":60}}'}}),{w,doc,$}=page;
  draw(page);page.turn(1200);const land=page.land();assert.deepEqual(Object.keys(w.localStorage),['pocketBrushes']);
  await pocket(page);
@@ -120,6 +120,7 @@ test('a browser that keeps nothing says so, and the island stays',async()=>{
 test('without WebGL 2 there is the name and a way to Studio',async()=>{
  const page=await openPocket({tag:'plain',url:FRONT,webgl:false});
  assert.equal(has(page,'plain'),true);
- assert.equal(page.$('skip').getAttribute('href'),'studio.html');assert.equal(page.$('inStudio').getAttribute('href'),'studio.html');
- assert.equal(page.w.getComputedStyle(page.$('inPocket')).display,'none');assert.notEqual(page.w.getComputedStyle(page.$('inStudio')).display,'none');
+ assert.equal(page.$('skip').getAttribute('href'),'studio.html');assert.equal(page.$('inPocket'),null);
+ const link=page.$('onward').querySelector('a:only-child');
+ assert.equal(link.getAttribute('href'),'studio.html');assert.equal(link.textContent,'Continue in Studio');
 });

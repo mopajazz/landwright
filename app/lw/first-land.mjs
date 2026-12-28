@@ -1,5 +1,5 @@
 // The front page: open water, with Pocket's tools out of sight. The first drag makes land,
-// the view pulls back to show the whole block, and the visitor carries on in Studio or in Pocket.
+// the view pulls back to show the whole block, and the visitor carries on in Pocket.
 // Pocket draws everything and hands over what this needs. Nothing is stored before that choice.
 import {projectTerrain,terrainScale} from 'lw/pocket-camera.mjs'
 const clamp=x=>Math.max(0,Math.min(1,x)),mix=(a,b,t)=>a+(b-a)*t,ease=x=>x<.5?4*x**3:1-(-2*x+2)**3/2
@@ -8,6 +8,9 @@ const REAL=2.2*Math.PI*(BRUSH/2)**2 // a real piece of land, in cells: more than
 const SOON=1100,LATER=4500,AWAY=2300,HOME=1000 // the waits after a lift, and the two flights, in ms
 // Pocket needs WebGL 2. Studio doesn't.
 export function withoutGraphics(){
+ const link=document.createElement('a')
+ link.href='studio.html';link.textContent='Continue in Studio'
+ document.getElementById('onward').replaceChildren(link)
  document.body.classList.add('plain')
  offerWaysBack(false)
 }
@@ -59,7 +62,7 @@ export function firstLand(pocket){
   mark.style.transition=ms&&!still.matches?`transform ${ms}ms cubic-bezier(.6,0,.2,1) ${ms*.45}ms`:'none'
   mark.style.transform=`translate(${(W-mark.offsetWidth*scale)/2}px,${innerHeight*.73-mark.offsetHeight*scale/2}px) scale(${scale})`
  }
- function onBlock(){if(phase!=='leaving')phase='block';page.classList.add('revealed')}
+ function onBlock(){phase='block';page.classList.add('revealed')}
  function pullBack(){phase='flying';settleName(1500);fly(far(),AWAY,onBlock)}
  function arrive(){
   $('first').remove();page.classList.remove('arriving','touched','revealed','awake');pocket.done()
@@ -73,15 +76,6 @@ export function firstLand(pocket){
   fly(whole,HOME,arrive)
  }
  $('inPocket').onclick=e=>{e.preventDefault();if(phase==='block')intoPocket()}
- $('inStudio').onclick=async e=>{
-  e.preventDefault()
-  if(phase!=='block')return
-  phase='leaving'
-  // Where the browser can't keep a world, Pocket says so and the island carries on there.
-  if(!await pocket.studio())intoPocket()
- }
- // Back from Studio, a browser may show this page just as it was left.
- window.addEventListener('pageshow',e=>{if(e.persisted&&phase==='leaving')phase='block'})
  // The hint: a ring presses the water and glides along an open hook, then rests. It never draws.
  const [trail,ring]=$('hint').children
  let from=performance.now()+900,hinting=false

@@ -855,7 +855,7 @@ The user: "The trees in studio look terrible...please fix". Studio drew woodland
 
 ### The front page is water (December 27, 2026)
 
-The old homepage showed a film and two links, and the app then opened on two flat swatches. The user wanted a page that under-promises and over-delivers, and chose the words, the hint, and on December 28 the two ways on: Studio, the main app, and Pocket.
+The old homepage showed a film and two links, and the app then opened on two flat swatches. The user wanted a page that under-promises and over-delivers, and chose one action after the reveal. **Keep shaping →** opens Pocket in place. Desktop visitors can open a copy in Studio later.
 
 - Studio has a flat sea, a stepped coast and no cut sides, even in 3D, so the island gets plainer when it opens there. Matching the two is the next piece of work.
 - The user tried a playable study on their phone: the first drag was smooth. **Not tried on a school Chromebook.**

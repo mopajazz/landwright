@@ -73,34 +73,18 @@ async function onBlock(tag,options){
  page.turn(1200);assert.ok(page.doc.body.classList.contains('revealed'));
  return page;
 }
-const studio=async page=>{page.$('inStudio').click();for(let i=0;i<8;i++)await page.settle()};
-test('Continue in Studio opens the island there, and Pocket keeps nothing',async()=>{
- const own=fakeIndexedDB(),page=await onBlock('front',{database:own});
- page.$('inStudio').click();await studio(page);
- assert.deepEqual(went,['studio.html'],'once, however often it is pressed');
- const kept=await (await openLibrary(own)).list();assert.equal(kept.length,1);assert.equal(kept[0].name,'First land');
- assert.deepEqual(Object.keys(page.w.localStorage),['landwright-current']);
- globalThis.indexedDB=own;
- const there=await openStudio({tag:'front',storage:{...page.w.localStorage}});there.turn(200);await there.settle();
- assert.equal(there.app.libraryState().currentId,kept[0].id);
- const land=there.state().heights.filter(h=>h>62).length;assert.ok(Math.abs(land-page.land())<5,`${land} of ${page.land()} cells`);
-});
-test('a second island from the front page gets a number, not the word copy',async()=>{
- const own=fakeIndexedDB();for(const tag of ['one','two'])await studio(await onBlock(tag,{database:own}));
- assert.deepEqual((await (await openLibrary(own)).list()).map(w=>w.name).sort(),['First land','First land 2']);
-});
-test('turning the window while Studio opens doesn’t send the island twice',async()=>{
- const own=fakeIndexedDB(),page=await onBlock('resize',{database:own});
- page.$('inStudio').click();globalThis.onresize();await studio(page);
- assert.deepEqual(went,['studio.html']);assert.equal((await (await openLibrary(own)).list()).length,1);
-});
-test('back from Studio, both ways on work again',async()=>{
- const page=await onBlock('back',{database:fakeIndexedDB()});await studio(page);
- const shown=new page.w.Event('pageshow');shown.persisted=true;page.w.dispatchEvent(shown);
- page.$('inPocket').click();await page.settle();page.turn(1200);assert.equal(page.$('first'),null);
-});
-test('where the browser keeps no worlds, the island carries on in Pocket, which says why',async()=>{
- const page=await onBlock('none',{database:{open(){throw Error('refused')}}}),land=page.land();
- await studio(page);page.turn(1200);
- assert.deepEqual(went,[]);assert.equal(page.$('first'),null);assert.equal(page.land(),land);assert.match(page.$('msg').textContent,/can’t keep worlds/);
+for(const [wide,high] of [[1366,768],[390,844]])test('Keep shaping keeps the island in Pocket at '+wide,async()=>{
+ const own=fakeIndexedDB(),page=await onBlock('keep'+wide,{database:own,wide,high}),land=page.land();
+ assert.ok(land>0);assert.equal(page.$('onward').children.length,1);
+ assert.equal(page.$('inPocket').textContent,'Keep shaping →');
+ assert.equal(page.w.localStorage.getItem('pocketMaps'),null);
+ page.$('inPocket').click();page.turn(1200);await page.settle();
+ assert.equal(page.$('first'),null);assert.equal(page.land(),land);
+ assert.equal(JSON.parse(page.w.localStorage.pocketMaps).maps.length,1);
+ assert.deepEqual(went,[]);assert.equal((await (await openLibrary(own)).list()).length,0);
+ if(wide>=900){
+  await send(page);assert.deepEqual(went,['studio.html']);
+  assert.equal((await (await openLibrary(own)).list()).length,1);
+  assert.equal(JSON.parse(page.w.localStorage.pocketMaps).maps.length,1);
+ }
 });

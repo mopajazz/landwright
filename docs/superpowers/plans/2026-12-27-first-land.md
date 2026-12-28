@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** The front page is open water that people make land on, and Forge ahead brings Pocket's tools in around it.
+**Goal:** The front page is open water that people make land on, and Keep shaping → brings Pocket's tools in around it.
 
 **Architecture:** There is one page, `app/pocket.html`. At a front-page address it starts with the class `intro`, which hides Pocket's controls and shows the opening. The opening lives in `app/lw/first-land.mjs`; `pocket.mjs` hands it a small set of functions and asks it before acting on a touch, the wheel or a key.
 
@@ -12,8 +12,8 @@
 
 ## Global Constraints
 
-- Words on the page, exactly: *It’s just water.*, *Forge ahead*, *Go straight to the editor*, *Your maps*, *Your worlds*, *My images*. In Pocket: *Open in Studio*.
-- Nothing is stored before Forge ahead. Saved maps, worlds and pictures are never changed.
+- Words on the page, exactly: *It’s just water.*, *Keep shaping →*, *Go straight to the editor*, *Your maps*, *Your worlds*, *My images*. In Pocket: *Open in Studio*.
+- Nothing is stored before Keep shaping →. Saved maps, worlds and pictures are never changed.
 - At `pocket.html` Pocket behaves exactly as before, apart from Open in Studio.
 - `editor.html`, `app.mjs` and `desktop/` are not touched.
 - No new dependencies. Start timings and sizes from `studies/first-land/`.
@@ -21,7 +21,7 @@
 
 ## Review Focus
 
-- Storage is blocked or full at Forge ahead: the island stays on screen with Pocket's usual message (Task 2).
+- Storage is blocked or full at Keep shaping →: the island stays on screen with Pocket's usual message (Task 2).
 - Someone with saved maps draws on the front page: their maps are byte for byte the same, and the island is one more map (Task 2).
 - The browser takes the touch away mid-drag: the sea is empty again and the hint comes back (Task 1).
 - The window changes size while the view is pulling back: it ends on the whole block with the button showing (Task 2).
@@ -43,13 +43,13 @@
 - [x] Implement. In `pocket.mjs`: `let first=document.body.classList.contains('intro')`; `save()` returns true while `first`; the saved map isn't loaded; `first=firstLand({...})` replaces the start screen; `down`, `wheel` and `keydown` ask it first; `end()` calls `lifted()`.
 - [x] Run the new tests and `tests/pocket-*.test.mjs`; expect all to pass. Commit.
 
-### Task 2: The pull-back and Forge ahead
+### Task 2: The pull-back and Keep shaping →
 
 **Files:** Modify the Task 1 files. Create `tests/first-land-forge.test.mjs`.
 
 **Interfaces, produced:** `pocket.keep(): Promise<void>` ends the opening, brings back maps kept in the old way, and saves the island. `withoutGraphics()` in `first-land.mjs`.
 
-- [x] Write failing tests: a long stroke is revealed 1100 ms after the lift, a tap after 4500 ms, and a new touch before then starts the wait again. A resize while flying ends on the block with the button. Forge ahead stores one map, shows the tools, makes the address `pocket.html` and the title *Landwright Pocket*, and gives the visitor's own Land brush size back. Undo then works. With two saved maps, both are unchanged and there are three. With storage that throws, the island stays and the message shows. Without WebGL 2, `plain` is set and both the button and the first link open `studio.html`.
+- [x] Write failing tests: a long stroke is revealed 1100 ms after the lift, a tap after 4500 ms, and a new touch before then starts the wait again. A resize while flying ends on the block with the button. Keep shaping → stores one map, shows the tools, makes the address `pocket.html` and the title *Landwright Pocket*, and gives the visitor's own Land brush size back. Undo then works. With two saved maps, both are unchanged and there are three. With storage that throws, the island stays and the message shows. Without WebGL 2, `plain` is set and both the button and the first link open `studio.html`.
 - [x] Run, expect failures; implement; run with the Pocket tests; commit.
 
 ### Task 3: Coming back, and My images
@@ -81,5 +81,5 @@
 
 **Files:** Modify `handoff.md` and its snapshot, `docs/release-history.md`, `README.md` if it names the homepage. Delete `studies/first-land/`.
 
-- [x] In Chromium at 390 × 844, 844 × 390, 1366 × 768 and 1920 × 1080: open, draw, pull back, Forge ahead, scroll to zoom, right-drag to turn, reload, Open in Studio. No page errors, and nothing overlaps. Fix what is wrong.
+- [x] In Chromium at 390 × 844, 844 × 390, 1366 × 768 and 1920 × 1080: open, draw, pull back, Keep shaping →, scroll to zoom, right-drag to turn, reload, Open in Studio. No page errors, and nothing overlaps. Fix what is wrong.
 - [x] Run the whole suite; expect no failures. Commit, push, and make a new preview for the owner.

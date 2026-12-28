@@ -6,15 +6,15 @@
 
 1. **Water.** Open sea to every edge of the window, a small Landwright wordmark in the corner, and one line: *It's just water.* A soft ring presses the water and glides along an open hook, then rests and repeats. It hints at a drag and never makes land.
 2. **Land.** At the first touch the line and the hint go. Land comes up under the hand, with its beaches and shallows. Nothing else is on screen.
-3. **The block.** About a second after a real piece of land, or about five after a single tap, the view pulls back and turns. The sea was a block of world in the dark. The wordmark leaves its corner, grows and settles under the block. On a computer there are two ways on: **Continue in Studio** (*The precise one*), which leads, and **Continue in Pocket** (*The quick one*). On a phone or tablet there is only Pocket.
-4. **The app.** Studio opens on the island, as a world called *First land*. Pocket's tools appear around it without it leaving the screen. It is saved now, and not before.
+3. **The block.** About a second after a real piece of land, or about five after a single tap, the view pulls back and turns. The sea was a block of world in the dark. The wordmark leaves its corner, grows and settles under the block. The only action under the block is **Keep shaping →**.
+4. **The app.** Pocket's tools appear around it without it leaving the screen. It is saved now, and not before.
 
 On a computer, Pocket also gets a quiet **Open in Studio** button beside Share.
 
 ## Decided with the owner (December 27, 2026)
 
 - The words *It's just water*, the wordmark in the corner, and the hint of a drag in a suggested shape.
-- Studio on a computer is the main app, and Pocket the quick one. The page offers both, in place of a single *Forge ahead* that always led to Pocket (changed December 28, 2026).
+- Keep shaping stays in Pocket on every device. Open in Studio is available later on desktop.
 - Studio's picture should match Pocket's. That is its own piece of work.
 - The owner's own judgment comes first for now, ahead of the testers'. Maps kept from earlier versions need no protecting.
 - No campaign, sharing or sound in this work.
@@ -35,7 +35,7 @@ Leading straight to Studio on a computer was tried first. Studio has a flat sea,
 - Nothing is stored before that choice, and maps already saved are never changed.
 - With animations turned off, the hook is a still dotted line and the view changes at once.
 - By keyboard, the first Tab reaches *Go straight to the editor*, which opens Studio.
-- Where the browser can't keep a world for Studio, the island carries on in Pocket, which says why.
+- If Open in Studio cannot save a copy, Pocket keeps the island open and explains how to save a copy.
 - Without WebGL 2, the page shows the wordmark and *Continue in Studio*.
 
 ## The builder's calls

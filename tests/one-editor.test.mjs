@@ -6,11 +6,12 @@ import fs from 'node:fs/promises';
 import {JSDOM} from 'jsdom';
 const read=name=>fs.readFile(new URL('../'+name,import.meta.url),'utf8');
 
-test('the homepage opens on the water, which leads to Studio before Pocket',async()=>{
+test('the homepage opens on the water, with a single Keep shaping action',async()=>{
  const links=[...(await read('index.html')).matchAll(/href="([^"]*\.html[^"]*)"/g)].map(m=>m[1]);
  assert.ok(links.length);for(const to of links)assert.match(to,/^(\.\/)?app\/pocket\.html\?first$/);
- const on=new JSDOM(await read('app/pocket.html')).window.document.querySelectorAll('#onward a');
- assert.deepEqual([...on].map(a=>a.getAttribute('href')),['studio.html','pocket.html']);
+ const on=new JSDOM(await read('app/pocket.html')).window.document.querySelectorAll('#onward a,#onward button');
+ assert.equal(on.length,1);assert.equal(on[0].tagName,'BUTTON');
+ assert.equal(on[0].textContent,'Keep shaping →');
 });
 
 test('the address of the original editor forwards to Studio and keeps what follows it',async()=>{

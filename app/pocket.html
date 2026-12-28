@@ -216,19 +216,14 @@ body.intro{background:#0f3f4e}
 #back{position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));display:flex;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 170px);text-shadow:0 1px 10px #04161c;transition:opacity .25s}
 #back a{padding:12px 8px}.intro:not(.touched) #back a{pointer-events:auto}
 #onward{position:absolute;left:50%;top:81%;transform:translate(-50%,8px);display:flex;gap:12px;visibility:hidden;opacity:0;transition:opacity .5s,transform .5s,visibility 0s .5s}
-#onward a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:48px;padding:9px 26px 10px;border-radius:7px;background:#e4edc9;color:#16281c;font:600 16px/1.3 system-ui,sans-serif;text-decoration:none;white-space:nowrap}
-#onward a:hover{background:#fff5dc}#onward a:active{background:#d3dfb2}
-#onward small{font-size:13px;font-weight:400}
-/* Studio is for a computer, and leads there. Elsewhere there is only Pocket, and nothing to compare. */
-#inStudio,#onward small{display:none!important}
-@media(hover:hover) and (pointer:fine) and (min-width:900px){
- #inStudio{display:flex!important}#onward small{display:block!important}
- #onward #inPocket{background:none;color:#f8f4e7;box-shadow:inset 0 0 0 1.5px #f8f4e78c}#onward #inPocket:hover{background:#ffffff1f}
-}
+#onward :is(a,button){display:flex;align-items:center;justify-content:center;min-height:48px;padding:9px 26px 10px;border-radius:7px;background:#e4edc9;color:#16281c;font:600 16px/1.3 system-ui,sans-serif;text-decoration:none;white-space:nowrap}
+#onward :is(a,button):hover{background:#fff5dc}#onward :is(a,button):active{background:#d3dfb2}
+#onward button span{font-size:20px;line-height:1}
+@media(prefers-reduced-motion:reduce){#first,#first *,body.intro #world,.arriving>:is(header,section,#quick){transition:none!important}}
 .intro #skip{pointer-events:auto}
 .intro:is(.revealed,.plain) #onward{pointer-events:auto;visibility:visible;opacity:1;transform:translate(-50%,0);transition:opacity .5s,transform .5s}
 /* No WebGL 2: the name and a way in, and nothing that doesn't work. */
-.plain :is(#hint,#line,#onward #inPocket){display:none}.plain #onward #inStudio{display:flex!important}
+.plain :is(#hint,#line){display:none}
 </style></head><body data-tools="bottom">
 <script>if(/\/(index\.html)?$/.test(location.pathname)||/[?&]first\b/.test(location.search)){document.body.classList.add('intro');document.title='Landwright'}</script>
 <div id="first">
@@ -237,7 +232,7 @@ body.intro{background:#0f3f4e}
 <div id="back" role="navigation" aria-label="From earlier visits"><a href="pocket.html" hidden>Your maps</a><a href="studio.html" hidden>Your worlds</a><a href="images.html" hidden>My images</a></div>
 <svg id="hint" viewBox="72 300 256 226" aria-hidden="true"><path fill="none" stroke="#f6ecc6" stroke-width="5" opacity="0" d="M112 482C92 392 142 326 200 326C264 326 312 388 288 462C280 488 256 498 238 486"/><circle r="24" fill="#f6ecc622" stroke="#f3e2ae" stroke-width="1.6" opacity="0"/></svg>
 <p id="line">It’s just water.</p>
-<div id="onward"><a id="inStudio" href="studio.html">Continue in Studio<small>The precise one</small></a><a id="inPocket" href="pocket.html">Continue in Pocket<small>The quick one</small></a></div>
+<div id="onward"><button type="button" id="inPocket">Keep shaping <span aria-hidden="true">→</span></button></div>
 </div>
 <canvas id="world" aria-label="Terrain"></canvas><div id="shade"></div><div id="placenames"></div><dialog id="labeler"><form><label>Place name<input required maxlength="60" autocomplete="off"></label><div><button type="button" id="deleteName">Delete</button><button type="button" id="cancelName">Cancel</button><button>Apply</button></div></form></dialog>
 <header><button id="logo" aria-label="Maps"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 104 56">

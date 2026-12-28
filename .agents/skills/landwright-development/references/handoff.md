@@ -304,12 +304,12 @@ Merged on December 27, 2026. Both pages use the modules in `app/lw/`. Many are t
 - It opens worlds up to 769 points a side.
 - Its footer shows the version, which the desktop app must match. Its modules have no cache revision, so for up to ten minutes after a release a browser may hold on to an old one.
 
-**The front page** (`first-land.mjs`; user, December 27, 2026; [design](https://github.com/mopajazz/landwright/blob/main/docs/superpowers/specs/2026-12-27-first-land-design.md)) promises little and lets the visitor's hand deliver. It is `app/pocket.html` itself, in the class `intro`, at `/`, `/index.html` or with `?first`: open sea, a small wordmark, *It’s just water.* and a ring that hints at a drag. The first drag makes land. After a pause the view pulls back to the whole block. On a computer **Continue in Studio** leads and **Continue in Pocket** stands beside it; on a phone or tablet there is only Pocket (user, December 28, 2026: Studio is the main app, Pocket the quick one).
+**The front page** (`first-land.mjs`; user, December 27, 2026; [design](https://github.com/mopajazz/landwright/blob/main/docs/superpowers/specs/2026-12-27-first-land-design.md)) promises little and lets the visitor's hand deliver. It is `app/pocket.html` itself, in the class `intro`, at `/`, `/index.html` or with `?first`: open sea, a small wordmark, *It’s just water.* and a ring that hints at a drag. The first drag makes land. After a pause the view pulls back to the whole block. **Keep shaping →** brings Pocket’s tools around the same island on every supported device.
 
 - Pocket hands `firstLand()` a small set of functions and asks it before acting on a touch, a key or the wheel. Only one finger or the left button draws. **Nothing is stored before that choice,** and maps already saved are not opened or changed.
 - *Your maps*, *Your worlds* and *My images* show only for someone who has them (`kept.mjs`, which never creates a database by looking). The images page, `app/images.html`, took over *My terrain images* from the old homepage; the pictures are where they were.
 - **Open in Studio**, beside Share on a computer, puts a new copy of the map and its place names in Worlds each time (`to-studio.mjs`). Pocket's own map stays as it is.
-- Continue in Studio sends the island there as a world called *First land*, and Pocket keeps nothing. Where no world can be kept, the island carries on in Pocket.
+- Keep shaping saves one Pocket map. Only Open in Studio creates a separate world.
 - **Studio's picture should match Pocket's** (user, December 28, 2026). Today its sea is flat, its coast stepped and its block has no sides, in both views. Not started.
 - Without WebGL 2 the page is the wordmark and Continue in Studio.
 - jsdom ignores which style rule outranks which. A button that no one could see passed every test, so check this page in a real browser after touching its styles.
