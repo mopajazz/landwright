@@ -40,7 +40,9 @@ export function createShare(doc,{draw,fileName,save}){
   if(!copied)keep();
   const page=win.open(site.url,'_blank');
   if(page)page.opener=null;
-  say((copied?COPIED:SAVED)+(page?'':` Your browser kept the site closed, so open ${site.name} yourself.`));
+  // The desktop app hands the site to the browser and gives no page back.
+  const opened=page||win.location.protocol==='app:';
+  say((copied?COPIED:SAVED)+(opened?'':` Your browser kept the site closed, so open ${site.name} yourself.`));
  }
  async function sendWithApp(){
   try{await browser.share({files:[asFile()]})}

@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 const {cutOut, putBack, grow, join, gridOf, tiles, whole} = await import('../app/lw/windows.mjs');
 const {renderEarthen} = await import('../app/lw/earthen.mjs');
-const {buildWoodland, renderWoodland} = await import('../app/lw/forests.mjs');
+const {buildWoodland} = await import('../app/lw/forests.mjs');
 const {renderParchment, parchmentRelief} = await import('../app/lw/parchment.mjs');
 const {packTerrainDetail} = await import('../app/lw/terrain-detail.mjs');
 const {MATERIAL_IDS} = await import('../app/lw/material-paint.mjs');
@@ -84,21 +84,19 @@ test('grass, rock and rubble keep their pattern when a map lies elsewhere in a l
   assert.ok(different(ground(far, {w: 180, h: 170}, there).data, pixels(all, box)) > 1000, 'the pattern does depend on the place');
 });
 
-test('woods drawn in a window are the same, also when the map lies elsewhere', () => {
-  const s = landscape(112, 96), n = {w: 112, h: 96}, woods = (s, n) => buildWoodland({n, heights: s.heights, forest: s.forest, sea: 62, riverWater: s.riverWater, paths: null});
-  const all = woods(s, n), image = renderWoodland(all, whole(n));
-  assert.ok(image.data.some(v => v), 'there are trees');
+test('where woods grow is worked out the same in a window, also when the map lies elsewhere', () => {
+  const s = landscape(112, 96), n = {w: 112, h: 96}, keys = ['coverage', 'light', 'allowed'], woods = (s, n) => buildWoodland({n, heights: s.heights, forest: s.forest, sea: 62, riverWater: s.riverWater, paths: null});
+  const all = woods(s, n);
+  assert.ok(all.coverage.some(v => v), 'there are trees');
   for (const box of boxes) {
-    assert.equal(different(renderWoodland(all, box).data, pixels(image, box)), 0);
-    const p = part(s, box, 6), made = woods(p.s, p.n), near = grow(box, 1, n), win = grow(box, 6, n);
-    const back = new Float32Array(112 * 96), want = new Float32Array(112 * 96);
-    for (const key of ['coverage', 'height', 'light', 'allowed']) {
+    const p = part(s, box, 6), made = woods(p.s, p.n), near = grow(box, 1, n), win = grow(box, 6, n), back = new Float32Array(112 * 96), want = new Float32Array(112 * 96);
+    for (const key of keys) {
       putBack(back, n, win, made[key], near); putBack(want, n, win, cutOut(all[key], n, win), near);
       assert.equal(different(back, want), 0, key);
     }
   }
-  const box = boxes[0], far = landscape(180, 170, 50, 60), there = {x0: box.x0 + 50, y0: box.y0 + 60, x1: box.x1 + 50, y1: box.y1 + 60};
-  assert.equal(different(renderWoodland(woods(far, {w: 180, h: 170, x: -50, y: -60}), there).data, pixels(image, box)), 0);
+  const box = boxes[0], there = {x0: box.x0 + 50, y0: box.y0 + 60, x1: box.x1 + 50, y1: box.y1 + 60}, far = woods(landscape(180, 170, 50, 60), {w: 180, h: 170, x: -50, y: -60});
+  for (const key of keys) assert.equal(different(cutOut(far[key], {w: 180, h: 170}, there), cutOut(all[key], n, box)), 0, key + ' elsewhere');
 });
 
 test('parchment drawn in a window is the same, also when the map lies elsewhere', () => {

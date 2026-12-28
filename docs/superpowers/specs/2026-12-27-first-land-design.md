@@ -41,7 +41,7 @@ Leading straight to Studio on a computer was tried first. Studio has a flat sea,
 ## The builder's calls
 
 - **One page for both addresses.** The GitHub homepage sends people to it. It builds on #72, which gives the Vercel address its pages from `app/`, so #72 goes in first.
-- **The original editor loses its front door.** The homepage is the only page that leads to `editor.html`. It keeps working at its address and in the desktop app, and its worlds open in Studio, which shares its library.
+- **There is one desktop editor, Studio.** The original's address, `editor.html`, forwards there (#75, December 27, 2026).
 - **My terrain images moves to its own page.** Only the homepage uses it, and people's pictures are stored in their browser. A small *My images* link shows on the new page only for someone who has some.
 - **Coming back.** *Your maps* shows for someone with maps in Pocket, *Your worlds* for someone with worlds in Studio, both if both.
 - **Open in Studio** puts a new copy in Worlds each time and leaves Pocket's map alone, so it never overwrites work done in Studio.

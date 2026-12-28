@@ -1,4 +1,4 @@
-// Landwright desktop: the same editor as the website, in its own window.
+// Landwright desktop: Studio, the same editor as the website, in its own window.
 // One window only, because two copies of the editor would autosave over each
 // other's worlds in the shared library.
 import { app, BrowserWindow, Menu, protocol, screen, session, shell } from 'electron';
@@ -13,7 +13,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 // Packaged builds carry the web files in resources/web; in development they
 // are the repository root, one level up.
 const webRoot = app.isPackaged ? path.join(process.resourcesPath, 'web') : path.resolve(here, '..');
-const START = `${ORIGIN}/editor.html`;
+const START = `${ORIGIN}/app/studio.html`;
 
 protocol.registerSchemesAsPrivileged([PRIVILEGES]);
 

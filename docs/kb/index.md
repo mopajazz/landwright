@@ -5,7 +5,7 @@ User documentation is being compiled alongside the application. These articles d
 | Topic | What you will find |
 | --- | --- |
 | [New worlds and resolution](worlds.md) | Land or Water, older worlds, printing, map images |
-| [Brushes and strength](brushes.md) | Low-strength first strokes, material/footprint independence, opacity, edge protection |
+| [Brushes and strength](brushes.md) | Low-strength first strokes, tool, brush and material, opacity, edge protection |
 | [Paths and rivers](routes.md) | Drawing rivers and paths, creeks, the droplet, drying, older maps and Reflow |
 | [Forests and clearings](forests.md) | Density painting, terrain eligibility, layers, breeze and save/export behavior |
 | [Projects and troubleshooting](projects.md) | The Worlds library, backup files, exports, Recently deleted, common problems |
