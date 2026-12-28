@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MATERIAL_IDS, encodeMaterialCoverage, decodeMaterialCoverage, validateMaterialCoverage, applyMaterialCoverage } from '../material-paint.mjs';
+import './support/app-modules.mjs';
+const {MATERIAL_IDS, encodeMaterialCoverage, decodeMaterialCoverage, validateMaterialCoverage, applyMaterialCoverage}=await import('../app/lw/material-paint.mjs');
 
 test('canonical compact roundtrip, including a full map', () => {
   assert.deepEqual(MATERIAL_IDS, [1,2,3,5,6,7,8,9,10,11,12]);

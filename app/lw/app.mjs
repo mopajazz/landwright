@@ -182,7 +182,7 @@ function updateWater(time){
    if(carving()&&erodeSession()>CARVE_EPS){carved=true;terrainEdited=true;}
    // Reduced motion: the sea takes any ground it newly reaches at once, and
    // everything else settles quickly instead of animating.
-   if(motionQuery?.matches&&field.awake)field.settleSea(heights);
+   if(motionQuery?.matches&&field.awake){const reached=field.settleSea(heights);waterBox=join(waterBox,reached);flowBox=join(flowBox,reached);}
    // Creeks running on their own need far fewer steps than an edit in progress.
    const steady=!session&&!pouring&&!wandStroke&&!releases.length;
    const steps=motionQuery?.matches?MAX_STEPS*6:steady?STEADY_STEPS:MAX_STEPS,budget=motionQuery?.matches?FLOW_BUDGET*2:FLOW_BUDGET;

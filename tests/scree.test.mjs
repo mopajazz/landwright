@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {renderEarthen, screeDeposit} from '../earthen.mjs';
-import {MATERIAL_IDS} from '../material-paint.mjs';
+import './support/app-modules.mjs';
+const {renderEarthen, screeDeposit}=await import('../app/lw/earthen.mjs');
+const {MATERIAL_IDS}=await import('../app/lw/material-paint.mjs');
 
 const C = MATERIAL_IDS.length, SCREE = MATERIAL_IDS.indexOf(8);
 // A world painted entirely with Scree, rendered at four pixels per cell as the map does.
@@ -10,7 +11,7 @@ function render(w, h, heightAt = () => 120) {
   for (let i = 0; i < cells; i++) { weights[i * C + SCREE] = 255; heights[i] = heightAt(i % w, Math.floor(i / w)); }
   const baseColors = new Uint8ClampedArray(cells * 4);
   for (let i = 0; i < cells; i++) baseColors.set([145, 137, 121, 255], i * 4);
-  return renderEarthen({n: w === h ? w : n, resolution: w * 4, sea: 20, heights, baseColors, paintAlpha: new Float32Array(cells).fill(1), weights});
+  return renderEarthen({n: w === h ? w : n, scale: 4, sea: 20, heights, baseColors, paintAlpha: new Float32Array(cells).fill(1), weights});
 }
 const px = (r, x, y) => { const o = (y * r.width + x) * 4; return [r.data[o], r.data[o + 1], r.data[o + 2]]; };
 function windowDiff(r, ax, ay, bx, by, size) {

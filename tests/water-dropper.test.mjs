@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as water from '../water-dropper.mjs';
+import './support/app-modules.mjs';
+const water=await import('../app/lw/water-dropper.mjs');
 
 test('a drop fills connected low ground at one surface level without carving',()=>{
   const n=8, bed=new Float32Array(n*n).fill(80), seed=3*n+3;

@@ -1,12 +1,14 @@
-// Land drawn on a Water start in the Pages editor, frame by frame.
+// Land drawn on a Water start in Studio, frame by frame, on a slow computer.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import './support/app-modules.mjs';
 import fs from 'node:fs/promises';
 import {JSDOM} from 'jsdom';
+import {pageErrors} from './support/page-clock.mjs';
 
 const N=256,SEA=62,FRAME=1000/60;
-const dom=new JSDOM(await fs.readFile(new URL('./support/original-editor.html',import.meta.url),'utf8'),{url:'https://example.test/'});
-const w=dom.window,doc=w.document,$=id=>doc.getElementById(id);
+const dom=new JSDOM(await fs.readFile(new URL('../app/studio.html',import.meta.url),'utf8'),{url:'https://example.test/'});
+const w=dom.window,errors=pageErrors(w),doc=w.document,$=id=>doc.getElementById(id);
 w.HTMLCanvasElement.prototype.getContext=type=>type!=='2d'?null:new Proxy({createImageData:(x,y)=>({width:x,height:y,data:new Uint8ClampedArray(x*y*4)}),getImageData:(x,y,a,b)=>({data:new Uint8ClampedArray(a*b*4)})},{get:(o,k)=>o[k]??(()=>{})});
 w.HTMLCanvasElement.prototype.toDataURL=()=>'data:image/png;base64,'+'A'.repeat(80);
 w.HTMLCanvasElement.prototype.setPointerCapture=()=>{};
@@ -19,8 +21,8 @@ Object.defineProperty(doc,'hidden',{get:()=>false});
 // when puddles used to stay. So looking at the clock takes a little time here.
 let now=1000,spent=0,asked=0,frames=new Map;
 Object.defineProperty(performance,'now',{configurable:true,value:()=>now+(spent+=2.5)});
-Object.assign(globalThis,{requestAnimationFrame:f=>{frames.set(++asked,f);return asked;},cancelAnimationFrame:id=>frames.delete(id),document:doc,localStorage:w.localStorage,devicePixelRatio:1,ResizeObserver:class{observe(){}}});
-const app=await import('../app.mjs?water-start');
+Object.assign(globalThis,{ImageData:class{constructor(data,width,height){Object.assign(this,{data,width,height})}},requestAnimationFrame:f=>{frames.set(++asked,f);return asked;},cancelAnimationFrame:id=>frames.delete(id),document:doc,localStorage:w.localStorage,devicePixelRatio:1,ResizeObserver:class{observe(){}}});
+const app=await import('../app/lw/app.mjs?water-start');
 await app.worldsReady();
 function turn(ms){for(const end=now+ms;now<end-1e-6;){now=Math.min(end,now+FRAME);spent=0;const run=[...frames.values()];frames=new Map;for(const f of run)f(now);}}
 const scale=(768-96)/N,pointer=(type,x,y)=>$('map')['on'+type](Object.assign(new w.MouseEvent(type,{button:0,bubbles:true,clientX:(1024-N*scale)/2+x*scale,clientY:(768-N*scale)/2-4+y*scale}),{pointerId:1,pointerType:'mouse'}));
@@ -56,7 +58,4 @@ test('it is dry at once for people who prefer less motion',()=>{
  assert.equal(land().wet,0);motion.matches=false;
 });
 
-test('both editors use the same water',async()=>{
- const read=async file=>(await fs.readFile(new URL(file,import.meta.url),'utf8')).replace(/(['"])(?:lw|\.)\/([a-z0-9-]+\.mjs)(?:\?v=[\d.]+)?\1/g,'$2');
- assert.equal(await read('../water-field.mjs'),await read('../app/lw/water-field.mjs'));
-});
+test('the page threw no errors',()=>assert.deepEqual(errors,[]));

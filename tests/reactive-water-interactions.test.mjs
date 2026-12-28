@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import './support/app-modules.mjs';
 import fs from 'node:fs/promises';
 import {JSDOM} from 'jsdom';
+import {pageErrors} from './support/page-clock.mjs';
 
 test('a held Lower stroke sends the sea spreading into the basin only through the cut', async () => {
   const size=128;
@@ -11,10 +13,12 @@ test('a held Lower stroke sends the sea spreading into the basin only through th
     if(x>=25&&x<31&&y>=38&&y<=82)return 63.5;
     return 77;
   });
-  const html=await fs.readFile(new URL('./support/original-editor.html',import.meta.url),'utf8');
+  const html=await fs.readFile(new URL('../app/studio.html',import.meta.url),'utf8');
   const {window:w}=new JSDOM(html,{url:'https://example.test/',pretendToBeVisual:true});
-  const d=w.document, $=id=>d.getElementById(id), pending=new Map();
+  const errors=pageErrors(w),d=w.document, $=id=>d.getElementById(id), pending=new Map();
   let id=0, time=0, visibleWater, hidden=false;
+  // Frames and the brush's own timing read one clock, which only frames move.
+  Object.defineProperty(performance,'now',{configurable:true,value:()=>time});
   Object.defineProperty(d,'hidden',{get:()=>hidden});
   const request=cb=>{pending.set(++id,cb);return id;};
   const cancel=handle=>pending.delete(handle);
@@ -42,14 +46,14 @@ test('a held Lower stroke sends the sea spreading into the basin only through th
   const motion=new w.EventTarget();
   motion.matches=false;
   Object.assign(w,{requestAnimationFrame:request,cancelAnimationFrame:cancel,matchMedia:()=>motion});
-  Object.assign(globalThis,{
-    document:d,localStorage:w.localStorage,devicePixelRatio:1,requestAnimationFrame:request,
+  Object.assign(globalThis,{ImageData:class{constructor(data,width,height){Object.assign(this,{data,width,height})}},
+    document:d,localStorage:w.localStorage,devicePixelRatio:1,requestAnimationFrame:request,cancelAnimationFrame:cancel,
     ResizeObserver:class{observe(){}}
   });
   localStorage.setItem('worldpainter-project',JSON.stringify({
     version:2,size,name:'Channel cut',heights,paint:heights.map(()=>0),sea:62,water:true
   }));
-  await import('../app.mjs');
+  await import('../app/lw/app.mjs');
 
   const alpha=(x,y)=>visibleWater?.[(y*size+x)*4+3]??0;
   const select=s=>d.querySelector(s).click();
@@ -62,7 +66,7 @@ test('a held Lower stroke sends the sea spreading into the basin only through th
   assert.equal(alpha(75,62),0);
 
   select('[data-tool="lower"]');
-  select('[data-brush="hard"]');
+  select('[data-brush="sharp"]');
   $('strength').value='100';
   $('size').value='12';
   stroke('pointerdown');
@@ -91,6 +95,8 @@ test('a held Lower stroke sends the sea spreading into the basin only through th
   $('undo').click();
   frame();
   stroke('pointerdown');
+  for(let i=0;i<120&&alpha(32,62)!==255;i++)frame();
+  assert.equal(alpha(75,62),0,'the water is still on its way');
   motion.matches=true;
   motion.dispatchEvent(new w.Event('change'));
   frame();
@@ -100,5 +106,6 @@ test('a held Lower stroke sends the sea spreading into the basin only through th
   frame();
   assert.equal(visibleWater,null);
   await new Promise(resolve=>setTimeout(resolve,650));
+  assert.deepEqual(errors,[],'no errors in the page');
   w.close();
 });

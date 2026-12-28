@@ -1,13 +1,14 @@
 import{test}from'node:test';
 import assert from'node:assert/strict';
+import './support/app-modules.mjs';
 import fs from'node:fs/promises';
 import{JSDOM}from'jsdom';
 import{fakeIndexedDB}from'./support/fake-indexeddb.mjs';
 import{bootApp,legacyProject}from'./support/boot-app.mjs';
-import{openLibrary,worldMeta}from'../library.mjs';
-import{TOURS,createTours}from'../tours.mjs';
+const {openLibrary,worldMeta}=await import('../app/lw/library.mjs');
+const {TOURS,createTours}=await import('../app/lw/tours.mjs');
 
-const editorHtml=await fs.readFile(new URL('./support/original-editor.html',import.meta.url),'utf8');
+const editorHtml=await fs.readFile(new URL('../app/studio.html',import.meta.url),'utf8');
 const memoryStorage=()=>{const m=new Map();return{getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k)};};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 

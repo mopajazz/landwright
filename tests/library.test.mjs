@@ -1,7 +1,8 @@
 import{test}from'node:test';
 import assert from'node:assert/strict';
-import{openLibrary,worldMeta,activeWorlds,deletedWorlds,sortWorlds,copyName,isExpired,daysLeft,relativeTime,formatBytes,TRASH_DAYS}from'../library.mjs';
-import{libraryFootText}from'../library-view.mjs';
+import './support/app-modules.mjs';
+const {openLibrary,worldMeta,activeWorlds,deletedWorlds,sortWorlds,copyName,isExpired,daysLeft,relativeTime,formatBytes,TRASH_DAYS}=await import('../app/lw/library.mjs');
+const {libraryFootText}=await import('../app/lw/library-view.mjs');
 import{fakeIndexedDB}from'./support/fake-indexeddb.mjs';
 
 const project=(name,size=128)=>({version:9,name,size,heights:Array(size*size).fill(80)});

@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import './support/app-modules.mjs';
 import {inflateSync} from 'node:zlib';
-import {encodeHeightmap16, decodeHeightmap16, heightmapSize} from '../heightmap.mjs';
+const {encodeHeightmap16, decodeHeightmap16, heightmapSize}=await import('../app/lw/heightmap.mjs');
 
 test('heightmap is a grayscale 16-bit PNG with big-endian samples and a rectangular round trip', async () => {
   const heights = Float32Array.from({length: 256 * 256}, (_, i) => i / 257);

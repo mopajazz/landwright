@@ -1,8 +1,9 @@
 import{test}from'node:test';
 import assert from'node:assert/strict';
+import './support/app-modules.mjs';
 import{fakeIndexedDB}from'./support/fake-indexeddb.mjs';
 import{bootApp,legacyProject}from'./support/boot-app.mjs';
-import{openLibrary}from'../library.mjs';
+const {openLibrary}=await import('../app/lw/library.mjs');
 
 // One app, booted with a single-slot save from v2.12 and a working browser database.
 const idb=fakeIndexedDB();

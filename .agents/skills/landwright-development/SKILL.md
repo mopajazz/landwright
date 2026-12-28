@@ -19,16 +19,18 @@ Landwright is a minimalist cartographic terrain editor with complexity behind a 
 
 ## Find the contract
 
+Modules are in `app/lw/`.
+
 | Work | Read first |
 | --- | --- |
-| Tools, shortcuts, brushes | handoff §4.2–4.3; `app.mjs`, `terrain.mjs`, `brushes.mjs` |
-| Materials and forest | §4.4; `earthen.mjs`, `material-paint.mjs`, `forests.mjs`, `studies/earthen/` |
-| Water (ocean, rivers, fills, pours) | §4.5; `reactive-water.mjs`, `routes.mjs`, `water-dropper.mjs` |
+| Tools, shortcuts, brushes | handoff §4.2–4.3, §4.9; `app.mjs`, `brush-shapes.mjs`, `strokes.mjs`, `terrain.mjs` |
+| Materials and forest | §4.4; `earthen.mjs`, `material-paint.mjs`, `forests.mjs`, `studio-woods.mjs`, `studies/earthen/` |
+| Water (ocean, rivers, fills, pours) | §4.5; `water-field.mjs`, `river-wand.mjs`, `erosion.mjs`, `routes.mjs`, `water-dropper.mjs` |
 | Routes | §4.6; `routes.mjs`, `editor.mjs` |
-| Views, layers, Walk, close zoom | §4.7; `walk.mjs`, `terrain-detail.mjs` |
-| Living World and clouds | §4.8; `living.mjs` |
-| Layout and UI | §4.9, §5; `index.html`, `theme.css`, `ui.mjs` |
-| Rendering and performance | §6; `terrain3d.mjs`, `gpu-terrain.mjs`, `raster-cache.mjs`, `docs/terrain-resolution-512.md` |
+| Views, layers, close zoom | §4.7; `terrain-detail.mjs` |
+| Studio and Pocket | §4.9; `app/studio.html`, `app/pocket.html` |
+| Layout and UI | §5; `app/studio.html`, `ui.mjs`; homepage: `index.html`, `landing.css` |
+| Rendering and performance | §6; `terrain3d.mjs`, `gpu-terrain.mjs`, `map-picture.mjs`, `windows.mjs`, `docs/terrain-resolution-512.md` |
 | Saves, undo, exports | §7–8; `editor.mjs` |
 | Tests and release | §9 |
 | Parked and deferred topics | §12 |
@@ -42,8 +44,8 @@ Landwright is a minimalist cartographic terrain editor with complexity behind a 
 - Keep rendering, cursor projection and picking on the same effective surface.
 - Validate imports and route work budgets before mutating the project; never replay saved carving on load.
 - Rasterize on scheduled frames, not pointer events.
-- Living World tests need queued animation frames (see `tests/living-interactions.test.mjs`).
-- Bump the `?v=` cache revision everywhere at once for runtime releases.
+- Brushes work while held, so page tests need a clock they can turn (`tests/support/page-clock.mjs`).
+- For runtime releases, set the version in Studio's footer, `desktop/package.json` and `desktop/package-lock.json`.
 - Settlements are **parked**, not cancelled. Do not reintroduce a settlement panel, stamp tool or selection cards; discuss any return with the user first (handoff §12).
 
 ## Finish the change

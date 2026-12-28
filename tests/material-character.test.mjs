@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {EARTHEN_MATERIALS,renderEarthen} from '../earthen.mjs';
-import {MATERIAL_IDS} from '../material-paint.mjs';
-import {MATERIAL_CHARACTER,NEUTRAL_CHARACTER,characterByte,applyCharacter,encodeCharacter,decodeCharacter} from '../material-character.mjs';
-import {normalizeProject} from '../editor.mjs';
+import './support/app-modules.mjs';
+const {EARTHEN_MATERIALS,renderEarthen}=await import('../app/lw/earthen.mjs');
+const {MATERIAL_IDS}=await import('../app/lw/material-paint.mjs');
+const {MATERIAL_CHARACTER,NEUTRAL_CHARACTER,characterByte,applyCharacter,encodeCharacter,decodeCharacter}=await import('../app/lw/material-character.mjs');
+const {normalizeProject}=await import('../app/lw/editor.mjs');
 
 function scene(id,character){
   const n=16,size=n*n,channels=MATERIAL_IDS.length;

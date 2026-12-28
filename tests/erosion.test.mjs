@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createWaterField} from '../water-field.mjs';
-import {erodeField, slump, settleSuspended, talusSlope, EROSION_LEVELS} from '../erosion.mjs';
+import './support/app-modules.mjs';
+const {createWaterField}=await import('../app/lw/water-field.mjs');
+const {erodeField, slump, settleSuspended, talusSlope, EROSION_LEVELS}=await import('../app/lw/erosion.mjs');
 
 // A valley falling east to the sea at the map edge, with water released at its head.
 function valley(n, fall) {

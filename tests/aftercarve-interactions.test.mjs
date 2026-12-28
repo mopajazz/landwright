@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import './support/app-modules.mjs';
 import fs from 'node:fs/promises';
 import {JSDOM} from 'jsdom';
+import {pageErrors} from './support/page-clock.mjs';
 
 // A visible page with frames we advance by hand, so the River's water can keep
 // running (and carving) after the pointer is released.
@@ -9,10 +11,12 @@ test('River water keeps carving after release, inside the same undo step', async
   const size=128;
   // A slope falling west to a sea strip, so stroke water runs downhill.
   const heights=Array.from({length:size*size},(_,i)=>{const x=i%size;return x<6?40:Math.min(150,64+x*.7);});
-  const html=await fs.readFile(new URL('./support/original-editor.html',import.meta.url),'utf8');
+  const html=await fs.readFile(new URL('../app/studio.html',import.meta.url),'utf8');
   const {window:w}=new JSDOM(html,{url:'https://example.test/',pretendToBeVisual:true});
-  const d=w.document,$=id=>d.getElementById(id),pending=new Map();
+  const errors=pageErrors(w),d=w.document,$=id=>d.getElementById(id),pending=new Map();
   let id=0,time=0;
+  // Frames and the brush's own timing read one clock, which only frames move.
+  Object.defineProperty(performance,'now',{configurable:true,value:()=>time});
   Object.defineProperty(d,'hidden',{get:()=>false});
   const request=cb=>{pending.set(++id,cb);return id;};
   const cancel=handle=>pending.delete(handle);
@@ -23,9 +27,9 @@ test('River water keeps carving after release, inside the same undo step', async
   const map=$('map');Object.defineProperties(map,{clientWidth:{value:1024},clientHeight:{value:768}});
   const motion=new w.EventTarget();motion.matches=false;
   Object.assign(w,{requestAnimationFrame:request,cancelAnimationFrame:cancel,matchMedia:()=>motion});
-  Object.assign(globalThis,{document:d,localStorage:w.localStorage,devicePixelRatio:1,requestAnimationFrame:request,ResizeObserver:class{observe(){}}});
+  Object.assign(globalThis,{ImageData:class{constructor(data,width,height){Object.assign(this,{data,width,height})}},document:d,localStorage:w.localStorage,devicePixelRatio:1,requestAnimationFrame:request,cancelAnimationFrame:cancel,ResizeObserver:class{observe(){}}});
   localStorage.setItem('worldpainter-project',JSON.stringify({version:2,size,name:'Slope',heights,paint:heights.map(()=>0),sea:62,water:true}));
-  const app=await import('../app.mjs');
+  const app=await import('../app/lw/app.mjs');
   const state=()=>JSON.parse(JSON.stringify(app.projectState()));
   const scale=(768-96)/size,at=(x,y)=>({clientX:(1024-size*scale)/2+x*scale,clientY:(768-size*scale)/2-4+y*scale,button:0});
   const send=(type,x,y)=>map['on'+type](new w.MouseEvent(type,at(x,y)));
@@ -94,7 +98,7 @@ test('River water keeps carving after release, inside the same undo step', async
   $('size').value='16';$('size').dispatchEvent(new w.Event('input'));
   frame(300);
   const flat=state().heights,peak=40*size+60;
-  send('pointerdown',60,40);for(let k=0;k<6;k++)send('pointermove',60,40);send('pointerup',60,40);
+  send('pointerdown',60,40);frame(6);send('pointerup',60,40);
   const justAfter=app.liveBed()[peak];
   let highest=justAfter;for(let k=0;k<70;k++){frame();highest=Math.max(highest,app.liveBed()[peak]);}
   const landed=app.liveBed()[peak],final=state().heights[peak];
@@ -102,10 +106,11 @@ test('River water keeps carving after release, inside the same undo step', async
   assert.ok(final>flat[peak]+.05,'the stroke raised the ground');
   assert.ok(justAfter<final-.05,`just after release it is still rising (${justAfter.toFixed(2)} of ${final.toFixed(2)})`);
   assert.ok(Math.abs(landed-final)<.002,'a moment later it has arrived');
-  send('pointerdown',60,40);send('pointerup',60,40);
+  send('pointerdown',60,40);frame(6);send('pointerup',60,40);
   $('undo').click();
   assert.ok(Math.abs(state().heights[peak]-final)<.002,'undoing the second stroke returns to the first one\'s full height');
   $('undo').click();
   assert.deepEqual(state().heights,flat,'one more undo removes the first rise');
+  assert.deepEqual(errors,[],'no errors in the page');
   w.close();
 });

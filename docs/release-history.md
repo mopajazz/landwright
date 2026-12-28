@@ -873,3 +873,12 @@ Studio started Raise and Lower at 45%, and since v2.22.0 the homepage leads ther
 
 - Raise and Lower start at 25%. Smooth and Flatten keep 45%: each pair already remembered its own Strength, though the guides said that all four shared one. Pocket is unchanged.
 - Raise on flat ground, Soft, size 24, in headless Chromium, at 10%, 25% and 45%: a one-second stroke lifts the land 5.3, 11.7 and 21.2 blocks; holding still for two seconds 18.1, 46.1 and 82.2.
+
+## v2.22.2 the original editor's files are gone, December 28, 2026
+
+Thirty-four modules, two style sheets, three unused pictures, the old page kept for tests and four tests that only described it were removed from the repository ([#77](https://github.com/mopajazz/landwright/pull/77)). `editor.html` still forwards to Studio. The original's other tests now run against Studio and `app/lw/`, adapted where Studio works differently: four brushes instead of seven, brushes that work while held, one drawing of the ground per box instead of a raster cache, no print dialog.
+
+- **A fault this found in Studio:** with *reduce motion* switched on in the operating system, cutting a channel from the sea into a basin filled the basin at once, but the map did not show the water until something else redrew it. Studio redraws only where water moved, and the sea can reach far beyond that. `settleSea` in `app/lw/water-field.mjs` now says which cells it reached, and they are drawn.
+- **The River stroke profile** (`studies/river-stroke-profile/`) measures Studio. Its committed numbers are still the original's.
+- Not carried over, because Studio has nothing of the kind: the raster cache, the old noise-texture woodland, strokes limited to a height per pass, and the Hard, Coastline and Grain brushes by name. Tests of Studio's own replacements were there already.
+- **Checked:** in headless Chromium the homepage, Studio, Pocket, `editor.html` and the earthen study open without errors or missing files. The water fault shows on v2.22.1 and not on v2.22.2. In Electron on Linux the desktop app opens and takes a stroke, from source and as an unpacked build (54 files, as before). **Not tried:** Windows, macOS and a real graphics card.
