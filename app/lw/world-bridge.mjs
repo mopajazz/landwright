@@ -13,6 +13,9 @@ export function fromStudio(raw){
  const src=normalizeProject(raw)
  const weights=loadProjectMaterials(src.surfaceMaterials,256,src.version)
  const character=decodeCharacter(src.surfaceCharacter,256)
+ return {src,raw,weights,character,...landscapeCoats(src,weights,character),h:Float32Array.from(src.heights)}
+}
+export function landscapeCoats(src,weights,character){
  const p=new Float32Array(L),base=new Uint32Array(L),alpha=new Uint8Array(L).fill(255),extra=new Map()
  for(let i=0;i<L;i++){
   if(!src.paintAlpha[i])continue
@@ -27,7 +30,7 @@ export function fromStudio(raw){
   p[i]=parts[0]&65535;alpha[i]=parts[0]>>>24;base[i]=parts[1]||0
   if(parts.length>2)extra.set(i,parts.slice(2))
  }
- return {src,raw,weights,character,p,base,alpha,extra,h:Float32Array.from(src.heights)}
+ return {p,base,alpha,extra}
 }
 export function toStudio({name,bed,paint,base,alpha,extra,forest,source,sea=62,floor=20,ceiling=190}){
  const old=source?.src

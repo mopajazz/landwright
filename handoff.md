@@ -295,6 +295,8 @@ Merged on December 27, 2026. Both pages use the modules in `app/lw/`. Many are t
 
 **Studio** is described by §4.1–4.8, which were written for the original editor; its modules are the ones of the same name in `app/lw/`. Where the two differ, this section holds:
 
+- **Studio terrain preview** uses the same WebGL 2 landscape as Pocket (`landscape.mjs`) in both main views of a 256 × 256 terrain map with water, shading, elevation and surface enabled. Studio adds simulated water levels, contours and a projected grid. Other sizes, alternate views, exports and the thumbnail retain their existing renderers. Test brush responsiveness and check the colours on the same map before release.
+- **Raise** starts Rough. A deliberate brush selection stays in hand across Studio tools. Pocket respects each saved preset.
 - **Brushes** (`brush-shapes.mjs`, `strokes.mjs`, shared with Pocket): Soft, Sharp, Rough and Scattered, each with a picture made by the brush itself, plus the switches **Square** and **Straight line**. River, Land and Smooth use their own plain brush.
 - Raise and Lower keep building, and Smooth and Flatten keep working, while the button is held. All four share one Strength, 45% to begin with (§4.3's two groups, 8% and 35%, were the original's).
 - **Paint** shows Size, Opacity and the paint's own dial, then brushes and paints. *Shift erases* has its own line below them when there is more than one thing to erase. From December 24 to 27, 2026 a closed row called **More** held these settings, and the user took the dials for gone. **Do not put a dial behind a closed row again.** Windows up to 820 px high, such as a school Chromebook's, get closer spacing so that the dials and paints fit (`max-height` rule in `app/studio.html`).
