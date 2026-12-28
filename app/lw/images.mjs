@@ -1,33 +1,6 @@
-import {listLibraryImages,saveLibraryImage} from './image-library.mjs';
+// The images page: pictures of maps and terrain that people keep in this browser.
+import {listLibraryImages,saveLibraryImage} from 'lw/image-library.mjs';
 const $ = id => document.getElementById(id);
-const film = document.querySelector('video');
-const filmTitle = $('film-title');
-const filmChapters = [
-  { start: 0, title: 'Raising a ridge' },
-  { start: 4.35, title: 'Smoothing the ridge' },
-  { start: 9.3, title: 'Painting a forest' },
-  { start: 13.5, title: 'Cutting the shoreline' },
-  { start: 17.3, title: 'Water finds the channel' },
-  { start: 21.1, title: 'Painting exposed rock' },
-  { start: 24.9, title: 'Exploring the terrain in 3D' },
-  { start: 28.4, title: 'Viewing the map in Parchment' },
-];
-function syncFilmTitle() {
-  const title = filmChapters.findLast(chapter => film.currentTime >= chapter.start).title;
-  if (filmTitle.textContent !== title) filmTitle.textContent = title;
-}
-film.addEventListener('timeupdate', syncFilmTitle);
-film.addEventListener('seeked', syncFilmTitle);
-const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-function motionLabel(){
-  $('motion').textContent=film.paused?'Play':'Pause';
-  $('motion').setAttribute('aria-label',$('motion').textContent+' terrain film');
-}
-function play(){film.play().catch(motionLabel)}
-film.onplay=film.onpause=motionLabel;
-$('motion').onclick=()=>film.paused?play():film.pause();
-if(!reduced.matches)play();
-reduced.addEventListener('change',()=>{if(reduced.matches)film.pause()});
 const dialog=document.querySelector('dialog');
 let fullURL,thumbURLs=[];
 $('close').onclick=()=>dialog.close();

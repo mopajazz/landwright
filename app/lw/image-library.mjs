@@ -1,9 +1,10 @@
-// The landing page keeps added images in this browser.
+// The images page keeps added pictures in this browser.
+export const IMAGE_DB='landwright-images',IMAGE_STORE='images';
 let connection;
 function imageDatabase() {
   if (!connection) connection = new Promise((resolve,reject) => {
-    const request = indexedDB.open('landwright-images',1);
-    request.onupgradeneeded = () => request.result.createObjectStore('images',{keyPath:'id'});
+    const request = indexedDB.open(IMAGE_DB,1);
+    request.onupgradeneeded = () => request.result.createObjectStore(IMAGE_STORE,{keyPath:'id'});
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => { connection = null; reject(request.error); };
   });
@@ -20,8 +21,8 @@ export async function saveLibraryImage(blob,name) {
   const thumb = await new Promise(resolve => canvas.toBlob(resolve,'image/png'));
   const db = await imageDatabase();
   return new Promise((resolve,reject) => {
-    const tx=db.transaction('images','readwrite');
-    tx.objectStore('images').put({id:crypto.randomUUID(),name,created:Date.now(),blob,thumb:thumb||blob});
+    const tx=db.transaction(IMAGE_STORE,'readwrite');
+    tx.objectStore(IMAGE_STORE).put({id:crypto.randomUUID(),name,created:Date.now(),blob,thumb:thumb||blob});
     tx.oncomplete=resolve;
     tx.onabort=()=>reject(tx.error);
   });
@@ -29,7 +30,7 @@ export async function saveLibraryImage(blob,name) {
 export async function listLibraryImages() {
   const db = await imageDatabase();
   return new Promise((resolve,reject) => {
-    const request=db.transaction('images').objectStore('images').getAll();
+    const request=db.transaction(IMAGE_STORE).objectStore(IMAGE_STORE).getAll();
     request.onsuccess=()=>resolve(request.result.sort((a,b)=>b.created-a.created));
     request.onerror=()=>reject(request.error);
   });

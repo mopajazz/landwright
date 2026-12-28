@@ -6,9 +6,11 @@ import fs from 'node:fs/promises';
 import {JSDOM} from 'jsdom';
 const read=name=>fs.readFile(new URL('../'+name,import.meta.url),'utf8');
 
-test('the homepage opens Studio, through New world',async()=>{
+test('the homepage opens on the water, which leads to Studio before Pocket',async()=>{
  const links=[...(await read('index.html')).matchAll(/href="([^"]*\.html[^"]*)"/g)].map(m=>m[1]);
- assert.deepEqual(links,['./app/studio.html?new','./app/studio.html?new']);
+ assert.ok(links.length);for(const to of links)assert.match(to,/^(\.\/)?app\/pocket\.html\?first$/);
+ const on=new JSDOM(await read('app/pocket.html')).window.document.querySelectorAll('#onward a');
+ assert.deepEqual([...on].map(a=>a.getAttribute('href')),['studio.html','pocket.html']);
 });
 
 test('the address of the original editor forwards to Studio and keeps what follows it',async()=>{

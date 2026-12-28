@@ -826,6 +826,14 @@ The user: "i need the elevation indicator out of the way. with all the negative 
 - Up to 599 px wide the mark now stands for the name (it was 520), which leaves the number room on a small phone on its side. Short messages stand a little lower on an upright phone, so that they don't meet the number.
 - Checked in headless Chromium on thirteen screens from 320 × 568 to 1280 × 800, with the tools in all three places: off the map while the whole map is in view, and on top of nothing. Zoomed in on an upright phone there is no black there, and it lies over the map, against the bar. **Not tried:** a real phone.
 
+### Studio and Pocket together at the Vercel address
+
+The user: "Update Studio on Vercel too. Assume that if changes apply to studio and pocket that they should always be updated."
+
+- landwright.vercel.app had an older Studio (v2.19.2): four sizes, shapes, premade worlds and Print. It now has the same Studio and Pocket as the GitHub site.
+- Checked first, in one browser at that address: maps made in the old Studio (128 square, 192 × 136 and 181 × 256, from three premade worlds) open in the new one, with heights and all other stored fields identical.
+- The front page keeps its look. Its Quick start told people to start with a "square 256 × 256 world" and to export a `.world.json` file; it now says Land or Water, and Save a copy.
+
 ### Studio: the dials back in view
 
 The user reported the opacity dials as "completely gone", and the texture dials with them. Nothing had stopped working: on December 24 both went behind a closed row, More, to make room for the paints.
@@ -844,6 +852,15 @@ The user: "The trees in studio look terrible...please fix". Studio drew woodland
 - **Pocket is unchanged.** The shared forest module, before and after, gives identical trees and shade on a 256 × 256 map.
 - **Speed** in headless Chromium with software graphics, one run each, main-thread ms before → after on a map with three woods: paint Forest at size 24 2650 → 3043, at size 80 5442 → 5722, Raise under trees 6446 → 7475, undo 495 → 699, pan up close 3752 → 4343, orbit in 3D 3268 → 4227, paint Forest in 3D 4854 → 6497. Slowest frames were within about 70 ms of the old ones. Not measured on a real graphics card or a Chromebook.
 - **Fallbacks**, looked at in headless Chromium: without WebGL 2, and without WebGL at all, the crowns are drawn on the ground. A 512 × 384 world works in 2D and 3D. **Not tried:** a real graphics card, a real Chromebook, touch, high-density screens.
+
+### The front page is water (December 27, 2026)
+
+The old homepage showed a film and two links, and the app then opened on two flat swatches. The user wanted a page that under-promises and over-delivers, and chose the words, the hint, and on December 28 the two ways on: Studio, the main app, and Pocket.
+
+- Studio has a flat sea, a stepped coast and no cut sides, even in 3D, so the island gets plainer when it opens there. Matching the two is the next piece of work.
+- The user tried a playable study on their phone: the first drag was smooth. **Not tried on a school Chromebook.**
+- Walked through in headless Chromium at 390 × 844, 844 × 390, 1366 × 768 and 1920 × 1080, with reduced motion, without WebGL, with a pinch during the first drag, and turning the phone before carrying on.
+- The front pages before this one are in the history: `index.html` and `app/index.html`.
 
 ### Deployment checks before v2.21.0
 

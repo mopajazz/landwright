@@ -1,0 +1,20 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "",
+  "buildCommand": "",
+  "outputDirectory": ".",
+  "routes": [
+    {
+      "src": "/(.*)",
+      "headers": {
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "strict-origin-when-cross-origin"
+      },
+      "continue": true
+    },
+    { "src": "/(?:index\\.html)?", "dest": "/app/pocket.html" },
+    { "src": "/(studio|pocket|images)(?:\\.html)?", "dest": "/app/$1.html" },
+    { "src": "/lw/(.*)", "dest": "/app/lw/$1" }
+  ]
+}

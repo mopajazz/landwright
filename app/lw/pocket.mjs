@@ -22,6 +22,10 @@ import {createCrowns,FIR_FOOT} from 'lw/pocket-crowns.mjs'
 import {createForest,mapBeds,PLANT,DETAIL,SUN} from 'lw/pocket-forest.mjs'
 import {mapStore,startHeights} from 'lw/pocket-maps.mjs'
 import {bringBack,grownReader} from 'lw/pocket-grown.mjs'
+import {firstLand,withoutGraphics} from 'lw/first-land.mjs'
+// On the front page the tools are out of sight, and first-land.mjs has a say in what a
+// touch, a key and the wheel do.
+let first=document.body.classList.contains('intro')?{}:null,storing=!first
 let viewID=0
 let extraCoats=new Map()
 let bed=new Float32Array(L),paint=new Float32Array(L),baseCoat=new Uint32Array(L),coverage=new Uint8Array(L).fill(255)
@@ -99,13 +103,15 @@ function showMap(s){labels=s.labels||[];special="";
  if(s.base){baseCoat.set(s.base);coverage.set(s.alpha);extraCoats=s.extra}
 }
 bed.set(startHeights('water',N))
+async function bringOldMaps(){if(store.list().some(m=>m.vault))await bringBack(store,grownReader(globalThis.indexedDB,storage),encodeWorld)}
 if(benchmark)started=true
-else{
- if(store.list().some(m=>m.vault))await bringBack(store,grownReader(globalThis.indexedDB,storage),encodeWorld)
+else if(!first){
+ await bringOldMaps()
  const id=store.active(),saved=id===null?null:readMap(id)
  if(saved){showMap(saved);project=id;mapName=store.list().find(m=>m.id===id).name;started=true}
 }
 function save(){
+ if(!storing)return true
  if(source){unsaved=true;return true}
  if(benchmark)return false
  if(project===null){
@@ -116,7 +122,7 @@ function save(){
  return false
 }
 const g=canvas.getContext('webgl2',{alpha:false,antialias:true})
-if(!g){say('Enable WebGL 2 to sculpt this landscape',1e8);throw Error('WebGL2 required')}
+if(!g){if(first)withoutGraphics();say('Enable WebGL 2 to sculpt this landscape',1e8);throw Error('WebGL2 required')}
 // Shared by the ground and the plants.
 const noiseCode=`
 float hash(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
@@ -820,7 +826,7 @@ function meshStep(){
  // Increase tessellation as the view narrows, earlier on small screens.
  return scale<Math.min([12,10,8,6][quality],Math.max(4.5,Math.max(W,H)/160))?2:1
 }
-onresize=()=>{mover.close();resize()};resize()
+onresize=()=>{mover.close();resize();first?.resized()};resize()
 const still=matchMedia('(prefers-reduced-motion: reduce)')
 still.addEventListener('change',()=>{redraw=true})
 // The camera and brush, which everything drawn shares.
@@ -1256,7 +1262,7 @@ function history(){ $('#undo').disabled=!past.length;$('#redo').disabled=!future
 function restore(s){[bed,paint,baseCoat,coverage,extraCoats,labels]=s;refreshMaterials=true;dirty=true;history()}
 function travel(a,b){if(a.length&&!points.size){b.push(snap());restore(a.pop());save()}}
 $('#undo').onclick=()=>travel(past,future);$('#redo').onclick=()=>travel(future,past)
-onkeydown=e=>{if(e.target.tagName==='INPUT'||sharing.open||$('#labeler').open)return;if(e.key==='Tab'&&!e.repeat){e.preventDefault();hide()}if(e.key==='Escape'){mover.close();ui()}if(e.key.toLowerCase()==='c'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!maps.open){special='';mode='Land';choices.Land=e.shiftKey?'Remove':'Add';ui()}if(e.key==='z'&&(e.ctrlKey||e.metaKey)){e.preventDefault();e.shiftKey?$('#redo').click():$('#undo').click()}}
+onkeydown=e=>{if(first)return;if(e.target.tagName==='INPUT'||sharing.open||$('#labeler').open)return;if(e.key==='Tab'&&!e.repeat){e.preventDefault();hide()}if(e.key==='Escape'){mover.close();ui()}if(e.key.toLowerCase()==='c'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!maps.open){special='';mode='Land';choices.Land=e.shiftKey?'Remove':'Add';ui()}if(e.key==='z'&&(e.ctrlKey||e.metaKey)){e.preventDefault();e.shiftKey?$('#redo').click():$('#undo').click()}}
 ui();history()
 let pendingTap=null,points=new Map(),stroke,gesture,orbit,lastTap,previous=0,lastFrame=0
 const pick=p=>{
@@ -1392,6 +1398,7 @@ function pair(){let [a,b]=points.values();return{x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:M
 function zoom(v){cam.zoom=clamp(v,.5,36)}
 function pos(e){return{x:e.clientX,y:e.clientY}}
 canvas.onpointerdown=e=>{
+ if(first&&!first.down(e))return
  if(!pinned)panel(false);canvas.setPointerCapture(e.pointerId);let p=pos(e);points.set(e.pointerId,p)
  if(points.size>=2){textTap=null;
  if(stroke?.changed)restore(stroke.before)
@@ -1490,12 +1497,13 @@ function end(e){
  stroke=orbit=null
  hover=keep?keep.q:null
  redraw=true
+ first?.lifted()
 }
 canvas.onpointerup=canvas.onpointercancel=end
 canvas.onlostpointercapture=e=>{if(points.has(e.pointerId))end({type:'pointercancel',pointerId:e.pointerId})}
 canvas.onpointerleave=()=>{if(!points.size){hover=null;redraw=true}}
 canvas.oncontextmenu=e=>e.preventDefault()
-canvas.onwheel=e=>{e.preventDefault();let p=pos(e),a=anchor(p);zoom(cam.zoom*Math.exp(-e.deltaY*.0013));align(a,p)}
+canvas.onwheel=e=>{e.preventDefault();if(first)return;let p=pos(e),a=anchor(p);zoom(cam.zoom*Math.exp(-e.deltaY*.0013));align(a,p)}
 // Optional on-device check. Uses a temporary world and never saves it.
 async function runBenchmark(){
  document.body.classList.add('clean');onkeydown=null
@@ -1598,7 +1606,20 @@ function frame(t){
 if(benchmark)runBenchmark().catch(err=>{document.body.textContent='Test stopped · '+err.message})
 else {
  requestAnimationFrame(frame)
- if(!started)startScreen()
+ const ownBrush=presets.Land
+ if(first)first=firstLand({cam,size:N,sea,home,heights:()=>bed,touching:()=>points.size>0,hasMaps:()=>store.list().length>0,
+  look(view){Object.assign(cam,view);hover=null;redraw=true},
+  // A new map of open water, with the Land brush at a set size.
+  water(size){presets.Land={...ownBrush||carryOver({grass:2}),size};newMap('water')},
+  // The island becomes a map like any other, and the visitor's own Land brush comes back.
+  keep(){
+   if(ownBrush)presets.Land=ownBrush;else delete presets.Land
+   storing=true;ui();save();bringOldMaps()
+  },
+  studio:openInStudio,
+  done(){first=null;ui()}
+ })
+ else if(!started)startScreen()
  if(new URLSearchParams(location.search).has('feather'))say('Soft sculpt · Drag to shape',2500)
 }
 
@@ -1615,10 +1636,26 @@ function openFile(){
  }
  input.click()
 }
+// The open map as Studio keeps them.
+function asWorld(){
+ if(dirty)render(performance.now())
+ return toStudio({name:mapName||'New map',bed,paint,base:baseCoat,alpha:coverage,extra:extraCoats,forest:forestField,source,sea,floor:source?.src.floor,ceiling:source?.src.ceiling})
+}
+async function openInStudio(){
+ const sent=await import('lw/to-studio.mjs').then(m=>m.sendToStudio(asWorld(),labels,{idb:globalThis.indexedDB,storage,first:!!first})).catch(()=>null)
+ if(sent){unsaved=false;location.href='studio.html'}
+ else say('This browser can’t keep worlds · Save a copy, then open it in Studio',4200)
+ return !!sent
+}
+$('#studio').onclick=async()=>{
+ if(points.size)return
+ cancelPick();panel(false);$('#studio').disabled=true
+ await openInStudio()
+ $('#studio').disabled=false
+}
 function exportFile(){
  try{
-  if(dirty)render(performance.now())
-  const world=toStudio({name:mapName||'New map',bed,paint,base:baseCoat,alpha:coverage,extra:extraCoats,forest:forestField,source,sea,floor:source?.src.floor,ceiling:source?.src.ceiling})
+  const world=asWorld()
   download(new Blob([JSON.stringify(world)],{type:'application/json'}),fileName(world.name)+'.world.json')
   unsaved=false;maps.close();say('Copy saved · It opens in Studio or Pocket')
  }catch(e){maps.close();say('The copy couldn’t be saved. '+e.message,4200)}
