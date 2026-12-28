@@ -2,10 +2,10 @@
 
 ## Paint a woodland
 
-1. Select **Paint (P/B)** and **Forest** in the material palette. This keeps Paint selected; there is no extra tool or Forest Scatter footprint.
-2. Choose a footprint and brush size. Soft Round gives gentle boundaries; Hard Round makes a clear patch; Coastline and Grain also work.
+1. Select **Paint (P/B)** and **Forest** in the material palette. This keeps Paint selected; there is no extra tool.
+2. Choose a brush and its size. Soft gives gentle boundaries, Sharp a clear patch, Rough a ragged edge and Scattered loose groves.
 3. Set **Density** (default 65%), the dial under Size and Opacity; `[` and `]` adjust it. Start around 40–65% for open woodland. Set Opacity below 100% for a gentler application.
-4. Brush across suitable land. Switch to 3D to inspect the integrated canopy following the slopes.
+4. Brush across suitable land. Switch to 3D to see the trees standing on the slopes.
 
 Forest paints tree density, leaving ground color and elevation intact. Other materials still paint the ground. Density is a **target**, not a growth rate: on empty land, density 80% at opacity 50% gives 40% density; a second separate stroke approaches 60%. Repeated samples within one held stroke do not multiply opacity. A lower target thins existing woodland.
 
@@ -17,22 +17,18 @@ Undo/Redo restores the full density edit. Escape stops a brush stroke and keeps 
 
 ## How woodland follows the terrain
 
-Woodland is a continuous procedural canopy surface, not a set of outlined tree stamps. Saved density drives irregular connected foliage, grassy gaps and softer edges. Crown sizes and shading vary deterministically, so the woodland does not reshuffle when redrawn or reloaded. Density controls the target field; the visible proportion of canopy also depends on natural gaps and terrain eligibility.
+Forest grows single trees: leafy trees, firs on high and steep ground, and bushes around the edge. In 3D they stand on the ground. Density goes from an open glade (about 25%) to a closed canopy (100%). The same map always grows the same trees, so a wood does not reshuffle when it is redrawn or reloaded. How many you see also depends on whether trees can stand there. Brushes follow the ground under the trees. While you paint, the trees may trail the brush by a moment.
 
 Trees avoid heights below sea level +2, neighboring height changes over 6 blocks, local river water, and committed Path corridors. Water/River water visibility switches do not make submerged land plantable. Suitable terrain changes update visible trees automatically.
 
 Density is retained beneath unsuitable terrain: flood or steepen a woodland and trees disappear; restore suitable land and they return. Erase Forests to remove that saved density. Path blockers follow saved route geometry, so surface-erasing a path does **not** release its corridor; undo the Path commit to remove that record. Finished route editing/management is still future work.
 
-### In Studio
-
-Studio draws single trees, the same kind as Pocket: leafy trees, firs on high and steep ground, and bushes around the edge. In 3D they stand on the ground. Density goes from an open glade (about 25%) to a closed canopy (100%), and trees keep to the same land as above. The same map always grows the same trees. Brushes follow the ground under the trees. Wherever this page speaks of a canopy surface, it means the editor on GitHub Pages.
-
 ## Saves, exports and compatibility
 
 New project downloads/autosaves use **schema v5**, including a density value per map cell and a Forests visibility/lock state. Versions 1–4 still import. Their old dark-green Forest paint remains unchanged; it is not automatically converted into trees. Paint Forest over it to add woodland deliberately. Older application versions do not load v5 projects.
 
-Visible static forests appear in Map PNGs and both 2D/3D workspaces. Heightmap visualization/exports omit trees and use the actual ground. Map PNGs omit canopy motion and atmosphere. The 3D display adds a shallow, derived canopy surface; picking and brush placement use that same displayed surface. Saved terrain and heightmaps retain the underlying ground. Hiding Forests removes both canopy color and visual relief. The GPU uses the cached terrain texture; Canvas fallback texture-maps woodland onto its lighter mesh and temporarily reduces detail during orbit. Dense woodland costs rendering time; use a smaller world or lower density if needed.
+Trees that are switched on appear in shared and downloaded pictures and in both 2D and 3D. The Heightmap view and heightmap files leave them out and use the actual ground. Trees never change the saved terrain. In 3D they need a browser with WebGL 2; without it they are drawn flat on the ground. Dense woodland costs rendering time; use a lower density if needed.
 
 The woodland is generated procedurally. Existing legacy landmark symbols remain compatible; they are separate content. They are not the unavailable Holler Maps library. No growth simulation, ecosystem, inhabitants, or storytelling tools are included.
 
-The outer two map cells have no canopy, with an inward transition to preserve the projected rim. Woodland is computed at lower texture resolution during a stroke, with full detail restored on release or cancellation.
+The outer two map cells have no trees.

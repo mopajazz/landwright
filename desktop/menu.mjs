@@ -24,6 +24,12 @@ export function clickControl(win, id) {
   win.webContents.executeJavaScript(`document.getElementById(${JSON.stringify(id)})?.click()`).catch(() => {});
 }
 
+// The page puts the map alone on the sheet when it hears that a print begins.
+export function printMap(win) {
+  if (!win || win.isDestroyed()) return;
+  win.webContents.executeJavaScript('window.print()').catch(() => {});
+}
+
 // Accelerators are shown in the menu; on Windows and Linux they are not
 // registered so the key still reaches the page directly. On macOS the menu
 // takes the key equivalent first and the click handler forwards it.
@@ -56,7 +62,7 @@ export function buildMenu({ appName, checkForUpdates = () => {} }) {
         forwarded('Worlds…', 'o'),
         forwarded('Save', 's'),
         { type: 'separator' },
-        { label: 'Print Map…', click: (_i, win) => clickControl(win, 'print') },
+        { label: 'Print Map…', click: (_i, win) => printMap(win) },
         { type: 'separator' },
         isMac ? { role: 'close' } : { role: 'quit' },
       ],

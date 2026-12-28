@@ -1556,7 +1556,7 @@ async function startLibrary(){
  }
  rememberCurrent();document.body.classList.remove('library-loading');resolveLibrary();setSaveStatus('saved');
  if(!currentId)openLibraryView();
- // The homepage always enters through New world (editor.html?new); the address is
+ // The homepage always enters through New world (studio.html?new); the address is
  // tidied so a reload returns to the open world instead of the menu again.
  const here=document.location,askedForNew=new URLSearchParams(here?.search??'').has('new');
  if(askedForNew)try{const url=new URL(here.href),{history}=document.defaultView;url.searchParams.delete('new');history.replaceState(history.state,'',url)}catch{}

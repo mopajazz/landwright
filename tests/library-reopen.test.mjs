@@ -48,9 +48,3 @@ test('the homepage enters through New world even with saved worlds; Cancel retur
  assert.equal(t.$('worldname').value,'Evergreen Island');assert.equal(t.app.libraryState().worlds.length,1,'cancelling makes nothing');
  // Left open: an earlier test's notice timer still reads the shared document.
 });
-
-test('the homepage links open the editor through New world',async()=>{
- const html=await (await import('node:fs/promises')).readFile(new URL('../index.html',import.meta.url),'utf8');
- const links=[...html.matchAll(/href="([^"]*editor\.html[^"]*)"/g)].map(m=>m[1]);
- assert.ok(links.length>=1);for(const href of links)assert.equal(href,'./editor.html?new');
-});

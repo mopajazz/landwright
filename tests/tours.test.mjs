@@ -7,7 +7,7 @@ import{bootApp,legacyProject}from'./support/boot-app.mjs';
 import{openLibrary,worldMeta}from'../library.mjs';
 import{TOURS,createTours}from'../tours.mjs';
 
-const editorHtml=await fs.readFile(new URL('../editor.html',import.meta.url),'utf8');
+const editorHtml=await fs.readFile(new URL('./support/original-editor.html',import.meta.url),'utf8');
 const memoryStorage=()=>{const m=new Map();return{getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k)};};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 

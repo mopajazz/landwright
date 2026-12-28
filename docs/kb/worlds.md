@@ -13,7 +13,7 @@ New world used to offer four sizes (1K to 8K), Wide and Tall pages and ten prema
 
 ## Printing
 
-**Print** in the header (or Ctrl/Cmd+P) prints the top-down map alone, filling the page inside the margin. It prints on A4, turned to match the world (a square world prints on A4 too). Choose a margin: **None**, **Narrow** (10 mm) or **Wide** (20 mm). Some printers trim a borderless page's edge. The page is landscape or portrait to match the world. To make a PDF, choose *Save as PDF* in the browser's print window. The map is rendered at about 300 dpi for the printable area, up to 4096 pixels across.
+**Download → Page to print** in the header saves a PDF page in the map's own shape that fits the margins of Letter and A4. Or press Ctrl/Cmd+P: that prints the top-down map alone on A4, turned to match the world, with a 10 mm margin.
 
 ## Your other worlds are kept
 
