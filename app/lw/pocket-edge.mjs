@@ -46,7 +46,13 @@ uniform highp sampler2D levels;
 uniform bool localWater;
 out float waterline;
 float levelAt(ivec2 grid){
- return localWater?texelFetch(levels,grid/2,0).r:seaLevel;
+ if(!localWater)return seaLevel;
+ ivec2 lo=grid/2,hi=min(lo+1,ivec2(255));
+ vec2 f=fract(vec2(grid)*.5);
+ float a=texelFetch(levels,lo,0).r;
+ if(f.x+f.y==0.)return a;
+ return mix(mix(a,texelFetch(levels,ivec2(hi.x,lo.y),0).r,f.x),
+            mix(texelFetch(levels,ivec2(lo.x,hi.y),0).r,texelFetch(levels,hi,0).r,f.x),f.y);
 }`
 export const edgeVs=`#version 300 es
 precision highp float;

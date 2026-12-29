@@ -21,6 +21,8 @@ Forest grows single trees: leafy trees, firs on high and steep ground, and bushe
 
 Trees avoid heights below sea level +2, neighboring height changes over 6 blocks, local river water, and committed Path corridors. Water/River water visibility switches do not make submerged land plantable. Suitable terrain changes update visible trees automatically.
 
+In Studio’s 256 × 256 WebGL Terrain view, a tree can lean over a lake if its trunk stands on dry ground. Flooding hides submerged trees and their shadows. Forest paint stays in place, so trees can return as water recedes. See the bank from above or in Orbit.
+
 Density is retained beneath unsuitable terrain: flood or steepen a woodland and trees disappear; restore suitable land and they return. Erase Forests to remove that saved density. Path blockers follow saved route geometry, so surface-erasing a path does **not** release its corridor; undo the Path commit to remove that record. Finished route editing/management is still future work.
 
 ## Saves, exports and compatibility

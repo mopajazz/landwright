@@ -84,7 +84,7 @@ export function createForest(beds,size=256){
  }
  // Bring the plants up to date where `area` of the map changed, or null for
  // none of it. Returns the ground whose shade was redrawn, or null.
- function grow(ground,cover,sea,area){
+ function grow(ground,cover,sea,area,flooded=null){
   // A wood cut by the edge of the map grows as if it went on past it, mirrored.
   const fold=(v,last)=>v<0?-v:v>last?2*last-v:v
   const growth=(x,y)=>ground[4*(fold(y,rows-1)*n+fold(x,n-1))+2]
@@ -150,6 +150,8 @@ export function createForest(beds,size=256){
      }
      if(seeds.kind[k]*64%1<.5)picture+=128
     }
+    // Use the displaced root, not the seed. A dry tree can overhang the lake.
+    if(flooded&&flooded[fold(Math.round(py),rows-1)*n+fold(Math.round(px),n-1)])continue
     to[o]=px;to[o+1]=py;to[o+2]=size
     const at=(o+3)*4
     bytes[at]=picture;bytes[at+1]=kind;bytes[at+2]=255*clamp(tint);bytes[at+3]=255*clamp(depth)
