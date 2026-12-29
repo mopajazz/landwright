@@ -882,3 +882,17 @@ Thirty-four modules, two style sheets, three unused pictures, the old page kept 
 - **The River stroke profile** (`studies/river-stroke-profile/`) measures Studio. Its committed numbers are still the original's.
 - Not carried over, because Studio has nothing of the kind: the raster cache, the old noise-texture woodland, strokes limited to a height per pass, and the Hard, Coastline and Grain brushes by name. Tests of Studio's own replacements were there already.
 - **Checked:** in headless Chromium the homepage, Studio, Pocket, `editor.html` and the earthen study open without errors or missing files. The water fault shows on v2.22.1 and not on v2.22.2. In Electron on Linux the desktop app opens and takes a stroke, from source and as an unpacked build (54 files, as before). **Not tried:** Windows, macOS and a real graphics card.
+
+## Vercel is the home, and the front page is water, December 27, 2026
+
+Commit `e0fd304` on `main`, without a new version number. The user: "the site will eventually live permanently on vercel, so any pointings at the github url will be directed to vercel."
+
+- **Vercel is connected to the repository.** `main` publishes to landwright.vercel.app by itself. GitHub Pages only forwards: the homepage, the original editor's address and each page in `app/`.
+- **The front page** is open water that the visitor turns into land, in Pocket itself, and **Keep shaping** goes on from there. *My terrain images* moved from the old homepage to `app/images.html`. The work and its design are in [#74](https://github.com/mopajazz/landwright/pull/74), which was not merged itself.
+- **Studio's Terrain view** of a 256 × 256 world uses Pocket's WebGL 2 picture ([#78](https://github.com/mopajazz/landwright/pull/78), the same way), and Raise starts with the Rough brush.
+
+### Addresses and handoff checked, December 29, 2026
+
+- landwright.vercel.app serves `e0fd304`: 66 addresses checked, the front page, Studio, Pocket, the images page and every module, all identical to `main`. In headless Chromium thirteen addresses, new and old, end on the right page, and no link on them leads to an older address.
+- Worlds kept at the GitHub address are still there, and open with `?legacy=1` on `app/studio.html`. The handoff said that any old editor address would do; `editor.html?legacy=1` forwards to Vercel, where those worlds are not.
+- The handoff still described a homepage with two links to Studio and no link to Pocket, and the skill's copy of it was one release behind and named GitHub Pages as the live site. Both are corrected. A test now compares the copy with the original and looks for older addresses in the pages and guides.
