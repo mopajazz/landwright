@@ -679,7 +679,7 @@ let wandStroke=null,springs=[],cutPre=null;
 // Terrain strokes remember the ground they started from, so a cut that ends
 // just above sea level can be finished under it on release (see finishSeaCut).
 const sculptsTerrain=t=>['raise','lower','smooth','flatten','land'].includes(t);
-function finishCut(){if(!cutPre)return;const lowered=finishSeaCut(relief.target??heights,cutPre,{sea,margin:SPILL_MARGIN,floor:heightFloor});cutPre=null;if(!lowered||!strokeBox)return;const b=grow(strokeBox,0,G);if(empty(b))return;relief.touch(b.x0,b.y0,b.x1-1,b.y1-1);wakeWater(b);if(relief.active)requestFrame();else refresh(b);}
+function finishCut(){if(!cutPre)return;const lowered=finishSeaCut(relief.target??heights,cutPre,{tool,sea,margin:SPILL_MARGIN,floor:heightFloor});cutPre=null;if(!lowered||!strokeBox)return;const b=grow(strokeBox,0,G);if(empty(b))return;relief.touch(b.x0,b.y0,b.x1-1,b.y1-1);wakeWater(b);if(relief.active)requestFrame();else refresh(b);}
 // The creek appears on release and starts flowing from its head; the water
 // keeps carving under it while the edit window is open, and the creek is
 // refitted to the final bed when it closes.

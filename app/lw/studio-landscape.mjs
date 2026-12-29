@@ -13,7 +13,9 @@ export function overhead(t,w,h){
 export function updateLevels(levels,bed,depth,sea,inland=true){
  for(let i=0;i<bed.length;i++){
   const h=bed[i],d=depth[i]
-  levels[i]=d>WET&&(inland||h<sea)?h+d:h<sea?h-4:sea
+  // Sea level is a valid dry Flatten target. Keep dry samples outside
+  // the shader's water blend, even at exactly zero height difference.
+  levels[i]=d>WET&&(inland||h<sea)?h+d:h<sea?h-4:Math.min(sea,h-1.25)
  }
 }
 

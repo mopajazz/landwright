@@ -37,7 +37,7 @@ Paint opacity accumulates across separate strokes. Repeated pointer samples insi
 
 **D / E** make the current tool's main setting smaller / bigger: Strength for Raise, Lower and Smooth (1% steps up to 10%, then 5%), Carve depth for River (0.25 blocks) and Opacity for Paint and Path (5%). Shift+D/E takes four steps at once.
 
-**Flatten** pulls the ground toward one chosen elevation. Smooth blends the heights of neighboring cells.
+**Flatten** pulls the ground toward one chosen elevation. A target at sea level leaves dry ground at the waterline. To open a channel, choose a target below sea level or use Shift with Land. Smooth blends the heights of neighboring cells.
 
 - **D / E** lower or raise the target by 1 block, or 10 with Shift. The target stays between the world's Seabed floor and Highest peak.
 - **[ / ]** decrease or increase Strength. Hold Shift for four steps. Use lower strength to ease a slope into a path and higher strength to level a terrace. The ground changes only when you brush.
