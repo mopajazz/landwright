@@ -662,9 +662,8 @@ function apply(p,e,from=p){
   cover(from,p,r,alpha,(i,w)=>{layMaterial(i,id,w,false);forest[i]=paintStroke.forest[i]*(1-w);});
   return;
  }
- // Land cuts or builds to a fixed height with a near-hard edge, so a gap between
- // passes would leave a wall one or two cells thick: knock those down locally.
- if(tool==='land'){const bed=terrainBed();coastStroke(bed,G,p.x,p.y,r,sea,alpha,e.shiftKey);removeSpikes(bed,G,{x0:Math.floor(p.x-r-3),y0:Math.floor(p.y-r-3),x1:Math.ceil(p.x+r+3),y1:Math.ceil(p.y+r+3),passes:2});return;}
+ // Remove any thin walls left between adjacent graded Land strokes.
+ if(tool==='land'){const bed=terrainBed();coastStroke(bed,G,p.x,p.y,r,sea,alpha,e.shiftKey,heightFloor);removeSpikes(bed,G,{x0:Math.floor(p.x-r-3),y0:Math.floor(p.y-r-3),x1:Math.ceil(p.x+r+3),y1:Math.ceil(p.y+r+3),passes:2});return;}
  if(tool==='paint'){
   const dial=MATERIAL_CHARACTER[material]?characterByte(characterOf(material)):null;
   cover(from,p,r,alpha,(i,w)=>{

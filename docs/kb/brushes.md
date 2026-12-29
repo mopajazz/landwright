@@ -15,7 +15,7 @@ Do not lower paint Opacity to tame sculpting: Raise, Lower, Smooth, Flatten, and
 
 ## Choose tool, brush, and material separately
 
-- Raise(R), Lower(L), Smooth(Q), Flatten(F), Land(C/M) change elevation. Land cuts or builds straight to its height, and cleans up any wall or pit one or two cells thick that a gap between passes would leave.
+- Raise(R), Lower(L), Smooth(Q), Flatten(F), Land(C/M) change elevation. Land slopes toward the shoreline. Shift cuts down to the seabed floor when it lies within the normal cut depth below sea level. Land cleans up any wall or pit one or two cells thick that a gap between passes would leave.
 - Paint(P/B) paints Grass, Loam, Clay, Bedrock, Scree, Mud, Sand, or Snow with terrain-responsive textures. Forest paints tree density instead; see [Forests](forests.md).
 - Four brushes decide the shape of the stroke: **Soft** (gentle hills and edges), **Sharp** (clean edges), **Rough** (ragged edges) and **Scattered** (loose patches). Each picture is made by the brush itself. They work with Raise, Lower, Flatten, Path and Paint, and you can switch while keeping your tool, Size and Strength. River and Land have their own plain brush, and so does Smooth.
 - **Square** gives any of the four square corners. It stays aligned with the map when you orbit.

@@ -37,7 +37,7 @@ If you need a level area, **Flatten (F)** approaches its target height. Press D/
 3. Use D/E to decrease/increase Opacity in 5% steps. Start with modest Opacity and paint along a dry bank. Repeat separate strokes to build color.
 4. Try Bedrock on your ridge and Grass in the lowlands.
 
-Tool, material and brush are separate choices. Choosing Sand does not select Paint for you. Use **Land (C or M)** to add land; hold Shift with Land to remove it. Forest is different from the ground materials: it paints tree density without recoloring the ground.
+Tool, material and brush are separate choices. Choosing Sand does not select Paint for you. Use **Land (C or M)** to add land; hold Shift with Land to remove it. The stroke slopes toward the shore. Set the seabed floor just below sea level for shallower cuts. Forest is different from the ground materials: it paints tree density without recoloring the ground.
 
 ## 4. Lay a path
 
