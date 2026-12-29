@@ -61,6 +61,8 @@ In the sea-connected water draft, a low basin stays dry until you open a channel
 
 Use Water off/on to inspect the bed. The River water layer hides river water without undoing the channel.
 
+On a 256 × 256 map in Terrain view with WebGL 2, zoom in on a lake and switch between Map and Orbit. Look for damp ground along the bank and branches overhanging the water.
+
 **Older maps** may contain rivers drawn with the previous point-by-point tool. They still load and draw. **Reflow rivers** in World Settings applies to them: It recalculates from the current bed and recuts channels beneath the updated levels. **Repeated use can deepen the bed.** Use undo if the result is stronger than intended. Relief and River water must be visible and unlocked.
 
 To pour water without carving, use **River → droplet**. To add still water, choose **River → Fill / drain basin**. Set **Fill depth**, click an enclosed low spot, and Shift-click inside the fill to drain it. Each action can be undone.

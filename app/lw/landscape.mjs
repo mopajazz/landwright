@@ -79,6 +79,8 @@ uniform highp sampler2DArray layers;
 uniform highp sampler2D cover;
 uniform highp sampler2D shade; // beneath plants: sunlight lost, forest floor
 uniform bool wooded;
+uniform bool localWater;
+uniform float seaLevel;
 uniform float clock;
 in float waterline;
 uniform bvec2 guides;
@@ -114,6 +116,10 @@ vec3 region(ivec2 cell,float h){
 void main(){
  vec2 p=pt.xy;
  float h=pt.z-waterline;
+ // Disturb only the visible margin. Keep the variation fixed in world space.
+ float bank=localWater?smoothstep(.0,.5,waterline-seaLevel):0.;
+ float edgeDetail=bank*(1.-smoothstep(.12,1.9,abs(h)));
+ h+=edgeDetail*((n(p*.63+5.)-.5)*.61+(n(p*2.31+21.)-.5)*.25);
  float pixel=max(.001,fwidth(h));
  float footprint=length(fwidth(p));
  // Skip any detail too fine to see at this zoom.
@@ -152,7 +158,7 @@ void main(){
  water*=1.+.27*clamp(facing,-1.,1.)+.22*(swell-.5);
  water=mix(water,vec3(.70,.90,.90),.42*glint);
  float wash=.65+.55*sin(h*2.1+clock*1.85+swell*3.)+.4*crest;
- water=mix(water,vec3(.87,.96,.85),.68*smoothstep(-1.9,.24,h+wash));
+ water=mix(water,vec3(.87,.96,.85),mix(.68,.11,bank)*smoothstep(-1.9,.24,h+wash));
  }
  if(wetted<=-shore)col=water;
  else{
@@ -239,6 +245,12 @@ void main(){
   }
  }
  col=(col+gr)*vec3(1.05,1.,.91)*light+vec3(.04,.08,.115)*(1.-light);
+ if(bank>0.){
+  float steep=smoothstep(.18,1.,data.z);
+  float damp=1.-smoothstep(.03,mix(2.35,.48,steep),h+.38*(n(p*2.12)-.5));
+  vec3 soil=mix(vec3(.45,.36,.22),vec3(.22,.24,.20),steep)*(.68+.38*data.x)+gr*.8;
+  col=mix(col,soil,bank*damp*(.63+.2*n(p*3.)));
+ }
  col=mix(water,col,smoothstep(-shore,shore,wetted));
  }
  if(styleID==2)col=vec3(pt.z/255.);
@@ -608,7 +620,7 @@ function settle(){
  if(sea!==settledSea)touched={x0:0,y0:0,x1:N-1,y1:N-1}
  if(!touched||stroke&&begin<restUntil)return
  settledSea=sea
- const area=forest.grow(tex,cover,sea,touched)
+ const area=forest.grow(tex,cover,sea,touched,levels?flooded:null)
  if(area){
   g.bindBuffer(g.ARRAY_BUFFER,plantData)
   g.bufferData(g.ARRAY_BUFFER,forest.data.subarray(0,forest.count*PLANT),g.DYNAMIC_DRAW)
@@ -722,9 +734,23 @@ function drawMark(){if(special==='Text')return;
  }
  g.activeTexture(g.TEXTURE7);g.texSubImage2D(g.TEXTURE_2D,0,0,0,MARK,MARK,g.RED,g.UNSIGNED_BYTE,markMap);g.activeTexture(g.TEXTURE0)
 }
+// Rebuild shade only where persistent inundation changes, not on every ripple.
+const flooded=new Uint8Array(L)
+function updateFlooded(){
+ for(let i=0;i<L;i++){
+  const wet=levels[i]>sea&&levels[i]-bed[i]>(flooded[i] ? .03 : .10)?1:0
+  if(flooded[i]===wet)continue
+  flooded[i]=wet
+  const x=i%N,y=i>>8
+  touched??={x0:N,y0:N,x1:0,y1:0}
+  touched.x0=Math.min(x,touched.x0);touched.x1=Math.max(x,touched.x1)
+  touched.y0=Math.min(y,touched.y0);touched.y1=Math.max(y,touched.y1)
+ }
+}
 function render(t){
 
  if((dirty||waterDirty)&&levels){
+  updateFlooded()
   g.activeTexture(g.TEXTURE6)
   g.texSubImage2D(g.TEXTURE_2D,0,0,0,N,N,g.RED,g.FLOAT,levels)
   g.activeTexture(g.TEXTURE0)

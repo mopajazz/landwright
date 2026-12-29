@@ -17,6 +17,27 @@ export function updateLevels(levels,bed,depth,sea,inland=true){
  }
 }
 
+// Extend a real inland surface one sample into its bank, never across dry
+// ground. Keep the dry endpoint below the bed even on a thin divide.
+// Only positive depth can seed this pass, so padding cannot spread.
+export function shoreLevels(levels,bed,width,sea){
+ let inland=false
+ for(let i=0;i<levels.length;i++){
+  const level=levels[i]
+  if(level<=sea||level<=bed[i])continue
+  inland=true
+  const x=i%width
+  for(let row=i-width;row<=i+width;row+=width){
+   if(row<0||row>=bed.length)continue
+   for(let j=row-(x>0?1:0);j<=row+(x<width-1?1:0);j++){
+    if(bed[j]<=sea||levels[j]>bed[j])continue
+    levels[j]=Math.max(levels[j],Math.min(level,bed[j]-.65))
+   }
+  }
+ }
+ return inland
+}
+
 export function studioLandscape(){
  let canvas,gl,renderer,failed=false,dirty=true,waterDirty=true,data
  const renderedBed=new Float32Array(65536),levels=new Float32Array(65536),trees=new Float32Array(65536)
@@ -47,7 +68,10 @@ export function studioLandscape(){
      data={paint:p,baseCoat:base,coverage:alpha,extraCoats:extra}
      for(let i=0;i<trees.length;i++)trees[i]=s.forest&&s.allowed?.[i]?s.forest[i]:0
     }
-    if(dirty||waterDirty)updateLevels(levels,renderedBed,s.depth,s.sea,s.inland)
+    if(dirty||waterDirty){
+     updateLevels(levels,renderedBed,s.depth,s.sea,s.inland)
+     fixed.step=shoreLevels(levels,renderedBed,256,s.sea)?1:2
+    }
     renderer.draw({...fixed,...data,W:w,H:h,D:canvas.width/w,cam:s.cam,viewID:s.flat?1:0,
      contours:s.contours,grid:s.grid,still:s.still,sea:s.sea,bed:renderedBed,
      dirty,refreshMaterials:dirty,waterDirty},performance.now())
