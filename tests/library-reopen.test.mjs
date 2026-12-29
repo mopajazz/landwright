@@ -39,9 +39,9 @@ test('a first visit starts at New world instead of a generated map, and stores n
  const list=await (await openLibrary(idb)).list();assert.deepEqual(list.map(w=>w.name),['First Light']);
 });
 
-test('the homepage enters through New world even with saved worlds; Cancel returns to the open world',async()=>{
+test('an address ending in ?new opens New world even with saved worlds; Cancel returns to the open world',async()=>{
  const{idb,metas}=await seeded([['Evergreen Island',{edited:1000}]]);
- const t=await bootApp({indexedDB:idb,storage:{'landwright-current':metas[0].id},tag:'homepage-new',url:'https://example.test/editor.html?new'});
+ const t=await bootApp({indexedDB:idb,storage:{'landwright-current':metas[0].id},tag:'homepage-new',url:'https://example.test/studio.html?new'});
  assert.equal(t.$('newdialog').open,true,'New world shows on arrival');
  assert.equal(t.app.libraryState().currentId,metas[0].id,'the last world is open behind it');
  assert.equal(t.w.location.search,'','the address is tidied so a reload does not reopen the menu');

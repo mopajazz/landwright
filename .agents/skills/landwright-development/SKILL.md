@@ -8,7 +8,7 @@ description: Use when developing, debugging, reviewing, releasing, or documentin
 Landwright is a minimalist cartographic terrain editor with complexity behind a small interface. Read the [engineering/product handoff](references/handoff.md) before implementation. In a checkout, the root `handoff.md`, source, tests and Git state supersede this portable snapshot.
 
 - Repository: https://github.com/mopajazz/landwright
-- Live app: https://mopajazz.github.io/landwright/
+- Live app: https://landwright.vercel.app/ (published from `main` by Vercel)
 - Static HTML/CSS/ES modules; no build step or runtime npm dependencies; `jsdom` is test-only.
 
 ## Orient
@@ -29,7 +29,7 @@ Modules are in `app/lw/`.
 | Routes | §4.6; `routes.mjs`, `editor.mjs` |
 | Views, layers, close zoom | §4.7; `terrain-detail.mjs` |
 | Studio and Pocket | §4.9; `app/studio.html`, `app/pocket.html` |
-| Layout and UI | §5; `app/studio.html`, `ui.mjs`; homepage: `index.html`, `landing.css` |
+| Layout and UI | §5; `app/studio.html`, `ui.mjs`; front page: `app/pocket.html`, `first-land.mjs` |
 | Rendering and performance | §6; `terrain3d.mjs`, `gpu-terrain.mjs`, `map-picture.mjs`, `windows.mjs`, `docs/terrain-resolution-512.md` |
 | Saves, undo, exports | §7–8; `editor.mjs` |
 | Tests and release | §9 |
@@ -53,7 +53,7 @@ Modules are in `app/lw/`.
 - Update the relevant handoff section **in place**; put release notes and measurements in `docs/release-history.md`. Refresh `references/handoff.md` in the same PR.
 - Update `docs/tutorial.md`, `docs/kb/` and README for user-visible changes. Keep the beginner lesson: **start Raise/Lower at 5–10% Strength, short strokes, inspect, increase gradually**.
 - Browser-check visual changes in both themes and in 2D/3D. jsdom does not verify pixels or GPU performance.
-- After merge, verify the Pages run for the exact commit and the live footer before calling it released. Link the live build and say plainly what was not verified.
+- A merge to `main` publishes by itself. Verify the Vercel production deployment for the exact commit and the live footer before calling it released. Link the live build and say plainly what was not verified.
 
 ## Common mistakes
 
