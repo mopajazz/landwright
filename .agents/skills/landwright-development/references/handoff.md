@@ -1,7 +1,7 @@
 # Landwright — engineering and product handoff
 
 **Documentation date:** December 29, 2026 (America/New_York)<br>
-**Displayed release:** `v2.22.2` (Studio's footer and the desktop app) · **Project schema written:** `9` or `10` (square), `11` (other pages)<br>
+**Displayed release:** `v2.22.3` (Studio's footer and the desktop app) · **Project schema written:** `9` or `10` (square), `11` (other pages)<br>
 **Repository:** https://github.com/mopajazz/landwright · **Live app:** https://landwright.vercel.app/
 
 This document describes **the app as it is now**. It is edited in place whenever behavior changes; it is not appended to. Release-by-release engineering notes (why decisions were made, measurements, rejected directions) live in [docs/release-history.md](https://github.com/mopajazz/landwright/blob/main/docs/release-history.md). Source and tests are authoritative where this document and the code disagree; fix the document when that happens.
@@ -45,8 +45,8 @@ Landwright is a map builder that runs in the browser. You start on a square of l
 
 | Contract | Current state |
 | --- | --- |
-| Release | **v2.22.2**, in [#77](https://github.com/mopajazz/landwright/pull/77): new sea shows at once for people who prefer less motion. The front page, Studio's shared terrain picture and the move to Vercel followed without a new number (`e0fd304`, December 27, 2026). Before it **v2.22.1**: Raise and Lower start at 25% Strength; **v2.22.0**, merged in [#75](https://github.com/mopajazz/landwright/pull/75): trees in Studio, and Studio as the one desktop editor; and **v2.21.0** (December 27, 2026), merged in [#56](https://github.com/mopajazz/landwright/pull/56) and [#57](https://github.com/mopajazz/landwright/pull/57): one set canvas that starts as Land or Water, calm sea, and Studio and Pocket added under `app/`. The number 2.20.0 is used by the open pull request [#51](https://github.com/mopajazz/landwright/pull/51). |
-| Live deployment | **`main` at `e0fd304` is live at https://landwright.vercel.app/** (checked December 29, 2026: the front page, Studio, Pocket, the images page and every module served match it). Vercel is connected to the repository: **a merge to `main` publishes by itself**, and every other branch gets a private preview. |
+| Release | **v2.22.3**, in [#79](https://github.com/mopajazz/landwright/pull/79): Flatten in Studio works right up to the edge of the map. Before it **v2.22.2**, in [#77](https://github.com/mopajazz/landwright/pull/77): new sea shows at once for people who prefer less motion. The front page, Studio's shared terrain picture and the move to Vercel followed without a new number (`e0fd304`, December 27, 2026). Before it **v2.22.1**: Raise and Lower start at 25% Strength; **v2.22.0**, merged in [#75](https://github.com/mopajazz/landwright/pull/75): trees in Studio, and Studio as the one desktop editor; and **v2.21.0** (December 27, 2026), merged in [#56](https://github.com/mopajazz/landwright/pull/56) and [#57](https://github.com/mopajazz/landwright/pull/57): one set canvas that starts as Land or Water, calm sea, and Studio and Pocket added under `app/`. The number 2.20.0 is used by the open pull request [#51](https://github.com/mopajazz/landwright/pull/51). |
+| Live deployment | **`main` is what is live at https://landwright.vercel.app/.** Vercel is connected to the repository: a merge to `main` publishes by itself, and every other branch gets a private preview. The [release history](https://github.com/mopajazz/landwright/blob/main/docs/release-history.md) has the last file-by-file check. |
 | Runtime | Static HTML/CSS/ES modules served by Vercel from `main`. No build step, backend, accounts or runtime packages. Studio and Pocket import `lw/x.mjs` through an import map in the page. |
 | Project format | Writes **9 or 10** (11 for other shapes), imports **1–11**. Saved: terrain, paint, material coverage, forest density, routes, basin fills, **water sources** (droplet pours as released amounts, springs, basin levels; water itself is never saved), legacy drawings/landmarks, layer flags. |
 | Toolbar | **Eight** tools: Raise, Lower, Smooth, Flatten, River, Land, Path, Paint. |
@@ -59,7 +59,7 @@ Landwright is a map builder that runs in the browser. You start on a square of l
 | Look | Eleven earthen ground materials with terrain-responsive texture; terrain-integrated woodland; close-zoom surface detail. Static: no ambient animation (Walk and Living World were removed on December 1, 2026). |
 | Worlds | Every world is stored in the browser's IndexedDB (§8), kept per address. Studio keeps a library of worlds; Pocket keeps its own maps (§4.9). The app reopens the last world; **Worlds** (header, Ctrl/Cmd+O) is the only way to create, switch, import, copy, delete or download. |
 | Exports | From each world's menu in Worlds: Small / Medium / Large / Extra large map image (1024 / 2048 / 4096 / 8192 px wide), 8-bit or 16-bit Heightmap PNG at grid size with bed elevations only, and the editable project JSON ("backup file"). Works for closed worlds too. Studio also has **Share** and **Download** in its header, and Pocket has **Share** (§4.9). |
-| Tests | `npm test`: **615 passed, 0 failed** (December 29, 2026). |
+| Tests | `npm test`: **616 passed, 0 failed** (December 29, 2026). |
 | Settlements | **Parked.** Removed in v2.9; the user may want them back in a different form (§12). |
 
 **Preserve:** Studio's header has Share and Download, no Print or Export button (user, December 27, 2026; §4.9). Beginner guidance must prominently say to start Raise/Lower at **5–10% Strength**, use short strokes, inspect, and increase gradually. Keep eight tools. Never save derived water, canopy or texture geometry into bed heights or project files.
@@ -168,7 +168,6 @@ Shortcuts are ignored while typing in inputs, selects, textareas or contentedita
 | Opacity | 0–100% | 100% | Paint, Path |
 | Strength | 1–100% | Raise/Lower 25%; Smooth/Flatten 45% (two groups remembered separately) | Sculpt tools |
 | Flatten target | Seabed floor – Highest peak | 120 | Flatten |
-| Preserve map edges | Boolean | On | Flatten |
 
 **Brush footprints.** Soft Round uses `(1 − d²)²` and Hard Round gives full coverage inside the circle. Soft Square and Hard Square share those weights with `d = max(abs(dx), abs(dy)) / radius`. Coastline uses an irregular angular edge with a sharper feather. Grain modulates soft coverage with stable cell noise. Material textures remain independent.
 
@@ -179,7 +178,7 @@ Shortcuts are ignored while typing in inputs, selects, textareas or contentedita
 - **Height range.** Within 14 units of the ceiling (Raise) or floor (Lower) the step is eased (minimum 8% speed) and the result is clamped to the limit. Terrain already outside the range is not pulled in by Raise or Lower.
 - **Needle guard.** After each dab, cells this stroke changed are pulled back (never past their pre-stroke height) wherever they are steeper than `spikeSlope(n) = 2.5 / verticalScale(n)` units per cell against a 4-neighbor, about 68° in 3D. Ordinary strokes never reach it (tested: identical results with and without it at 8%); it only stops 100% Strength on a tiny brush from making a spike. Pre-existing cliffs are untouched.
 - `heightStroke` (per-stroke budget) and the stricter `maxSlope` (~50°) remain in `terrain.mjs` for the river wand's carving, which needs a bounded cut per stroke.
-- Preserve map edges holds the outer row/column and feathers over four cells, which prevents the 3D outline from appearing to shrink. It belongs to Flatten only.
+- Flatten works right up to the edge of the map, in Studio as in Pocket. Do not bring back an option that holds the outer row: it left a one-cell wall there (see v2.22.3 in the release history).
 - Land converges toward sea +22 (Shift: sea −18), only on the appropriate side of its target, and never applies paint.
 - **No knife-edge walls (v2.12.1).** Land jumps straight to its target with a near-hard edge, so a gap between parallel passes used to leave a wall one cell thick (a user map had a 92-block wall one cell thick near its south coast after Shift + Land, plus pits). After every Land dab, `removeSpikes` runs on the brush area + 3 cells. `removeSpikes(a, n, {limit = spikeSlope(n)})` lowers any cell that stands more than `limit` above both neighbors along x or y (and two-cell walls standing above the cells either side of the pair) and fills the mirror-image pits and two-cell slots; ridges, valleys and cuts three or more cells wide and one-sided cliffs never match. Float32 rounding is ignored (EPS 1e-3) so a second run is a no-op.
 - Opacity on sculpt tools was once a hidden second strength multiplier; Opacity 0 left over from painting silently disabled sculpting. It is now scoped to Paint and Path (regression-tested).
@@ -510,7 +509,7 @@ Open `http://localhost:8000/app/pocket.html?first` for the front page, or `/app/
 
 ### Tests
 
-615 tests in `tests/`, for Studio, Pocket and the front page (Node unit tests plus jsdom interaction tests with stubbed canvas). They verify data, events, history and rendering logic, not GPU pixels, PNG encoding, touch, or perceived quality. Notes:
+616 tests in `tests/`, for Studio, Pocket and the front page (Node unit tests plus jsdom interaction tests with stubbed canvas). They verify data, events, history and rendering logic, not GPU pixels, PNG encoding, touch, or perceived quality. Notes:
 
 - `interactions.test.mjs` compares whole project states. A failing `deepEqual` on large arrays can exhaust memory and kill the process instead of printing a diff; run the file alone with `node --test --test-reporter=spec tests/interactions.test.mjs` to find the test.
 - Studio's brushes work for as long as they are held, so a test page needs a clock it can turn: `tests/support/page-clock.mjs`. jsdom only prints errors thrown in a page's own handlers; `pageErrors` there collects them so that a test can fail on them.
@@ -523,7 +522,7 @@ Also run `node --check` on changed modules and `git diff --check`.
 
 1. Worlds: create on Land and on Water, switch, rename, duplicate, import, delete + Undo, Restore, Delete forever; reload reopens the last world; a v2.12 single save migrates.
 2. Paint each material and Forest; footprints never switch tools; Shift erase each target.
-3. Raise/Lower/Smooth/Flatten and Land near edges; Flatten rim opt-out; D/E behavior per tool.
+3. Raise/Lower/Smooth/Flatten and Land near edges; Flatten along a side leaves no rim standing; D/E behavior per tool.
 4. Path and River strokes in 2D and 3D: one drag is one undo step, middle-pan during a stroke, Shift + River dries, undo during a held drag.
 5. Water: cut a channel into a dry basin, fill/drain a basin, pour and remove water, Water off, River water hidden/locked, Reflow.
 6. Both themes, collapsed rail, narrow sidebar, ~500px window, settings flyout.
@@ -534,7 +533,7 @@ Also run `node --check` on changed modules and `git diff --check`.
 
 **Merging to `main` publishes to https://landwright.vercel.app/ at once**, so merge only what may go live. Before merging a release PR:
 
-- Set the version in Studio's footer (`app/studio.html`), `desktop/package.json` and `desktop/package-lock.json`. A desktop test checks that they match. Current value: `2.22.2`. Documentation-only changes need no bump.
+- Set the version in Studio's footer (`app/studio.html`), `desktop/package.json` and `desktop/package-lock.json`. A desktop test checks that they match. Current value: `2.22.3`. Documentation-only changes need no bump.
 - Check help text, tutorial and KB against the implemented controls.
 
 After merging, find the production deployment for the exact merge commit, wait until it is ready, then load the live site and check the front page, Pocket, Studio and its footer. A merge is not a check. To roll back, restore the previous production deployment in Vercel, then revert the faulty commits through a PR; note any schema implications for files saved by the newer version.
@@ -572,14 +571,13 @@ Open UI items from reviews (not yet assigned):
 Process items:
 
 - Add a GitHub Actions workflow that runs `npm test` on pull requests.
-- Publish a desktop release for v2.22.2 if the user wants one (§2). It is the first with Studio in it; the published one, `desktop-v2.18.7` (December 7, 2026), is older.
+- Publish a desktop release for v2.22.3 if the user wants one (§2). It is the first with Studio in it; the published one, `desktop-v2.18.7` (December 7, 2026), is older.
 - Run the River stroke profile in full on Studio when the visual pass goes on (§9): its committed numbers are from before Studio.
 
 Open pull requests (December 29, 2026):
 
 | PR | What | State |
 | --- | --- | --- |
-| [#79](https://github.com/mopajazz/landwright/pull/79) | Flatten works right up to the edge of the map (v2.22.3) | Draft; no conflicts; ready for the user |
 | [#78](https://github.com/mopajazz/landwright/pull/78) | Pocket's terrain picture in Studio, and Raise starting Rough | On `main` since `e0fd304`; can be closed |
 | [#74](https://github.com/mopajazz/landwright/pull/74) | The front page is water | On `main` since `e0fd304`; can be closed. Its design and plan are only on its branch |
 | [#72](https://github.com/mopajazz/landwright/pull/72) | Studio and Pocket at the Vercel address | Replaced by `e0fd304`; can be closed |
@@ -594,7 +592,7 @@ Open pull requests (December 29, 2026):
 | [#33](https://github.com/mopajazz/landwright/pull/33), [#22](https://github.com/mopajazz/landwright/pull/22), [#18](https://github.com/mopajazz/landwright/pull/18) | Older documentation | Check what still applies, then close |
 | [#3](https://github.com/mopajazz/landwright/pull/3) | First settlement brushes | Superseded by v2.9; can be closed |
 
-Regression-tested behaviors to protect: imports accept 512 creeks and reject 513; parallel Shift + Land passes leave no thin wall; removeSpikes fixes walls, pits and two-cell slots but keeps wider ridges, valleys and one-sided cliffs, and is idempotent; one River pass makes a readable creek that stays behind a low lip while a deliberate droplet pour floods the meadow; creeks are continuous and never rise downstream; the river wand's carving is bounded per stroke, erosion happens only while drawing, deltas stay below sea level, the sea drains water, one stroke undoes in one step, and Relief locks block it; Path never changes heights and clears trees; Raise/Lower Strength strokes keep building, never pass the height range and never create needles past `spikeSlope`; 3D proportions are size-independent; zero paint opacity never disables sculpting; no preset-driven tool switching; per-stroke opacity caps; Flatten perimeter protection; coalesced frames and no per-pointer rasterization; real 3D picking at the water/canopy surface; safe route-draft cancellation; no route→sculpt fallthrough; middle-pan ordering; delayed erase-target reconciliation; clouds invisible before wrapping; water marks jittered, evenly spread and fully faded at cycle ends.
+Regression-tested behaviors to protect: imports accept 512 creeks and reject 513; parallel Shift + Land passes leave no thin wall; removeSpikes fixes walls, pits and two-cell slots but keeps wider ridges, valleys and one-sided cliffs, and is idempotent; one River pass makes a readable creek that stays behind a low lip while a deliberate droplet pour floods the meadow; creeks are continuous and never rise downstream; the river wand's carving is bounded per stroke, erosion happens only while drawing, deltas stay below sea level, the sea drains water, one stroke undoes in one step, and Relief locks block it; Path never changes heights and clears trees; Raise/Lower Strength strokes keep building, never pass the height range and never create needles past `spikeSlope`; 3D proportions are size-independent; zero paint opacity never disables sculpting; no preset-driven tool switching; per-stroke opacity caps; Flatten leveling right up to the edge of the map; coalesced frames and no per-pointer rasterization; real 3D picking at the water/canopy surface; safe route-draft cancellation; no route→sculpt fallthrough; middle-pan ordering; delayed erase-target reconciliation; clouds invisible before wrapping; water marks jittered, evenly spread and fully faded at cycle ends.
 
 ## 12. Parked and deferred topics
 

@@ -66,7 +66,7 @@ WebGL renders a resident indexed terrain mesh at the selected world size (130,05
 
 ### Workspace and appearance
 
-Collapse the toolbox to an icon rail, drag its edge to resize it, or use arrow keys on the divider. Light and dark themes persist locally. Flatten preserves the outer map boundary by default; uncheck **Preserve map edges** to reshape it.
+Collapse the toolbox to an icon rail, drag its edge to resize it, or use arrow keys on the divider. Light and dark themes persist locally. Flatten levels the ground right up to the edge of the map.
 
 UI palette contrast checks and their scope are documented in [the contrast audit](docs/contrast-audit.md).
 

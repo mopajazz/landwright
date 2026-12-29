@@ -896,3 +896,13 @@ Commit `e0fd304` on `main`, without a new version number. The user: "the site wi
 - landwright.vercel.app serves `e0fd304`: 66 addresses checked, the front page, Studio, Pocket, the images page and every module, all identical to `main`. In headless Chromium thirteen addresses, new and old, end on the right page, and no link on them leads to an older address.
 - Worlds kept at the GitHub address are still there, and open with `?legacy=1` on `app/studio.html`. The handoff said that any old editor address would do; `editor.html?legacy=1` forwards to Vercel, where those worlds are not.
 - The handoff still described a homepage with two links to Studio and no link to Pocket, and the skill's copy of it was one release behind and named GitHub Pages as the live site. Both are corrected. A test now compares the copy with the original and looks for older addresses in the pages and guides.
+
+## v2.22.3 Flatten reaches the edge of the map, December 28, 2026
+
+The user, about terrain that runs up the sides of a map: "once i get terrain running up the side of them its hard to even it out."
+
+- **Preserve map edges is gone from Studio.** It was on by default and showed only with Flatten. It held the outer row and column still and feathered over four cells, so that flattening did not move the outline in 3D. Raise, Lower and Smooth never had it, so terrain could climb the side and Flatten, the tool that would take it down, could not.
+- **Measured** on a ridge along one side of a flat map at 80, Soft, size 42, Strength 45%, 15 passes to a target of 80. Heights 0, 1, 2, 3 and 4 cells in from the edge: before, 129, 130, 132, 133, 133; with the option, 129, 88, 81, 80, 80; without it, 80 throughout. 15 passes of Smooth left the edge at 110.
+- Pocket lost the same option on December 24, 2026, for the same wall.
+- Saved maps are unchanged. A rim that is already there goes with Flatten along the side.
+- **Checked:** in headless Chromium, mouse strokes raised a ridge along the left side of a new world to 133 at the edge, and Flatten took it to 80, level with the ground beside it, in 2D and 3D. The toolbox was looked at in both themes. **Not tried:** a real graphics card, or the desktop app.

@@ -7,7 +7,7 @@ const N=128,cell=(x,y)=>y*N+x,flat=(h=84)=>new Float32Array(N*N).fill(h),MIDDLE=
 const bumpy=()=>Float32Array.from({length:N*N},(_,i)=>84+9*Math.sin(i%N*1.3)*Math.cos(Math.floor(i/N)*1.1));
 // A stroke that went down at time 0 and has not moved, on its own piece of ground.
 function begin(tool,{a=flat(),...more}={}){
-  return {tool,brush:{kind:'soft'},r:12,strength:45,pre:a.slice(),floor:20,ceiling:190,target:100,edges:true,start:0,q:MIDDLE,a,...more};
+  return {tool,brush:{kind:'soft'},r:12,strength:45,pre:a.slice(),floor:20,ceiling:190,target:100,start:0,q:MIDDLE,a,...more};
 }
 const dabs=stroke=>(p,amount,from)=>sculpt(stroke.a,N,stroke,p,amount,from);
 function turn(stroke,from,to,dab=dabs(stroke)){for(let t=from;t<to;t+=FRAME)keepSculpting(stroke,t,FRAME,dab)}
@@ -97,9 +97,14 @@ test('a straight line does at least what a pass by hand does, and not twice as m
     assert.ok(byHand>200&&byLine>.99*byHand&&byLine<2*byHand,`${tool}: by hand ${byHand}, the line ${byLine}`);
   }
 });
-test('Flatten keeps within the height limits and can leave the edge of the map alone',()=>{
-  const high=begin('flatten',{target:250,ceiling:150}),edge=begin('flatten',{q:{x:1,y:64}}),open=begin('flatten',{q:{x:1,y:64},edges:false});
-  for(const s of [high,edge,open])turn(s,0,6000);
+test('Flatten keeps within the height limits and works right up to the edge of the map',()=>{
+  const high=begin('flatten',{target:250,ceiling:150}),edge=begin('flatten',{q:{x:1,y:64}});
+  for(const s of [high,edge])turn(s,0,6000);
   assert.ok(Math.abs(top(high)-150)<1,`${top(high)}`);
-  assert.equal(edge.a[cell(0,64)],84);assert.ok(open.a[cell(0,64)]>95);
+  assert.ok(edge.a[cell(0,64)]>95,`${edge.a[cell(0,64)]}`);
+});
+test('a ridge up the side of the map flattens away and leaves no rim standing',()=>{
+  const a=flat();for(let y=0;y<N;y++)for(let x=0;x<14;x++)a[cell(x,y)]=130;
+  for(let k=0;k<15;k++){const s=begin('flatten',{a,target:84});for(let y=0;y<N-1;y+=3)sculptAlong(s,{x:6,y},{x:6,y:Math.min(N-1,y+3)},dabs(s))}
+  for(let y=12;y<N-12;y++)assert.ok(Math.abs(a[cell(0,y)]-84)<2,`${y}: ${a[cell(0,y)]}`);
 });

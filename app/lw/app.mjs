@@ -816,7 +816,7 @@ const drawsLine=e=>takesLine(tool)&&!removesThings(e);
 // strength and target may change in the middle of a stroke.
 const opposite={raise:'lower',lower:'raise'};
 const sculptSettings=shift=>({tool:shift&&opposite[tool]||tool,r:+$('size').value/2,strength:+$('strength').value,
- floor:heightFloor,ceiling:heightCeiling,target:+$('target').value,edges:$('preserve-edges').checked});
+ floor:heightFloor,ceiling:heightCeiling,target:+$('target').value});
 function beginSculpt(p,shift){
  // In 3D the pointer is read against the ground as it was, so that a rising hill
  // doesn't carry the brush along.
@@ -1040,7 +1040,7 @@ function selectTool(t){namesPanel?.close();if(!['raise','lower','flatten'].inclu
  if(down&&t!==tool)end();
  if(!brushChosen)inHand={...inHand,kind:t==='raise'?'rough':'soft'};
  if(['raise','lower'].includes(tool))raiseLowerStrength=+$('strength').value;else if(['smooth','flatten'].includes(tool))blendStrength=+$('strength').value;if(['raise','lower','smooth','flatten'].includes(t)){strengthUnits(t);$('strength').value=['raise','lower'].includes(t)?raiseLowerStrength:blendStrength;$('strengthout').value=strengthText(t);}orbitPointer=null;orbitMode=false;$('orbit-toggle').setAttribute('aria-pressed','false');$('orbit-toggle').textContent='Orbit';tool=t;if(isRouteTool())$('brush').style.display='none';updateBrushUI();
- $('erase-settings').hidden=t!=='paint'||paintingBiome()||$('erase-target').options.length<2;$('opacity-label').hidden=!usesOpacity(t);$('brush-controls').hidden=t==='river'&&waterTool();$('size-label').hidden=isRouteTool();$('size-shortcuts').hidden=isRouteTool();$('size').disabled=isRouteTool();$('opacity').disabled=t==='river';$('strength-label').hidden=!['raise','lower','smooth','flatten'].includes(t);$('target-label').hidden=t!=='flatten';$('edge-protection-label').hidden=t!=='flatten';
+ $('erase-settings').hidden=t!=='paint'||paintingBiome()||$('erase-target').options.length<2;$('opacity-label').hidden=!usesOpacity(t);$('brush-controls').hidden=t==='river'&&waterTool();$('size-label').hidden=isRouteTool();$('size-shortcuts').hidden=isRouteTool();$('size').disabled=isRouteTool();$('opacity').disabled=t==='river';$('strength-label').hidden=!['raise','lower','smooth','flatten'].includes(t);$('target-label').hidden=t!=='flatten';
  const strengthKeys=$('strength-keys');
  strengthKeys.textContent=t==='flatten'?'[/]':'D/E';
  strengthKeys.title=t==='flatten'?'[ weaker · ] stronger · Shift ×4':'D weaker · E stronger · Shift ×4';
@@ -1057,7 +1057,6 @@ function selectTool(t){namesPanel?.close();if(!['raise','lower','flatten'].inclu
  $('water-depth-title').textContent=fillingBasin()?'Fill depth':droppingWater()?'Pour amount':'Channel depth';
  $('route-width').closest('label').hidden=true;$('wand-controls').hidden=t!=='river'||waterTool();$('wand-depth-label').hidden=t!=='river'||waterTool();$('route-instructions').textContent=t==='river'?'Drag to carve a channel. A little water runs down it so you can see which way it flows. Use the droplet to add more. Go over it again to cut deeper; Shift dries an area.':'Drag to lay a path. It paints the surface and keeps trees off the track.';
  $('route-settings').hidden=!brushRoute(t);$('route-title').textContent=t==='river'?'RIVER':'PATH';$('path-material-label').hidden=t!=='path';$('river-depth-label').hidden=t!=='river'||!waterTool();$('river-taper-label').hidden=true;$('river-meander-label').hidden=true;updateRouteControls();
- $('sculpt-settings').hidden=t!=='flatten';
  $('forest-settings').hidden=!(t==='paint'&&material===4&&!paintingBiome());$('palette-section').hidden=t!=='paint';
  $('ink-palette').hidden=!isParchment();
  $('ink-palette-label').hidden=!isParchment();

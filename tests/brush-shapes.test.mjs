@@ -228,15 +228,16 @@ test('Flatten brings the ground to its height, with the edge of the brush in han
   for(let y=118;y<=138;y++)for(let x=118;x<=138;x++)Math.abs(after[cell(x,y)]-before[cell(x,y)])<.01?kept++:moved++;
   assert.ok(kept>40&&moved>40,`Scattered kept ${kept} and moved ${moved}`);
 });
-test('Flatten can leave the edge of the map alone',()=>{
-  const run=edges=>{const a=flat();for(let k=0;k<40;k++)flattenGround(a,N,{x:4,y:128},12,{brush:{kind:'sharp'},push:45,target:120,edges});return a};
-  assert.equal(run(true)[cell(0,128)],84);assert.ok(run(false)[cell(0,128)]>100);
+test('Flatten levels the edge of the map like the rest of it',()=>{
+  const a=flat();for(let k=0;k<40;k++)flattenGround(a,N,{x:4,y:128},12,{brush:{kind:'sharp'},push:45,target:120});
+  assert.ok(a[cell(0,128)]>100);
+  for(let x=0;x<8;x++)assert.ok(Math.abs(a[cell(x,128)]-a[cell(4,128)])<.01,`${x}: ${a[cell(x,128)]}`);
 });
 test('every brush is safe at the corners of the map and past them',()=>{
   for(const [kind] of BRUSHES)for(const square of ROUND_AND_SQUARE)for(const r of [2,12,60])for(const p of [{x:0,y:0},{x:255,y:255},{x:-1.4,y:256.2},{x:255.7,y:.3}]){
     const a=bumpy(),brush={kind,square},pre=a.slice();
     raise(a,p,r,{brush,pre,from:null});raise(a,p,r,{brush,pre,from:{x:128,y:128}});raise(a,p,r,{brush,pre,dir:-1,from:null});
-    smoothGround(a,N,p,r,{push:45});flattenGround(a,N,p,r,{brush,push:45,target:80});flattenGround(a,N,p,r,{brush,push:45,target:80,edges:true});
+    smoothGround(a,N,p,r,{push:45});flattenGround(a,N,p,r,{brush,push:45,target:80});
     assert.equal(a.length,N*N);assert.ok(a.every(h=>h>=0&&h<=255),`${kind} ${r} at ${p.x}, ${p.y}`);
   }
 });
