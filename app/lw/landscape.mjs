@@ -79,6 +79,8 @@ uniform highp sampler2DArray layers;
 uniform highp sampler2D cover;
 uniform highp sampler2D shade; // beneath plants: sunlight lost, forest floor
 uniform bool wooded;
+uniform highp sampler2D map;
+uniform highp sampler2D levels;
 uniform bool localWater;
 uniform float seaLevel;
 uniform float clock;
@@ -113,21 +115,56 @@ vec3 region(ivec2 cell,float h){
   }
   return col;
 }
+// Reconstruct the edge with a quadratic B-spline. Limit the influence of
+// high cliffs on shallow water. Dry hollows count as land, even below sea.
+// Only Studio supplies levels. Pocket keeps its existing shader path.
+float seaMargin(vec2 p,float fallback){
+ ivec2 cell=ivec2(floor(p+.5));
+ vec2 f=p-vec2(cell);
+ vec2 lo=.5*(.5-f)*(.5-f),hi=.5*(.5+f)*(.5+f);
+ vec3 wx=vec3(lo.x,.75-f.x*f.x,hi.x),wy=vec3(lo.y,.75-f.y*f.y,hi.y);
+ float sum=0.,wet=0.;
+ for(int j=0;j<3;j++)for(int i=0;i<3;i++){
+  ivec2 q=clamp(cell+ivec2(i-1,j-1),ivec2(0),ivec2(255));
+  float z=texelFetch(map,q,0).x;
+  float level=texelFetch(levels,q,0).r;
+  float weight=wx[i]*wy[j];
+  bool seaWater=z<seaLevel&&level>z&&abs(level-seaLevel)<.12;
+  float depth=clamp(abs(z-seaLevel),.82,1.08);
+  sum+=(seaWater?-depth:depth)*weight;
+  if(seaWater)wet+=weight;
+ }
+ // Keep the interior continuously wet even when the floor is only one
+ // block below sea level. Retain the real depth away from the edge.
+ float interior=min(fallback,-1.);
+ float wetSide=mix(sum,interior,smoothstep(.88,1.,wet));
+ return mix(fallback,wetSide,smoothstep(.0,.13,wet));
+}
 void main(){
  vec2 p=pt.xy;
  float h=pt.z-waterline;
  // Disturb only the visible margin. Keep the variation fixed in world space.
- float bank=localWater?smoothstep(.0,.5,waterline-seaLevel):0.;
- float edgeDetail=bank*(1.-smoothstep(.12,1.9,abs(h)));
- h+=edgeDetail*((n(p*.63+5.)-.5)*.61+(n(p*2.31+21.)-.5)*.25);
- float pixel=max(.001,fwidth(h));
+ float ocean=localWater?1.-smoothstep(.01,.12,abs(waterline-seaLevel)):0.;
+ float bank=localWater?max(ocean,smoothstep(.0,.5,waterline-seaLevel)):0.;
+ // Keep the actual elevation for the mesh, contours and brush hit surface.
+ // Limit the extra texture reads to the visible coastal strip at close zoom.
+ float closeUp=1.-smoothstep(.16,.45,length(fwidth(p)));
+ float coast=ocean*closeUp*smoothstep(-4.,-2.,h)*(1.-smoothstep(12.,24.,h));
+ float margin=h;
+ if(coast>0.)margin=mix(h,seaMargin(p,h),coast);
+ // In Orbit the silhouette belongs to the mesh. Never project water
+ // up a vertical bank or expose the bed beneath the flat water plane.
+ if(styleID==0&&coast>0.)margin=clamp(margin,h-.18,h+.18);
+ float edgeDetail=bank*(1.-smoothstep(.12,1.9,abs(margin)));
+ margin+=edgeDetail*((n(p*.63+5.)-.5)*.61+(n(p*2.31+21.)-.5)*.25);
+ float pixel=max(.001,min(fwidth(margin),mix(256.,.17,coast)));
  float footprint=length(fwidth(p));
  // Skip any detail too fine to see at this zoom.
  float a=n(p*1.7),b=styleID>2||footprint<.34?n(p*5.):.5,c=styleID>2||footprint<.11?n(p*16.):.5;
  float gr=(a-.5)*.18*(1.-smoothstep(.3,.9,footprint))+(b-.5)*.14*(1.-smoothstep(.1,.34,footprint))+(c-.5)*.1*(1.-smoothstep(.03,.11,footprint));
  vec3 col;
  float shore=max(.42,pixel*.85);
- float wetted=h+(abs(h)<shore+2.?(n(p*1.17)-.5)*.52:0.)+gr*.7;
+ float wetted=margin+(abs(margin)<shore+2.?(n(p*1.17)-.5)*.52:0.)+gr*.7;
  vec3 water=vec3(0.);
  if(wetted<shore){
  // Waves of several sizes, each drifting its own way, lit by their slope.
@@ -148,17 +185,17 @@ void main(){
  float glint=smoothstep(.34,.85,ripple)*smoothstep(.0,.75,face)*(.15+.85*weather);
  // The seabed shows through: clear over shallows, then only as soft relief,
  // so reefs, ridges and trenches can be read from above.
- float deep=max(0.,-h);
+ float deep=max(0.,-mix(h,margin,coast));
  float relief=data.x-.916;
  water=mix(vec3(.022,.15,.225),vec3(.25,.67,.65),exp(-deep*.095));
  water*=1.+1.15*relief*exp(-deep*.018);
- vec3 bottom=mix(vec3(.83,.76,.54),vec3(.35,.42,.37),smoothstep(.3,.95,data.z+gr))*(.35+.7*data.x)+gr*.35;
+ vec3 bottom=mix(vec3(.83,.76,.54),vec3(.35,.42,.37),smoothstep(.3,.95,data.z*(1.-.62*coast)+gr))*(.35+.7*data.x)+gr*.35;
  water=mix(water,bottom*vec3(.66,.98,.92),.6*exp(-deep*.2));
  glint*=.25+.75*smoothstep(3.,14.,deep);
  water*=1.+.27*clamp(facing,-1.,1.)+.22*(swell-.5);
  water=mix(water,vec3(.70,.90,.90),.42*glint);
  float wash=.65+.55*sin(h*2.1+clock*1.85+swell*3.)+.4*crest;
- water=mix(water,vec3(.87,.96,.85),mix(.68,.11,bank)*smoothstep(-1.9,.24,h+wash));
+ water=mix(water,vec3(.87,.96,.85),mix(.68,.11,bank)*smoothstep(-1.9,.24,mix(h,margin,coast)+wash));
  }
  if(wetted<=-shore)col=water;
  else{
@@ -247,7 +284,7 @@ void main(){
  col=(col+gr)*vec3(1.05,1.,.91)*light+vec3(.04,.08,.115)*(1.-light);
  if(bank>0.){
   float steep=smoothstep(.18,1.,data.z);
-  float damp=1.-smoothstep(.03,mix(2.35,.48,steep),h+.38*(n(p*2.12)-.5));
+  float damp=1.-smoothstep(.03,mix(2.35,.48,steep),margin+.38*(n(p*2.12)-.5));
   vec3 soil=mix(vec3(.45,.36,.22),vec3(.22,.24,.20),steep)*(.68+.38*data.x)+gr*.8;
   col=mix(col,soil,bank*damp*(.63+.2*n(p*3.)));
  }

@@ -662,9 +662,8 @@ function apply(p,e,from=p){
   cover(from,p,r,alpha,(i,w)=>{layMaterial(i,id,w,false);forest[i]=paintStroke.forest[i]*(1-w);});
   return;
  }
- // Land cuts or builds to a fixed height with a near-hard edge, so a gap between
- // passes would leave a wall one or two cells thick: knock those down locally.
- if(tool==='land'){const bed=terrainBed();coastStroke(bed,G,p.x,p.y,r,sea,alpha,e.shiftKey);removeSpikes(bed,G,{x0:Math.floor(p.x-r-3),y0:Math.floor(p.y-r-3),x1:Math.ceil(p.x+r+3),y1:Math.ceil(p.y+r+3),passes:2});return;}
+ // Remove any thin walls left between adjacent graded Land strokes.
+ if(tool==='land'){const bed=terrainBed();coastStroke(bed,G,p.x,p.y,r,sea,alpha,e.shiftKey,heightFloor);removeSpikes(bed,G,{x0:Math.floor(p.x-r-3),y0:Math.floor(p.y-r-3),x1:Math.ceil(p.x+r+3),y1:Math.ceil(p.y+r+3),passes:2});return;}
  if(tool==='paint'){
   const dial=MATERIAL_CHARACTER[material]?characterByte(characterOf(material)):null;
   cover(from,p,r,alpha,(i,w)=>{
@@ -680,7 +679,7 @@ let wandStroke=null,springs=[],cutPre=null;
 // Terrain strokes remember the ground they started from, so a cut that ends
 // just above sea level can be finished under it on release (see finishSeaCut).
 const sculptsTerrain=t=>['raise','lower','smooth','flatten','land'].includes(t);
-function finishCut(){if(!cutPre)return;const lowered=finishSeaCut(relief.target??heights,cutPre,{sea,margin:SPILL_MARGIN,floor:heightFloor});cutPre=null;if(!lowered||!strokeBox)return;const b=grow(strokeBox,0,G);if(empty(b))return;relief.touch(b.x0,b.y0,b.x1-1,b.y1-1);wakeWater(b);if(relief.active)requestFrame();else refresh(b);}
+function finishCut(){if(!cutPre)return;const lowered=finishSeaCut(relief.target??heights,cutPre,{tool,sea,margin:SPILL_MARGIN,floor:heightFloor});cutPre=null;if(!lowered||!strokeBox)return;const b=grow(strokeBox,0,G);if(empty(b))return;relief.touch(b.x0,b.y0,b.x1-1,b.y1-1);wakeWater(b);if(relief.active)requestFrame();else refresh(b);}
 // The creek appears on release and starts flowing from its head; the water
 // keeps carving under it while the edit window is open, and the creek is
 // refitted to the final bed when it closes.

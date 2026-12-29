@@ -79,7 +79,9 @@ export function fitHeightRange(a,floor=DEFAULT_FLOOR,ceiling=DEFAULT_CEILING,sof
 // level and sea + margin is finished to just under sea level, so the water you
 // can see is the water you get. Ground the stroke did not lower is untouched,
 // and the world's floor still wins. Returns the number of cells finished.
-export function finishSeaCut(a,pre,{sea,margin=.25,floor=DEFAULT_FLOOR,below=.15}={}){
+export function finishSeaCut(a,pre,{sea,margin=.25,floor=DEFAULT_FLOOR,below=.15,tool}={}){
+ // Flatten owns its target. Even a slight extra cut can admit the sea.
+ if(tool==='flatten')return 0;
  let count=0;const goal=Math.max(floor,sea-below);
  for(let i=0;i<a.length;i++){const h=a[i];if(h<sea||h>=sea+margin||h>=pre[i]-1e-6||h<=goal)continue;a[i]=goal;count++;}
  return count;}
