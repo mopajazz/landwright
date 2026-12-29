@@ -11,7 +11,7 @@ node studies/river-stroke-profile/profile.mjs --summarize     # rebuild summary.
 
 It needs Playwright with Chromium (`require('playwright')` must resolve). It serves the repository root on a local port and changes nothing on disk except `results/` (ignored by git) and `summary.json`.
 
-**It measures Studio** (`app/studio.html`) since December 28, 2026. The committed `summary.json` and the baseline in the release history are from December 10 and the original editor, on another map, so they can't be compared with a new run. To judge a change, run it before and after on the same machine.
+**It measures Studio** (`app/studio.html`) since December 28, 2026. The committed `summary.json` and the baseline in the release history are from December 10, before Studio, on another map, so they can't be compared with a new run. To judge a change, run it before and after on the same machine.
 
 **What one run does.** A fresh browser context (so a fresh library) at 1440 × 900, DPR 1, with the erosion level preset in `localStorage`. The study opens its own map, one island with hills, at 256 or 512 blocks. River is chosen with its defaults (brush 24, Carve depth 1.5) and the water settles for 4 s. The stroke starts on the land cell (from a lattice in page fractions) with the steepest 60-block descent and follows the steepest neighbour downhill for 60 blocks. The hand takes 2 s: each pointer move goes to where the hand should be by now, so a busy page receives fewer, longer moves, as a browser coalesces real pointer events. Then 5 s of release.
 

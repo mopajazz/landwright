@@ -26,7 +26,18 @@ test('the address of the original editor forwards to Studio and keeps what follo
  assert.match(html,/<noscript><meta http-equiv="refresh" content="0;url=https:\/\/landwright\.vercel\.app\/studio\.html"><\/noscript>/);
 });
 
-test('no page or guide sends anyone to the original editor',async()=>{
- for(const name of ['index.html','app/studio.html','app/pocket.html','README.md','docs/tutorial.md','desktop/main.mjs','desktop/menu.mjs'])
-  assert.doesNotMatch(await read(name),/\/editor\.html/,name);
+const GUIDES=['README.md','handoff.md','docs/tutorial.md','.agents/skills/landwright-development/SKILL.md','desktop/README.md'];
+test('no page or guide sends anyone to an older address',async()=>{
+ const kb=(await fs.readdir(new URL('../docs/kb/',import.meta.url))).map(name=>'docs/kb/'+name);
+ for(const name of ['index.html','app/studio.html','app/pocket.html','app/images.html','desktop/main.mjs','desktop/menu.mjs','desktop/package.json',...GUIDES,...kb]){
+  const text=await read(name);
+  assert.doesNotMatch(text,/\/editor\.html/,name);
+  // Only the way back to worlds kept at the GitHub address may be named, as ?legacy=1.
+  assert.doesNotMatch(text,/mopajazz\.github\.io\/(?!landwright\/app\/(?:studio|pocket)\.html\?legacy=1)/,name);
+ }
+});
+
+test('the skill carries the same handoff, with links that work outside the repository',async()=>{
+ const full=(await read('handoff.md')).replace(/\]\((?!https?:|#)([^)]+)\)/g,'](https://github.com/mopajazz/landwright/blob/main/$1)');
+ assert.ok(await read('.agents/skills/landwright-development/references/handoff.md')===full,'copy handoff.md again after changing it');
 });

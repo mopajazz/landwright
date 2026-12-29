@@ -39,7 +39,7 @@ Installed copies check GitHub about 15 seconds after launch and every six hours,
 
 - **Windows installer:** the update downloads in the background, then asks to restart. Choosing *Later* installs it the next time you quit. The open world is saved first.
 - **macOS and the Windows portable .exe:** a dialog offers the new version and opens its release page, and you install it over the old copy. macOS can't swap in an unsigned app by itself; once the build is signed and notarized, the Mac can use the same automatic path as Windows (add a `zip` target to `mac.target` and set `mode` in `updater.mjs`).
-- **Worlds are kept across updates.** They live in the app's own storage, not inside the app bundle. That includes the update from the original editor (v2.18.7) to Studio.
+- **Worlds are kept across updates.** They live in the app's own storage, not inside the app bundle. That includes the update from v2.18.7.
 
 To ship one: merge the web change, bump `version`, run the workflow as above, then publish the draft release.
 
