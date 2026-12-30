@@ -82,6 +82,8 @@ Your world saves itself as you work, and Ctrl/Cmd+S saves immediately. Every wor
 
 For a picture of what is on screen, select **Share** in the header: the flat map, or your 3D view as you have turned it. Pick a site and the picture is copied, ready to paste into your post. **Download** saves the open map as a picture (PNG), a page to print (PDF) or a heightmap (JSON).
 
+Visible place names appear in 2D pictures, PDFs and print. Choose **Text → Hide** before exporting for an unlabeled map. Zoom determines which names qualify on the open map. Other saved worlds use 100% zoom. Heightmaps omit lettering. Save your original world in this browser to keep editing its names.
+
 For other sizes, or a world that is not open, open Worlds, select **⋯** on the world, then **Download artwork** and a Map image width (1024, 2048, 4096 or 8192 pixels) for a top-down PNG in the world's shape. Terrain exports use the same textures, water and tree shading as the live WebGL map. The picture always includes the entire map, even when you are zoomed in. Choose **Heightmap · 16-bit** to preserve fractional bed heights for a game engine or **Heightmap · 8-bit** for whole blocks. None of these include the cursor or the editor around the map.
 
 To print, choose **Download → Page to print** and print the PDF, or press Ctrl/Cmd+P for the map alone on A4.
