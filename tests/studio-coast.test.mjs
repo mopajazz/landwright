@@ -53,7 +53,7 @@ test('small stamps and low sea levels retain a wet center and the old absolute b
 
 const {finishSeaCut}=await import('../app/lw/terrain.mjs')
 const {flattenGround}=await import('../app/lw/brush-shapes.mjs')
-test('Rough Flatten at 62 does not break through sea level when released',()=>{
+test('Flatten leaves the target alone unless a sea-level finish is requested',()=>{
  const pre=flat(80),bed=pre.slice()
  for(let k=0;k<100;k++)flattenGround(bed,n,{x:128,y:128},14,{brush:{kind:'rough'},target:62,push:100})
  const regular=bed.slice()
@@ -72,4 +72,32 @@ test('dry ground at the target stays outside the shader blend but actual water r
  assert.ok(levels[0]<61&&levels[1]<61&&levels[4]<62)
  assert.equal(levels[2],63)
  assert.equal(levels[3],62)
+})
+
+const {createWaterField}=await import('../app/lw/water-field.mjs')
+const {floodCuts}=await import('../app/lw/water-dropper.mjs')
+test('Shift Land reaches the chosen floor from a peak and supplies an inland lake',()=>{
+ const bed=flat(190),field=createWaterField(n,{sea:62}),drops=[],seeds=new Set()
+ bed[500]=17
+ coastStroke(bed,n,128,128,12,62,1,true,20,seeds)
+ assert.equal(bed[center],20)
+ floodCuts(bed,n,62,seeds,field,drops,flat(0))
+ assert.equal(field.depth[center],42)
+ assert.equal(field.depth[500],0)
+ assert.equal(drops.length,1)
+ assert.equal(drops[0].level,62)
+ floodCuts(bed,n,62,seeds,field,drops,flat(0))
+ assert.equal(drops.length,1)
+})
+test('a sea-level Flatten cut fills shallowly and a connected cut needs no saved basin',()=>{
+ const bed=flat(80),a=bed.slice(),field=createWaterField(n,{sea:62}),drops=[]
+ for(let k=0;k<100;k++)flattenGround(a,n,{x:128,y:128},14,{brush:{kind:'rough'},target:62,push:100})
+ assert.ok(finishSeaCut(a,bed,{tool:'flatten',target:62,sea:62})>0)
+ floodCuts(a,n,62,[center],field,drops,flat(0))
+ assert.ok(Math.abs(field.depth[center]-.15)<.001)
+ assert.equal(drops.length,1)
+ const open=flat(80);open.fill(20,0,7)
+ const sea=createWaterField(n,{sea:62}),saved=[]
+ floodCuts(open,n,62,[5],sea,saved,flat(0))
+ assert.equal(saved.length,0)
 })

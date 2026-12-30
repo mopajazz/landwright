@@ -8,12 +8,12 @@ import {brushWeight} from 'lw/sculpt.mjs'
 export {brushWeight} from 'lw/sculpt.mjs'
 // A fixed target at each distance keeps repeated dabs from turning the bank
 // into a wall. Fade the shoulder inside the old footprint, never beyond it.
-export function coastStroke(a,n,cx,cy,r,sea,opacity,erase=false,floor=0){
+export function coastStroke(a,n,cx,cy,r,sea,opacity,erase=false,floor=0,cutCells=null){
  const {w,h}=dims(n)
  if(!(r>0&&opacity>0))return
  // Honor a shallow seabed when one is available. Land can still cut a
  // coast on older maps whose Raise/Lower floor is above sea level.
- const cutDepth=Math.min(18,sea/2,floor<sea?sea-floor:Infinity)
+ const cutDepth=floor>=sea?Math.min(18,sea/2):erase?sea-floor:Math.min(18,sea/2,sea-floor)
  const extent=erase?cutDepth:22,dir=erase?-1:1
  const shoulder=Math.min(5,r*.84)
  for(let y=Math.max(0,Math.floor(cy-r));y<Math.min(h,cy+r);y++){
@@ -28,6 +28,7 @@ export function coastStroke(a,n,cx,cy,r,sea,opacity,erase=false,floor=0){
    const target=Math.max(0,Math.min(255,sea+dir*signed))
    const i=y*w+x
    if(erase?a[i]>target:a[i]<target)a[i]+=(target-a[i])*opacity
+   if(erase&&signed>0&&a[i]<sea)cutCells?.add(i)
   }
  }
 }

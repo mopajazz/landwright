@@ -15,7 +15,7 @@ Do not lower paint Opacity to tame sculpting: Raise, Lower, Smooth, Flatten, and
 
 ## Choose tool, brush, and material separately
 
-- Raise(R), Lower(L), Smooth(Q), Flatten(F), Land(C/M) change elevation. Land slopes toward the shoreline. Shift cuts down to the seabed floor when it lies within the normal cut depth below sea level. Land cleans up any wall or pit one or two cells thick that a gap between passes would leave.
+- Raise(R), Lower(L), Smooth(Q), Flatten(F), Land(C/M) change elevation. Land slopes toward the shoreline. Hold Shift to cut straight through a mountain and reveal water immediately, even inland. The seabed floor sets the depth of the cut when it lies below sea level. Land cleans up any wall or pit one or two cells thick that a gap between passes would leave.
 - Paint(P/B) paints Grass, Loam, Clay, Bedrock, Scree, Mud, Sand, or Snow with terrain-responsive textures. Forest paints tree density instead; see [Forests](forests.md).
 - Four brushes decide the shape of the stroke: **Soft** (gentle hills and edges), **Sharp** (clean edges), **Rough** (ragged edges) and **Scattered** (loose patches). Each picture is made by the brush itself. They work with Raise, Lower, Flatten, Path and Paint, and you can switch while keeping your tool, Size and Strength. River and Land have their own plain brush, and so does Smooth.
 - **Square** gives any of the four square corners. It stays aligned with the map when you orbit.
@@ -37,7 +37,7 @@ Paint opacity accumulates across separate strokes. Repeated pointer samples insi
 
 **D / E** make the current tool's main setting smaller / bigger: Strength for Raise, Lower and Smooth (1% steps up to 10%, then 5%), Carve depth for River (0.25 blocks) and Opacity for Paint and Path (5%). Shift+D/E takes four steps at once.
 
-**Flatten** pulls the ground toward one chosen elevation. A target at sea level leaves dry ground at the waterline. To open a channel, choose a target below sea level or use Shift with Land. Smooth blends the heights of neighboring cells.
+**Flatten** pulls the ground toward one chosen elevation. Lowering land to sea level leaves shallow water. Choose a lower target for deeper water or a higher target for dry ground. Smooth blends the heights of neighboring cells.
 
 - **D / E** lower or raise the target by 1 block, or 10 with Shift. The target stays between the world's Seabed floor and Highest peak.
 - **[ / ]** decrease or increase Strength. Hold Shift for four steps. Use lower strength to ease a slope into a path and higher strength to level a terrace. The ground changes only when you brush.

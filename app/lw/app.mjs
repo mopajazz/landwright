@@ -32,7 +32,7 @@ import{createRelief}from'lw/relief.mjs';
 import {createMapPicture} from 'lw/map-picture.mjs';
 import {cutOut,empty,gridOf,grow,join,putBack,whole} from 'lw/windows.mjs';
 import {createMapDetail, packTerrainDetail} from 'lw/terrain-detail.mjs';
-import {createBasinFill,MAX_WATER_DROPS} from 'lw/water-dropper.mjs';
+import {createBasinFill,MAX_WATER_DROPS,floodCuts} from 'lw/water-dropper.mjs';
 import{EARTHEN_MATERIALS}from'lw/earthen.mjs';
 import{MATERIAL_IDS,encodeProjectMaterials,loadProjectMaterials,applyMaterialCoverage}from'lw/material-paint.mjs';
 import{MATERIAL_CHARACTER,NEUTRAL_CHARACTER,characterByte,applyCharacter,encodeCharacter,decodeCharacter}from'lw/material-character.mjs';
@@ -663,7 +663,21 @@ function apply(p,e,from=p){
   return;
  }
  // Remove any thin walls left between adjacent graded Land strokes.
- if(tool==='land'){const bed=terrainBed();coastStroke(bed,G,p.x,p.y,r,sea,alpha,e.shiftKey,heightFloor);removeSpikes(bed,G,{x0:Math.floor(p.x-r-3),y0:Math.floor(p.y-r-3),x1:Math.ceil(p.x+r+3),y1:Math.ceil(p.y+r+3),passes:2});return;}
+ if(tool==='land'){
+  const bed=terrainBed();coastStroke(bed,G,p.x,p.y,r,sea,alpha,e.shiftKey,heightFloor,seaCuts);
+  removeSpikes(bed,G,{x0:Math.floor(p.x-r-3),y0:Math.floor(p.y-r-3),x1:Math.ceil(p.x+r+3),y1:Math.ceil(p.y+r+3),passes:2});
+  if(e.shiftKey&&seaCuts.size){
+   // Show the new water as the pointer travels. Resolve connected basins once on release.
+   landRelief();
+   for(let y=Math.max(0,Math.floor(p.y-r));y<Math.min(H,p.y+r);y++){
+    for(let x=Math.max(0,Math.floor(p.x-r));x<Math.min(N,p.x+r);x++){
+     const i=y*N+x;
+     if(seaCuts.has(i))field.add(i,sea-heights[i]-field.depth[i]);
+    }
+   }
+  }
+  return;
+ }
  if(tool==='paint'){
   const dial=MATERIAL_CHARACTER[material]?characterByte(characterOf(material)):null;
   cover(from,p,r,alpha,(i,w)=>{
@@ -676,10 +690,35 @@ function apply(p,e,from=p){
 function isRouteTool(){return false;}
 const brushRoute=t=>t==='path'||t==='river';
 let wandStroke=null,springs=[],cutPre=null;
+const seaCuts=new Set();
 // Terrain strokes remember the ground they started from, so a cut that ends
 // just above sea level can be finished under it on release (see finishSeaCut).
 const sculptsTerrain=t=>['raise','lower','smooth','flatten','land'].includes(t);
-function finishCut(){if(!cutPre)return;const lowered=finishSeaCut(relief.target??heights,cutPre,{tool,sea,margin:SPILL_MARGIN,floor:heightFloor});cutPre=null;if(!lowered||!strokeBox)return;const b=grow(strokeBox,0,G);if(empty(b))return;relief.touch(b.x0,b.y0,b.x1-1,b.y1-1);wakeWater(b);if(relief.active)requestFrame();else refresh(b);}
+function finishCut(){
+ if(!cutPre)return;
+ const bed=relief.target??heights,target=+$('target').value;
+ const lowered=finishSeaCut(bed,cutPre,{tool,target,sea,margin:SPILL_MARGIN,floor:heightFloor});
+ if(tool==='flatten'&&target<=sea){
+  // Only the part actually lowered to the waterline, never the whole brush box.
+  for(let i=0;i<bed.length;i++)if(bed[i]<sea&&bed[i]<cutPre[i]&&cutPre[i]>=sea)seaCuts.add(i);
+ }
+ cutPre=null;
+ if(seaCuts.size){
+  landRelief();
+  floodCuts(heights,G,sea,seaCuts,field,waterDrops,pourLog);
+  seaCuts.clear();
+  waterBox=whole(G);
+  refresh();
+  requestFrame();
+  return;
+ }
+ if(!lowered||!strokeBox)return;
+ const b=grow(strokeBox,0,G);
+ if(empty(b))return;
+ relief.touch(b.x0,b.y0,b.x1-1,b.y1-1);
+ wakeWater(b);
+ if(relief.active)requestFrame();else refresh(b);
+}
 // The creek appears on release and starts flowing from its head; the water
 // keeps carving under it while the edit window is open, and the creek is
 // refitted to the final bed when it closes.
@@ -927,7 +966,7 @@ function finishLine(event){
  turnBrush(event.shiftKey);
  // The saved state leaves the line out until this commit.
  pushUndo(state({exactHeights:true}));
- if(!line.painted){cutPre=line.pre;startSession(tool);}
+ if(!line.painted){seaCuts.clear();cutPre=line.pre;startSession(tool);}
  layLine();
  aimedLine=null;
 }
@@ -950,7 +989,7 @@ map.onpointerdown=e=>{
   return;
  }
  if(opacity(e)){
-  snapshot();strokeBox=null;cutPre=sculptsTerrain(tool)?heights.slice():null;if(sculptsTerrain(tool)||tool==='river'&&!e.shiftKey)startSession(tool);
+  snapshot();strokeBox=null;seaCuts.clear();cutPre=sculptsTerrain(tool)?heights.slice():null;if(sculptsTerrain(tool)||tool==='river'&&!e.shiftKey)startSession(tool);
   if(tool==='river'){wandStroke={pre:heights.slice(),reach:new Float32Array(N*H),trail:[],seen:new Set(),drying:e.shiftKey,arc:0,prev:null,dir:null,phase:(Math.round(last.x)*7.13+Math.round(last.y)*3.71)%(Math.PI*2)};lastFlowFrame=null;requestFrame();}
   if(tool==='paint'||tool==='path')paintStroke=beginPaint(e.shiftKey);
   if(isSculptTool(tool)){sculptStroke=beginSculpt(last,e.shiftKey);if(!feathered(sculptStroke))sculptDab(last);}
@@ -1138,7 +1177,7 @@ function setWorldSize(n,rows=n){cancelRoute(false);if(!(rows===n?isWorldSize(n)|
 // sources, the water stays as it is. Otherwise it is re-derived as on reopening:
 // the sea at once, everything else refilling from the restored sources, so
 // undoing a cut also undoes the flood it let in.
-function load(input,{keepWater=false}={}){let s=normalizeProject(input);session=null;relief.flush(heights);const kept=keepWater&&field.w===s.width&&field.h===s.height?{field,springs,sources:JSON.stringify([savedPours(),waterDrops]),bed:heights}:null;wandStroke=null;cutPre=null;cancelRoute(false);routes=s.routes;waterDrops=s.waterDrops??[];setWorldSize(s.width,s.height);paper=s.paper??'square';for(const [cell,amount] of s.pouredWater??[])pourLog[cell]=amount;heights=Float32Array.from(s.heights);paint=Uint8Array.from(s.paint);paintColors=Uint8ClampedArray.from(s.paintColors);paintAlpha=Float32Array.from(s.paintAlpha);forest=Float32Array.from(s.forest);surfaceMaterials=loadProjectMaterials(s.surfaceMaterials,G,s.version);surfaceCharacter=decodeCharacter(s.surfaceCharacter,G);drawings=s.shapes;springs=(s.springs??[]).map(([cell,rate,remaining])=>({cell,rate,remaining:remaining??springSupply(rate)}));springLog=(s.springs??[]).map(([cell,rate])=>({cell,rate,remaining:springSupply(rate)}));sea=s.sea;heightFloor=s.floor;heightCeiling=s.ceiling;syncHeightRange();water=s.water;
+function load(input,{keepWater=false}={}){let s=normalizeProject(input);session=null;relief.flush(heights);const kept=keepWater&&field.w===s.width&&field.h===s.height?{field,springs,sources:JSON.stringify([savedPours(),waterDrops]),bed:heights}:null;wandStroke=null;cutPre=null;seaCuts.clear();cancelRoute(false);routes=s.routes;waterDrops=s.waterDrops??[];setWorldSize(s.width,s.height);paper=s.paper??'square';for(const [cell,amount] of s.pouredWater??[])pourLog[cell]=amount;heights=Float32Array.from(s.heights);paint=Uint8Array.from(s.paint);paintColors=Uint8ClampedArray.from(s.paintColors);paintAlpha=Float32Array.from(s.paintAlpha);forest=Float32Array.from(s.forest);surfaceMaterials=loadProjectMaterials(s.surfaceMaterials,G,s.version);surfaceCharacter=decodeCharacter(s.surfaceCharacter,G);drawings=s.shapes;springs=(s.springs??[]).map(([cell,rate,remaining])=>({cell,rate,remaining:remaining??springSupply(rate)}));springLog=(s.springs??[]).map(([cell,rate])=>({cell,rate,remaining:springSupply(rate)}));sea=s.sea;heightFloor=s.floor;heightCeiling=s.ceiling;syncHeightRange();water=s.water;
  const same=kept&&kept.sources===JSON.stringify([savedPours(),waterDrops])&&kept.bed.length===heights.length&&kept.bed.every((v,i)=>Math.abs(v-heights[i])<.0006);
  if(same){field=kept.field;field.relevel(heights,sea);springs=kept.springs.filter(a=>springLog.some(b=>b.cell===a.cell));}
  else{field.relevel(heights,sea);field.fillSea(heights);queueRefill();}
