@@ -8,21 +8,54 @@ const panel=document.createElement('div'),left=document.getElementById('left-pan
 panel.id='names-panel';document.getElementById('tools').after(panel)
 const root=panel.attachShadow({mode:'open'})
 root.innerHTML=`<style>
-*{box-sizing:border-box}header,section,footer{padding:20px 22px;border-bottom:1px solid #203e3826}header,.row,button,.bar{display:flex;align-items:center;gap:8px}header{font:26px Georgia;letter-spacing:-1px}header img{width:35px}h1{font:29px Georgia;margin:0 0 17px}small,label{font:600 10px system-ui;letter-spacing:1.65px;text-transform:uppercase;color:#607268}small{margin-left:auto}button,input,select{border:1px solid #c9cec2;border-radius:7px;color:inherit;background:#fffef9;font:inherit;padding:9px;min-width:0;cursor:pointer}input,select{width:100%;margin:6px 0 14px;height:41px}input{font:19px Georgia;cursor:text}button{justify-content:center;font-weight:500}button:hover,.item:hover{background:#e7e9dd}button:disabled{opacity:.38;cursor:default}button.active,#accept{background:#144f48;color:white}svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}.row>*{flex:1}.guide{display:grid;grid-template-columns:30px 1fr;align-items:center;gap:9px 5px;font-size:13px;margin-top:6px}.guide svg{width:26px;height:22px;color:#90622f}#index{flex:1;min-height:160px;display:flex;flex-direction:column;padding-bottom:10px}#list{overflow:auto;margin:12px -8px 0}.item{background:none;width:100%;border:0;justify-content:start;text-align:left;font:16px Georgia;padding:10px 8px;overflow-wrap:anywhere}.item svg{color:#547666}.item span{font:12px system-ui;margin-left:auto;color:#627268}.item.active span,.item.active svg{color:inherit}footer{padding:12px 18px}footer{padding:8px 12px}footer button{font-size:13px}[hidden]{display:none!important}aside,aside.closed{width:100%;display:flex!important;position:static;height:auto;background:var(--panel);color:var(--fg);font:12px system-ui;box-shadow:none}
-button,input,select,.item{background:var(--input);color:var(--fg);border-color:var(--line);font:12px system-ui;padding:7px}
-.item{background:none;font:14px Georgia}.item span,.item svg,label,#readout{color:var(--secondary)}button:hover,.item:hover{background:var(--hover)}button.active,#accept{background:var(--accent);color:var(--accent-fg)}
-#remove{color:var(--danger-fg);background:var(--danger-bg)}h1{font:21px Georgia;margin-bottom:12px}section,footer,#index{padding:12px;border-color:var(--line)}
-.guide{font-size:11px}.guide svg{color:var(--accent)}input,select{height:34px;margin:4px 0 10px}#list{overflow:visible}#back{margin:10px 12px 0}#hint{position:static;max-width:none;margin:0 12px;padding:0;background:none;color:var(--secondary);font-size:11px}footer{padding:8px 12px}footer button{font-size:11px}
+:host{min-width:0;width:100%;container-type:inline-size}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+aside{display:flex;flex-direction:column;background:var(--panel);color:var(--fg);font:12px/1.45 system-ui;overflow-wrap:anywhere}
+header,.row,button{display:flex;align-items:center;gap:6px}
+header{justify-content:space-between;flex-wrap:wrap;padding:8px 12px}
+h1{font:21px Georgia;margin:0}
+section,footer{padding:12px;border-bottom:1px solid var(--line)}
+footer{padding-top:0}
+label{display:block;font:600 10px system-ui;letter-spacing:1.4px;text-transform:uppercase}
+button,input,select{border:1px solid var(--border);border-radius:7px;background:var(--input);color:var(--fg);font:12px system-ui;padding:7px;cursor:pointer}
+button{justify-content:center;min-height:32px}
+input,select{width:100%;height:34px;margin:4px 0 10px}
+input{cursor:text}
+button:hover,.item:hover{background:var(--hover)}
+button:disabled{opacity:.45;cursor:default}
+button.active,#accept{background:var(--accent);color:var(--accent-fg)}
+#remove{color:var(--danger-fg);background:var(--danger-bg)}
+.row{flex-wrap:wrap}
+.row>*{flex:1 1 46px}
+#range>label,#details button{flex-basis:70px}
+#readout{display:block;margin-bottom:10px}
+svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.guide{display:grid;grid-template-columns:26px minmax(0,1fr);align-items:center;gap:8px;margin-top:4px}
+.guide svg{width:26px;height:22px;color:var(--accent)}
+#list{margin:8px -6px 0}
+.item{background:none;width:100%;border:0;justify-content:start;text-align:left;font:14px Georgia;padding:8px 6px;overflow-wrap:anywhere}
+.item span{font:11px system-ui;margin-left:auto}
+.item span,.item svg,label,#readout,aside>p,#hint{color:var(--secondary)}
+.item.active span,.item.active svg{color:inherit}
+aside>p,#hint{margin:8px 12px;font-size:11px}
+#hint:empty{display:none}
+@container(max-width:215px){
+ header,section,footer{padding-inline:8px}
+ h1{font-size:17px}
+ .item{flex-wrap:wrap}
+ .item span{width:100%;padding-left:25px}
+ button,select{padding-inline:4px}
+}
 </style>
 <aside>
-<button id="back">Done</button>
+<header><h1>Place names</h1><button id="back">Done</button></header>
 <footer class="row">
 <button id="undo">Undo</button>
 <button id="redo">Redo</button>
 <button id="eye">Hide</button>
 </footer>
 <section id="edit">
-<h1>Place names</h1>
 <label for="name">Name</label>
 <input id="name" placeholder="Give a place a name…" maxlength="60" autocomplete="off">
 <label for="kind">Feature</label>
@@ -235,7 +268,7 @@ $('guide').hidden=!!draft;$('details').hidden=!draft;$('remove').hidden=idx<0;$(
 $('explain').textContent=draft?(draft.geo.k+' · '+(draft.fixed?'Position locked to the map.':'Refits after terrain edits.')):''
 hint();list();draw()}
 
-function edit(i){panel.scrollTop=0;hide=false;$('eye').textContent='Hide';idx=i;draft=structuredClone(items[i]);$('name').value=draft.name;$('kind').value=draft.kind;$('attach').selectedIndex=+!!draft.fixed;side.classList.remove('closed');refresh()}
+function edit(i){panel.scrollIntoView?.({block:"start"});hide=false;$('eye').textContent='Hide';idx=i;draft=structuredClone(items[i]);$('name').value=draft.name;$('kind').value=draft.kind;$('attach').selectedIndex=+!!draft.fixed;side.classList.remove('closed');refresh()}
 function clear(){$('accept').disabled=false;$("search").value="";idx=-1;draft=null;$('name').value='';$('kind').value='';$('attach').selectedIndex=0;side.classList.add('closed');refresh()}
 function snap(terrain){return {items:structuredClone(items),Z:terrain?Z.slice():null}}
 function remember(terrain=false){undo.push(snap(terrain));if(undo.length>24)undo.shift();redo=[]}
@@ -275,7 +308,7 @@ if(g.type==='move'&&D(q,g.q)>2){let shift=a=>a.map((v,i)=>v+p[i]-g.p[i]);draft.p
 }
 svg.onpointercancel=()=>{gesture=null;clear()}
 svg.onpointerup=e=>{let g=gesture;if(!g||g.id!==e.pointerId)return;gesture=null
-if(g.type==='draw'){if(D(world(xy(e)),g.path.at(-1))*s>3){gesture=g;g.path.push(world(xy(e)));preview();gesture=null}panel.scrollTop=0;side.classList.remove('closed');refresh();if(!$('name').value)$('name').focus()}
+if(g.type==='draw'){if(D(world(xy(e)),g.path.at(-1))*s>3){gesture=g;g.path.push(world(xy(e)));preview();gesture=null}side.classList.remove('closed');refresh();panel.scrollIntoView?.({block:'start'});if(!$('name').value)$('name').focus()}
 if(g.type==='move'){refresh();side.classList.remove('closed')}
 }
 
