@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {openStudio} from './support/studio.mjs'
 
-const order=['Land','Text','Raise','Lower','Smooth','Flatten','Water','Path','Paint']
+const order=['Land','Water','Raise','Lower','Smooth','Flatten','Text','Path','Paint']
 test('Studio opens on Land and Text yields to the terrain tools',async()=>{
  const {doc,$,newMap,turn}=await openStudio()
  await newMap()
