@@ -657,4 +657,28 @@ test('3D wheel zoom holds a terrain point, reaches 12x, and resets without editi
  $('mode2d').click();
 });
 
+test('Shift Land cuts through dry land to the floor with a basin in the same undo step',async()=>{
+ await levelMap(256);$('fit').click();clickTool('land');$('size').value='24'
+ const before=await state()
+ shiftErase=true;pointer('pointerdown');pointer('pointerup');shiftErase=false
+ const cut=await state()
+ assert.equal(Math.min(...cut.heights),before.floor)
+ assert.equal(cut.waterDrops?.length,1)
+ assert.equal(cut.waterDrops[0].level,62)
+ $('undo').click()
+ const restored=await state()
+ assert.ok(same(restored.heights,before.heights))
+ assert.equal(restored.waterDrops?.length??0,0)
+ $('redo').click()
+ assert.ok(same((await state()).waterDrops,cut.waterDrops))
+})
+test('Rough Flatten down to 62 supplies a shallow basin at sea 62',async()=>{
+ await levelMap(256);$('fit').click();clickTool('flatten');brush('rough')
+ $('size').value='28';$('strength').value='100';$('target').value='62'
+ pointer('pointerdown');turn(160);pointer('pointerup')
+ const after=await state()
+ assert.ok(Math.abs(Math.min(...after.heights)-61.85)<.01)
+ assert.equal(after.waterDrops?.[0].level,62)
+})
+
 test('the page threw no errors through all of this',()=>assert.deepEqual(errors,[]));

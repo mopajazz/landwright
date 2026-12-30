@@ -38,3 +38,41 @@ export function createBasinFill(grid) {
     return !!seen[at];
   };
 }
+
+// A deliberate cut supplies water even inland. Visit only below-sea components
+// touched by this stroke. Open water refills from the edge on load. Closed
+// water uses the same saved basin and drain controls as a manual basin fill.
+export function floodCuts(bed, grid, sea, seeds, field, drops, pours) {
+  const {w,h}=dims(grid), seen=new Uint8Array(bed.length), queue=new Int32Array(bed.length)
+  const existing=new Set(drops.filter(d=>d.level===sea).map(d=>d.cell))
+  let filled=0
+  for(const seed of seeds){
+    if(seen[seed]||bed[seed]>=sea)continue
+    let count=0,open=false,saved=false,deepest=seed
+    const visit=i=>{
+      if(!seen[i]&&bed[i]<sea){seen[i]=1;queue[count++]=i}
+    }
+    visit(seed)
+    for(let head=0;head<count;head++){
+      const i=queue[head],x=i%w
+      if(existing.has(i))saved=true
+      if(bed[i]<bed[deepest])deepest=i
+      if(!x||x===w-1||i<w||i>=w*(h-1))open=true
+      if(x)visit(i-1)
+      if(x+1<w)visit(i+1)
+      if(i>=w)visit(i-w)
+      if(i<w*(h-1))visit(i+w)
+    }
+    if(!open&&!saved&&drops.length<MAX_WATER_DROPS){
+      drops.push({cell:deepest,level:sea})
+      saved=true
+    }
+    for(let j=0;j<count;j++){
+      const i=queue[j],room=sea-bed[i]-field.depth[i]
+      if(room>0){field.add(i,room);filled++}
+      // After the basin limit, store a finite pour using the existing format.
+      if(!open&&!saved)pours[i]=Math.max(pours[i],sea-bed[i])
+    }
+  }
+  return filled
+}
