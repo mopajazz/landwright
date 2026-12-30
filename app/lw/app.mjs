@@ -1,15 +1,15 @@
 import {studioLandscape,overhead} from 'lw/studio-landscape.mjs'
 const landscape=studioLandscape()
 let breeze
-function drawLandscape(context,w,h,t){
- clearTimeout(breeze)
+function drawLandscape(context,w,h,t,picture=false){
+ if(!picture)clearTimeout(breeze)
  if(N!==256||H!==256||view!=='terrain'||!shade||!layers.elevation.visible||!layers.surface.visible||!water)return false
  const ok=landscape.draw(context,w,h,{
   bed:heights,depth:field.depth,inland:layers.rivers.visible,sea,paint,paintAlpha,weights:surfaceMaterials,character:surfaceCharacter,
   forest:visibleForest()?forest:null,allowed:woodland?.allowed,contours,grid:!t&&grid,flat:!!t,
-  cam:t?overhead(t,w,h):camera,still:motionQuery??{matches:false}
+  picture,cam:t?overhead(t,w,h):camera,still:picture?{matches:true}:motionQuery??{matches:false}
  })
- if(ok&&!motionQuery?.matches&&!document.hidden&&!$('library')?.open)
+ if(ok&&!picture&&!motionQuery?.matches&&!document.hidden&&!$('library')?.open)
   breeze=setTimeout(scheduleFrame,1000/24)
  return ok
 }
@@ -1245,7 +1245,13 @@ let paper='square';
 const PAGE_MM=[210,297],PRINT_MARGIN=10;
 function preparePrint(){
  const [w,h]=N>H?[...PAGE_MM].reverse():PAGE_MM,areaW=w-2*PRINT_MARGIN,areaH=h-2*PRINT_MARGIN,fit=Math.min(areaW/N,areaH/H),sheet=$('print-sheet');
- sheet.replaceChildren(composeMap(Math.min(4096,Math.max(1024,Math.round(N*fit/25.4*300)))));
+ const {canvas,labels}=artwork(Math.min(4096,Math.max(1024,Math.round(N*fit/25.4*300))));
+ sheet.replaceChildren(canvas);
+ if(labels){
+  sheet.style.position='relative';
+  Object.assign(labels.style,{position:'absolute',inset:'0',width:'100%',height:'100%'});
+  sheet.append(labels);
+ }
  sheet.style.width=areaW+'mm';sheet.style.height=areaH+'mm';
  $('print-page').textContent=`@page{size:${w}mm ${h}mm;margin:${PRINT_MARGIN}mm}`;
 }
@@ -1255,9 +1261,9 @@ document.defaultView?.addEventListener('afterprint',()=>$('print-sheet').replace
 const PICTURE=4096;
 // Download: the open map as a picture, a page or its heights.
 const MAP_FILES={
- async png(){return [await canvasBlob(composeMap(PICTURE)),'-map.png','Picture']},
+ async png(){return [await canvasBlob(await labeledMap(PICTURE)),'-map.png','Picture']},
  async pdf(){
-  const canvas=composeMap(printDots(N,H)),picture=await canvasBlob(canvas,'image/jpeg');
+  const canvas=await labeledMap(printDots(N,H)),picture=await canvasBlob(canvas,'image/jpeg');
   return [mapPdf(new Uint8Array(await picture.arrayBuffer()),{wide:canvas.width,high:canvas.height,title:$('worldname').value}),'-map.pdf','PDF'];
  },
  async json(){return [new Blob([heightmapText({name:$('worldname').value,width:N,height:H,heights:savedBed(),sea})],{type:'application/json'}),'-heightmap.json','Heightmap']}
@@ -1300,14 +1306,62 @@ async function picture3D(longest){
  return picture;
 }
 const openShare=createShare(document,{
- draw:longest=>workspaceMode==='3d'?picture3D(longest):composeMap(Math.round(longest*N/Math.max(N,H))),
+ draw:longest=>workspaceMode==='3d'?picture3D(longest):labeledMap(Math.round(longest*N/Math.max(N,H))),
  fileName:()=>slug()+(workspaceMode==='3d'?'-3d.png':'-map.png'),save:download
 });
 $('share').onclick=()=>{finishStroke();openShare()};
 $('panel-toggle').onclick=()=>{let open=$('right-panel').classList.toggle('mobile-open');$('panel-toggle').setAttribute('aria-expanded',open);resize();if(open)terrainPreview.schedule({immediate:true});};
 $('opacity').oninput=()=>{$('opacityout').value=$('opacity').value+'%';};
 // Flat map image of the open world: terrain, settled water, woodland and legacy overlays; no UI.
-function composeMap(resolution){flushTexture();const rows=Math.round(resolution*H/N);let c=document.createElement('canvas');c.width=resolution;c.height=rows;let cx=c.getContext('2d');cx.drawImage(groundMap,0,0,resolution,rows);if(oceanSurface()){redrawWater();if(oceanVisible)cx.drawImage(oceanMap,0,0,resolution,rows);}if(visibleForest()){cx.drawImage(forestMap,0,0,resolution,rows);if(resolution/N>woods.per)woods.paint(cx,whole(G),resolution/N);else{cx.imageSmoothingQuality='high';cx.drawImage(woods.picture(),0,0,resolution,rows);}}cx.scale(resolution/N,resolution/N);if(layers.shapes.visible&&view!=='height')for(let s of drawings)drawShape(cx,s);if(layers.landmarks.visible&&view!=='height')for(let m of marks)drawLandmark(cx,m);return c;}
+// Capture the world and its own names synchronously, before withWorld restores
+// the active world. Only decoding the isolated vector layer is asynchronous.
+function artwork(resolution,id=currentId){
+ let labels;
+ const canvas=composeMap(resolution,(width,height,scale)=>{
+  labels=namesPanel?.artwork(id,width,height,scale);
+ });
+ return {canvas,labels};
+}
+async function labeledMap(resolution,id=currentId){
+ const {canvas,labels}=artwork(resolution,id);
+ if(labels){
+  const image=new Image();
+  const xml=new XMLSerializer().serializeToString(labels);
+  image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(xml);
+  await image.decode();
+  const context=canvas.getContext('2d');
+  context.resetTransform();
+  context.drawImage(image,0,0);
+ }
+ return canvas;
+}
+function composeMap(resolution,onScale){
+ flushTexture();
+ const rows=Math.round(resolution*H/N),c=document.createElement('canvas');
+ c.width=resolution;c.height=rows;
+ const cx=c.getContext('2d');
+ // The mesh spans sample 0 through N-1. Fit its outer vertices to the image edges.
+ const t={x:0,y:0,scale:resolution/(N-1)};
+ const rendered=drawLandscape(cx,resolution,rows,t,true);
+ if(!rendered){
+  cx.drawImage(groundMap,0,0,resolution,rows);
+  if(oceanSurface()){
+   redrawWater();
+   if(oceanVisible)cx.drawImage(oceanMap,0,0,resolution,rows);
+  }
+  if(visibleForest()){
+   cx.drawImage(forestMap,0,0,resolution,rows);
+   if(resolution/N>woods.per)woods.paint(cx,whole(G),resolution/N);
+   else{cx.imageSmoothingQuality='high';cx.drawImage(woods.picture(),0,0,resolution,rows);}
+  }
+ }
+ const scale=rendered?t.scale:resolution/N;
+ onScale?.(resolution,rows,scale);
+ cx.scale(scale,scale);
+ if(layers.shapes.visible&&view!=='height')for(let s of drawings)drawShape(cx,s);
+ if(layers.landmarks.visible&&view!=='height')for(let m of marks)drawLandmark(cx,m);
+ return c;
+}
 
 $('erase-target').onchange=()=>{eraseTarget=$('erase-target').value;selectTool(tool);};
 // The brushes, each with a picture of what it does with the tool in hand.
@@ -1515,7 +1569,7 @@ async function downloadArtwork(id,kind,resolution){
    download(blob,name+(precise?'-heightmap-16bit.png':'-heightmap.png'));
    notify('Heightmap downloaded.');
   }
-  else{const canvas=project?withWorld(project,()=>composeMap(resolution)):composeMap(resolution);download(await canvasBlob(canvas),name+'-map.png');notify('Map image downloaded.')}
+  else{const canvas=await (project?withWorld(project,()=>labeledMap(resolution,id)):labeledMap(resolution,id));download(await canvasBlob(canvas),name+'-map.png');notify('Map image downloaded.')}
  }catch{notify('That image could not be made. Open the world and try again.')}
  finally{delete libraryBusy[id];renderLibrary()}
 }
