@@ -36,3 +36,24 @@ test('a zero-sized backing canvas skips the frame without disabling the renderer
   assert.equal(renderer.draw({canvas},300,300,{}),false)
  assert.throws(()=>renderer.draw({get canvas(){throw Error("retry")}},300,300,{}),/retry/)
 })
+
+test('Terrain artwork tiles align across seams and fill the image to the last vertex',async()=>{
+ const {pictureTiles}=await import('../app/lw/studio-landscape.mjs')
+ for(const size of [192,1024,2048,3509,4096,8192]){
+  const side=Math.min(1024,size),tile={width:side,height:side}
+  let cam,count=0
+  const ctx={canvas:{width:size,height:size},drawImage(canvas,x,y){
+   assert.equal(canvas,tile)
+   assert.equal(x,(count%Math.ceil(size/side))*side)
+   assert.equal(y,Math.floor(count/Math.ceil(size/side))*side)
+   for(const v of [0,127.5,255]){
+    const p=projectTerrain(v,v,120,side,side,cam)
+    assert.ok(Math.abs(p.x+x-v*size/255)<1e-6)
+    assert.ok(Math.abs(p.y+y-v*size/255)<1e-6)
+   }
+   count++
+  }}
+  pictureTiles(ctx,tile,size/255,c=>{cam=c})
+  assert.equal(count,Math.ceil(size/side)**2)
+ }
+})

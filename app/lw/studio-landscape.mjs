@@ -40,6 +40,18 @@ export function shoreLevels(levels,bed,width,sea){
  return inland
 }
 
+// Use one small GPU buffer even for an 8192px download. Clip the final row
+// and column on the destination canvas. Every tile shares the same world scale.
+export function pictureTiles(ctx,canvas,scale,render){
+ const side=canvas.width
+ for(let y=0;y<ctx.canvas.height;y+=side){
+  for(let x=0;x<ctx.canvas.width;x+=side){
+   render(overhead({x:-x,y:-y,scale},side,side))
+   ctx.drawImage(canvas,x,y)
+  }
+ }
+}
+
 export function studioLandscape(){
  let canvas,gl,renderer,failed=false,dirty=true,waterDirty=true,data
  const renderedBed=new Float32Array(65536),levels=new Float32Array(65536),trees=new Float32Array(65536)
@@ -60,8 +72,11 @@ export function studioLandscape(){
      renderer=createLandscape(gl)
     }
     if(gl.isContextLost())return false
-    if(canvas.width!==ctx.canvas.width)canvas.width=ctx.canvas.width
-    if(canvas.height!==ctx.canvas.height)canvas.height=ctx.canvas.height
+    const side=s.picture?Math.min(1024,w):0
+    const width=side||ctx.canvas.width,height=side||ctx.canvas.height
+    if(canvas.width!==width)canvas.width=width
+    if(canvas.height!==height)canvas.height=height
+    if(gl.drawingBufferWidth!==width||gl.drawingBufferHeight!==height)return false
     gl.viewport(0,0,canvas.width,canvas.height)
     if(dirty){
      // Water can update between mesh uploads. Use the last uploaded bed.
@@ -74,11 +89,18 @@ export function studioLandscape(){
      updateLevels(levels,renderedBed,s.depth,s.sea,s.inland)
      fixed.step=shoreLevels(levels,renderedBed,256,s.sea)?1:2
     }
-    renderer.draw({...fixed,...data,W:w,H:h,D:canvas.width/w,cam:s.cam,viewID:s.flat?1:0,
-     contours:s.contours,grid:s.grid,still:s.still,sea:s.sea,bed:renderedBed,
-     dirty,refreshMaterials:dirty,waterDirty},performance.now())
-    dirty=waterDirty=false
-    ctx.drawImage(canvas,0,0,w,h)
+    const time=performance.now()
+    const render=cam=>{
+     renderer.draw({...fixed,...data,W:side||w,H:side||h,D:side?1:canvas.width/w,cam,viewID:s.flat?1:0,
+      bordered:!s.picture,contours:s.contours,grid:s.grid,still:s.still,sea:s.sea,bed:renderedBed,
+      dirty,refreshMaterials:dirty,waterDirty},time)
+     dirty=waterDirty=false
+    }
+    if(s.picture)pictureTiles(ctx,canvas,terrainScale(w,h,s.cam),render)
+    else{
+     render(s.cam)
+     ctx.drawImage(canvas,0,0,w,h)
+    }
     return true
    }catch(error){
     console.warn('Studio landscape unavailable',error)

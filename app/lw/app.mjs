@@ -1,15 +1,15 @@
 import {studioLandscape,overhead} from 'lw/studio-landscape.mjs'
 const landscape=studioLandscape()
 let breeze
-function drawLandscape(context,w,h,t){
- clearTimeout(breeze)
+function drawLandscape(context,w,h,t,picture=false){
+ if(!picture)clearTimeout(breeze)
  if(N!==256||H!==256||view!=='terrain'||!shade||!layers.elevation.visible||!layers.surface.visible||!water)return false
  const ok=landscape.draw(context,w,h,{
   bed:heights,depth:field.depth,inland:layers.rivers.visible,sea,paint,paintAlpha,weights:surfaceMaterials,character:surfaceCharacter,
   forest:visibleForest()?forest:null,allowed:woodland?.allowed,contours,grid:!t&&grid,flat:!!t,
-  cam:t?overhead(t,w,h):camera,still:motionQuery??{matches:false}
+  picture,cam:t?overhead(t,w,h):camera,still:picture?{matches:true}:motionQuery??{matches:false}
  })
- if(ok&&!motionQuery?.matches&&!document.hidden&&!$('library')?.open)
+ if(ok&&!picture&&!motionQuery?.matches&&!document.hidden&&!$('library')?.open)
   breeze=setTimeout(scheduleFrame,1000/24)
  return ok
 }
@@ -1307,7 +1307,32 @@ $('share').onclick=()=>{finishStroke();openShare()};
 $('panel-toggle').onclick=()=>{let open=$('right-panel').classList.toggle('mobile-open');$('panel-toggle').setAttribute('aria-expanded',open);resize();if(open)terrainPreview.schedule({immediate:true});};
 $('opacity').oninput=()=>{$('opacityout').value=$('opacity').value+'%';};
 // Flat map image of the open world: terrain, settled water, woodland and legacy overlays; no UI.
-function composeMap(resolution){flushTexture();const rows=Math.round(resolution*H/N);let c=document.createElement('canvas');c.width=resolution;c.height=rows;let cx=c.getContext('2d');cx.drawImage(groundMap,0,0,resolution,rows);if(oceanSurface()){redrawWater();if(oceanVisible)cx.drawImage(oceanMap,0,0,resolution,rows);}if(visibleForest()){cx.drawImage(forestMap,0,0,resolution,rows);if(resolution/N>woods.per)woods.paint(cx,whole(G),resolution/N);else{cx.imageSmoothingQuality='high';cx.drawImage(woods.picture(),0,0,resolution,rows);}}cx.scale(resolution/N,resolution/N);if(layers.shapes.visible&&view!=='height')for(let s of drawings)drawShape(cx,s);if(layers.landmarks.visible&&view!=='height')for(let m of marks)drawLandmark(cx,m);return c;}
+function composeMap(resolution){
+ flushTexture();
+ const rows=Math.round(resolution*H/N),c=document.createElement('canvas');
+ c.width=resolution;c.height=rows;
+ const cx=c.getContext('2d');
+ // The mesh spans sample 0 through N-1. Fit its outer vertices to the image edges.
+ const t={x:0,y:0,scale:resolution/(N-1)};
+ const rendered=drawLandscape(cx,resolution,rows,t,true);
+ if(!rendered){
+  cx.drawImage(groundMap,0,0,resolution,rows);
+  if(oceanSurface()){
+   redrawWater();
+   if(oceanVisible)cx.drawImage(oceanMap,0,0,resolution,rows);
+  }
+  if(visibleForest()){
+   cx.drawImage(forestMap,0,0,resolution,rows);
+   if(resolution/N>woods.per)woods.paint(cx,whole(G),resolution/N);
+   else{cx.imageSmoothingQuality='high';cx.drawImage(woods.picture(),0,0,resolution,rows);}
+  }
+ }
+ const scale=rendered?t.scale:resolution/N;
+ cx.scale(scale,scale);
+ if(layers.shapes.visible&&view!=='height')for(let s of drawings)drawShape(cx,s);
+ if(layers.landmarks.visible&&view!=='height')for(let m of marks)drawLandmark(cx,m);
+ return c;
+}
 
 $('erase-target').onchange=()=>{eraseTarget=$('erase-target').value;selectTool(tool);};
 // The brushes, each with a picture of what it does with the tool in hand.
