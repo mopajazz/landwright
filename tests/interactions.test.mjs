@@ -682,3 +682,46 @@ test('Rough Flatten down to 62 supplies a shallow basin at sea 62',async()=>{
 })
 
 test('the page threw no errors through all of this',()=>assert.deepEqual(errors,[]));
+
+test('Water springs round-trip, erode a slope in one undoable pass and stay out of new maps',async()=>{
+ const size=128,center=64*size+64;
+ const fixture={version:1,size,heights:Array.from({length:size*size},(_,i)=>150-i%size*.6),paint:Array(size*size).fill(0),sea:62};
+ async function open(world){
+  Object.defineProperty($('file'),'files',{configurable:true,value:[{name:'spring.json',size:100,text:async()=>JSON.stringify(world)}]});
+  await $('file').onchange();$('mode2d').click();$('fit').click();clickTool('river');$('spring-mode').click();
+ }
+ await open(fixture);
+ pointer('pointermove',512,378);pointer('pointerdown',512,378);pointer('pointerup');
+ const source=await state();assert.deepEqual(source.waterSources,[center]);
+ pointer('pointerdown',512,378);pointer('pointermove',545,378);pointer('pointerup',545,378);
+ assert.deepEqual((await state()).waterSources,[center+6]);
+ $('undo').click();assert.deepEqual((await state()).waterSources,[center]);
+ await open(source);
+ const before=await state();assert.deepEqual(before.waterSources,[center]);
+ $('water-power').value='gentle';$('water-power').onchange();
+ $('wear-bed').click();turn(420);
+ assert.equal($('wear-bed').textContent,'Erode waterways');
+ assert.ok(!same((await state()).heights,before.heights));
+ $('undo').click();assert.ok(same((await state()).heights,before.heights));
+ shiftErase=true;pointer('pointerdown',512,378);pointer('pointerup');shiftErase=false;
+ assert.equal((await state()).waterSources,undefined);
+ $('undo').click();assert.deepEqual((await state()).waterSources,[center]);
+ $('new').click();$('newdialog').close('land');assert.equal((await state()).waterSources,undefined);
+ assert.deepEqual(errors,[]);
+});
+
+test('Lake crosses the spill elevation, lowers and drains',async()=>{
+ const size=128,center=64*size+64,heights=Array(size*size).fill(80);
+ for(let y=59;y<70;y++)for(let x=59;x<70;x++)heights[y*size+x]=70;
+ const fixture={version:1,size,heights,paint:Array(size*size).fill(0),sea:62};
+ Object.defineProperty($('file'),'files',{configurable:true,value:[{name:'lake.json',size:100,text:async()=>JSON.stringify(fixture)}]});
+ await $('file').onchange();$('mode2d').click();$('fit').click();clickTool('river');$('basin-fill').click();
+ $('river-depth').value='12';pointer('pointerdown',512,378);pointer('pointerup');
+ assert.deepEqual((await state()).waterDrops,[{cell:center,level:82}]);
+ assert.equal($('river-depthout').value,'Overflow');
+ $('river-depth').value='3';$('river-depth').onchange();
+ assert.deepEqual((await state()).waterDrops,[{cell:center,level:73}]);
+ shiftErase=true;pointer('pointerdown',512,378);pointer('pointerup');shiftErase=false;
+ assert.equal((await state()).waterDrops,undefined);
+ assert.deepEqual(errors,[]);
+});

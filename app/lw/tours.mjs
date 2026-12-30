@@ -8,7 +8,7 @@ const labelOf = selector => doc => doc.querySelector(selector)?.closest('label')
 export const TOURS = [
   {id:'welcome', title:'Welcome', summary:'A one-minute look around the studio.', steps:[
     {title:'Welcome to Landwright', body:'A quick look around: six stops, about a minute. Everything on screen stays live, so try things as you go. Skip whenever you like.'},
-    {target:'#tools', title:'Your toolbox', body:'Raise, Lower, Smooth and Flatten shape the ground. River carves water, Land adds or cuts coastline, Path lays tracks and Paint colours the surface. The letter on each tool is its key.'},
+    {target:'#tools', title:'Your toolbox', body:'Raise, Lower, Smooth and Flatten shape the ground. Water creates springs, lakes and rivers, Land adds or cuts coastline, Path lays tracks and Paint colours the surface. The letter on each tool is its key.'},
     {target:'#map', title:'The map', body:'Drag to use the selected tool. Scroll to zoom, and hold Space and drag to move around. Ctrl+Z (⌘Z on a Mac) undoes a stroke.'},
     {target:parentOf('#mode3d'), title:'2D or 3D', body:'Work from above, or orbit your world in 3D. Every tool works in both.'},
     {target:'#right-panel', title:'World settings', body:'Sea level, the height range, erosion, water and layers live here. The live 3D preview at the top follows every stroke.'},
@@ -26,12 +26,12 @@ export const TOURS = [
     {target:'#undo', title:'Undo and redo', body:'Ctrl+Z undoes a stroke and Ctrl+Shift+Z brings it back (⌘ on a Mac).'},
   ], finish:'[data-tool="raise"]'},
   {id:'water', title:'Water and rivers', summary:'Carve rivers, pour water, set the sea.', steps:[
-    {click:'[data-tool="river"]', target:'[data-tool="river"]', title:'River', body:'River (V): drag downhill to carve a channel. Water follows the land as you draw and leaves a creek behind.'},
+    {click:'[data-tool="river"]', target:'[data-tool="river"]', title:'Water', body:'Press V for Water. Place a Spring, fill a Lake, or drag downhill with River to carve a channel.'},
     {target:'#wand-depth-label', title:'Carve depth', body:'How deep the channel cuts. D and E step it.'},
-    {target:'#water-dropper', title:'The droplet', body:'Turn on the droplet, then click the map to pour water; hold to keep pouring. Shift-click drains the spot under the cursor.'},
+    {target:'#water-dropper', title:'Pour', body:'Choose Pour, then click the map to pour water; hold to keep pouring. Shift-click drains the spot under the cursor.'},
     {target:'#drain-floodwater', title:'Too much water?', body:'Drain floodwater clears water that pooled where you did not want it. Shift + drag with River dries a stretch.'},
     {target:labelOf('#sea'), title:'Sea level', body:'Raise or lower the sea for the whole world. Coastlines move with it.'},
-    {target:'#erosion-level', title:'Erosion', body:'How hard running water wears the ground while you edit: Off, Gentle, Lively or Wild.'},
+    {target:'#water-power', title:'Erosion', body:'Choose a strength and use Erode waterways for one undoable pass. Lively and Wild can also soften steep banks.'},
   ], finish:'[data-tool="raise"]'},
   {id:'paint', title:'Paint and biomes', summary:'Ground materials, forest and biome brushes.', steps:[
     {click:'[data-tool="paint"]', target:'[data-tool="paint"]', title:'Paint', body:'Paint (P) colours the ground without changing its height.'},
