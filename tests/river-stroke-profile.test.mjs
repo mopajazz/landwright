@@ -10,7 +10,7 @@ const studio = name => readFileSync(new URL('../app/lw/' + name, import.meta.url
 // studies/river-stroke-profile/profile.mjs with it.
 test('the River stroke profiler still instruments Studio', () => {
   const app = instrumentApp(studio('app.mjs'));
-  for (const name of ['erodeField', 'slump', 'buildWoodland', 'writeWater', 'wandDab']) assert.match(app, new RegExp(`${name} as ${name}__raw`));
+  for (const name of ['erodeField', 'slump', 'buildWoodland', 'writeWater', 'planCourse', 'dabCourse']) assert.match(app, new RegExp(`${name} as ${name}__raw`));
   assert.match(app, /__prof\.add\("water\.step"/);
   assert.match(app, /__prof\.add\("relief\.step"/);
   assert.match(app, /__lwprof\.add\("ground"/);
@@ -20,6 +20,6 @@ test('the River stroke profiler still instruments Studio', () => {
 });
 
 test('the profiler refuses a source it no longer matches', () => {
-  assert.throws(() => instrumentApp('import{wandDab}from"./x.mjs";'), /profile rewrite/);
+  assert.throws(() => instrumentApp('import{dabCourse}from"./x.mjs";'), /profile rewrite/);
   assert.throws(() => instrumentPicture('export const nothing=1;'), /profile rewrite/);
 });

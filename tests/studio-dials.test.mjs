@@ -28,8 +28,10 @@ test('Paint shows Size, Opacity and the paint’s own dial, then brushes and pai
   const order=['size','opacity','character','brush-presets','palette'].map($);
   for(let i=1;i<order.length;i++)assert.ok(order[i-1].compareDocumentPosition(order[i])&w.Node.DOCUMENT_POSITION_FOLLOWING,order[i].id);
 });
-test('no setting in the toolbox waits behind a closed row',()=>{
-  assert.equal(doc.querySelectorAll('#left-panel details').length,0);
+test('only River’s Carve depth waits behind a closed row',()=>{
+  const rows=[...doc.querySelectorAll('#left-panel details')];
+  assert.deepEqual(rows.map(r=>r.id),['river-advanced']);assert.equal(rows[0].open,false);
+  assert.deepEqual([...rows[0].querySelectorAll('input')].map(i=>i.id),['wand-depth','wand-auto']);
 });
 test('every ground has its own dial, Forest has Density, and biomes have Opacity alone',()=>{
   tool('paint');
@@ -44,7 +46,7 @@ test('every ground has its own dial, Forest has Density, and biomes have Opacity
 test('Opacity takes the place of Strength, and each tool shows only its own dials',()=>{
   for(const t of ['raise','lower','smooth']){tool(t);assert.deepEqual(dials(),['Size','Strength'],t)}
   tool('flatten');assert.deepEqual(dials(),['Size','Strength','Target height']);
-  tool('river');assert.deepEqual(dials(),['Size','Carve depth']);
+  tool('river');assert.deepEqual(dials(),['Width','Follow terrain']);
   tool('land');assert.deepEqual(dials(),['Size']);
   tool('path');assert.deepEqual(dials(),['Size','Opacity']);
 });

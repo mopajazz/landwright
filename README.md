@@ -33,7 +33,7 @@ A minimalist, dependency-free browser map builder, inspired by WorldPainter's te
 | Right drag or Alt + drag in 3D | Orbit and tilt |
 | R / L / Q / F | Raise / lower / smooth / flatten |
 | B or P / C or M | Paint / land |
-| D / E | Smaller/bigger: Strength (Raise/Lower/Smooth; 1% steps up to 10%, then 5%), Carve depth (River, 0.25 blocks), Opacity (Paint/Path, 5%), Flatten target (1 block) |
+| D / E | Smaller/bigger: Strength (Raise/Lower/Smooth; 1% steps up to 10%, then 5%), Follow terrain (River, 5%), Opacity (Paint/Path, 5%), Flatten target (1 block) |
 | Shift + D / E | Four steps at once; Flatten target 10 blocks |
 | J / V | Path / river |
 | Enter or double-click / Escape | Finish route / cancel preview |
@@ -72,11 +72,11 @@ UI palette contrast checks and their scope are documented in [the contrast audit
 
 Project files and undo history retain the world's width and height. Older projects without a size open at 256 × 256.
 
-The toolbox keeps everything in one compact group: eight tools in a 4×2 grid (Raise, Lower, Smooth, Flatten / River, Land, Path, Paint), each with its shortcut key as a visible badge; right below, Size (W/S) and the active tool's main D/E dial (Strength, Target height, Carve depth or Opacity); then the brush icons, and the tool's own extras such as Paint's colour swatches. At 1440×900 no tool needs scrolling. Icons share a 24-unit grid and 1.9-unit stroke. Labels, key badges, accessible names, and a selected-edge marker supplement the silhouettes.
+The toolbox keeps everything in one compact group: eight tools in a 4×2 grid (Raise, Lower, Smooth, Flatten / River, Land, Path, Paint), each with its shortcut key as a visible badge; right below, Size (W/S; Width for River) and the active tool's main D/E dial (Strength, Target height, Follow terrain or Opacity); then the brush icons, and the tool's own extras such as Paint's colour swatches. At 1440×900 no tool needs scrolling. Icons share a 24-unit grid and 1.9-unit stroke. Labels, key badges, accessible names, and a selected-edge marker supplement the silhouettes.
 
 ## Paths and rivers
 
-**River (V)** is a brush: drag and watch it carve. Its one setting is *Carve depth* (default 1.5 blocks, D/E); the brush size sets the width, and the river goes where your hand draws it. Each stroke lowers the ground, keeps the channel running downhill along the stroke and sends a little water down it, which deepens the bed and carries sediment to where the flow slows. On release it leaves a **creek** that keeps flowing from where you started, down the channel you drew; it cuts through rises up to 16 blocks (more with a deeper Carve depth), and a taller ridge dams it into a lake. The droplet adds more water; Shift + drag dries a stretch. Water carves, carries sediment, drops deltas and slumps steep banks while you edit and for a few seconds after (one undo); **World Settings → Erosion** sets how hard: Off, Gentle (default), Lively or Wild. Flowing creeks never reshape the map on their own.
+**River (V)**: draw a line in either direction and let go. While you draw, nothing is carved; a ribbon shows the river you will get: blue where the water runs by itself, amber where it has to dig, ripples that move the way it will flow, and a pale pool where a lake will form. On release it carves itself from source to mouth in about a second and leaves a **creek** that keeps flowing. *Width* (W/S) sets how wide it is, and *Follow terrain* (D/E, default 25%) how far it may leave your line to find lower ground. Carve depth follows the width, or your own number under *Advanced*. Ridges are cut whatever their height, down to the Seabed floor. The droplet adds more water; Shift + drag dries a stretch. Water carves, carries sediment, drops deltas and slumps steep banks while you edit and for a few seconds after (one undo); **World Settings → Erosion** sets how hard: Off, Gentle (default), Lively or Wild. Flowing creeks never reshape the map on their own.
 
 **Path (J)** is a brush too: drag to lay a track in Loam, Bedrock or Sand. It paints the surface, honors Opacity and clears trees under it, without changing heights. Neither tool places points or needs finishing; each drag is one undo step.
 

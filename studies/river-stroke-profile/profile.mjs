@@ -22,7 +22,7 @@ const RUNS = +arg('runs', 3), SIZES = arg('sizes', '256,512').split(',').map(Num
 const STROKE_BLOCKS = 60, STROKE_MS = 2000, RELEASE_MS = 5000, SETTLE_MS = 4000;
 
 // ---- source rewrites -------------------------------------------------------
-const WRAP_IMPORTS = ['erodeField', 'slump', 'buildWoodland', 'packTerrainDetail', 'writeWater', 'wandDab'];
+const WRAP_IMPORTS = ['erodeField', 'slump', 'buildWoodland', 'packTerrainDetail', 'writeWater', 'planCourse', 'dabCourse'];
 const WRAP_FUNCTIONS = ['renderFrame', 'flushTexture', 'updateSurface', 'growTrees', 'updateWater', 'erodeSession', 'stepRelief', 'redrawWater', 'draw', 'saveNow'];
 function must(src, from, to, what) {
   if (!src.includes(from)) throw Error(`profile rewrite no longer matches the source: ${what}`);
@@ -53,7 +53,7 @@ export function instrumentApp(src) {
     ...WRAP_IMPORTS.map(n => wrap(n, n + '__raw')),
     ...WRAP_FUNCTIONS.map(n => wrap(n, n + '__raw')),
     '{const move=map.onpointermove;map.onpointermove=e=>{const s=performance.now();try{return move(e)}finally{__prof.add("pointermove",performance.now()-s)}};}',
-    'globalThis.__lw={get heights(){return heights},get N(){return N},get H(){return H},get field(){return field},get session(){return session},get sea(){return sea},get erosion(){return erosionLevel},transform,size:()=>+$("size").value,depth:()=>+$("wand-depth").value,tool:()=>tool};'
+    'globalThis.__lw={get heights(){return heights},get N(){return N},get H(){return H},get field(){return field},get session(){return session},get sweeping(){return !!riverSweep},get river(){return routes.at(-1)},get sea(){return sea},get erosion(){return erosionLevel},transform,size:()=>+$("size").value,depth:()=>+$("wand-depth").value,tool:()=>tool};'
   ].join('\n');
   return src + '\n' + footer + '\n';
 }
@@ -194,10 +194,14 @@ async function run(browser, base, size, level, index) {
   await page.mouse.up();
   const released = await page.evaluate(() => performance.now());
   const strokeMs = Date.now() - t0;
-  // The pointer path the app actually received: straight chords between the
-  // points that were sent, sampled every half block.
+  // The river carves itself in about a second after release.
+  await page.waitForFunction(() => !globalThis.__lw.sweeping && globalThis.__lw.river?.type === 'river', null, {timeout: 60000, polling: 'raf'});
+  const carveMs = Date.now() - t0 - strokeMs;
+  // Along the river that was made: straight chords between its points, sampled
+  // every half block.
+  const pts = await page.evaluate(() => globalThis.__lw.river.points.map(p => [p.x, p.y]));
   const corridor = (() => {
-    const N = size, cells = [], seen = new Set(), pts = sent.map(k => plan.cells[k]).map(i => [i % N, Math.floor(i / N)]);
+    const N = size, cells = [], seen = new Set();
     for (let j = 1; j < pts.length; j++) {
       const [ax, ay] = pts[j - 1], [bx, by] = pts[j], steps = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) * 2));
       for (let s = 0; s <= steps; s++) {const i = Math.round(ay + (by - ay) * s / steps) * N + Math.round(ax + (bx - ax) * s / steps); if (!seen.has(i)) {seen.add(i); cells.push(i);}}
@@ -206,14 +210,14 @@ async function run(browser, base, size, level, index) {
   })();
   const bed = () => page.evaluate(cells => ({pre: cells.map(i => globalThis.__pre[i]), now: cells.map(i => globalThis.__lw.heights[i])}), corridor);
   const atRelease = await bed();
-  await page.waitForTimeout(RELEASE_MS);
+  await page.waitForTimeout(Math.max(0, RELEASE_MS - carveMs));
   const after = await bed();
   const prof = await page.evaluate(() => {globalThis.__lwprof.stop(); return {frames: globalThis.__lwprof.frames, sessionOpen: !!globalThis.__lw.session};});
   await context.close();
 
   const cut = b => b.now.map((h, k) => b.pre[k] - h);
   const stats = c => ({max: Math.max(...c), mean: c.reduce((s, v) => s + v, 0) / c.length});
-  return {size, level, run: index, createMs, errors, stroke: {ms: strokeMs, moves, start: plan.start, blocks: plan.cells.length, fall: plan.fall, brush: plan.brush, carveDepth: plan.depth, pxPerBlock: plan.scale},
+  return {size, level, run: index, createMs, errors, stroke: {ms: strokeMs, carveMs, moves, start: plan.start, blocks: plan.cells.length, fall: plan.fall, brush: plan.brush, carveDepth: plan.depth, pxPerBlock: plan.scale},
     corridorCells: corridor.length, sent,
     minBedBefore: Math.min(...after.pre), minBedAtRelease: Math.min(...atRelease.now), minBedAfter5s: Math.min(...after.now),
     cutAtRelease: stats(cut(atRelease)), cutAfter5s: stats(cut(after)), sessionOpenAfter5s: prof.sessionOpen,
@@ -221,7 +225,7 @@ async function run(browser, base, size, level, index) {
 }
 
 // ---- summary ---------------------------------------------------------------
-const PARTS = ['pointermove', 'wandDab', 'water.step', 'erodeField', 'slump', 'erodeSession', 'relief.step', 'updateSurface', 'buildWoodland', 'growTrees', 'ground', 'renderEarthen', 'packTerrainDetail', 'redrawWater', 'writeWater', 'draw', 'preview3d', 'renderFrame', 'saveNow'];
+const PARTS = ['pointermove', 'planCourse', 'dabCourse', 'water.step', 'erodeField', 'slump', 'erodeSession', 'relief.step', 'updateSurface', 'buildWoodland', 'growTrees', 'ground', 'renderEarthen', 'packTerrainDetail', 'redrawWater', 'writeWater', 'draw', 'preview3d', 'renderFrame', 'saveNow'];
 const q = (a, p) => {if (!a.length) return 0; const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))];};
 const round = v => Math.round(v * 100) / 100;
 function summarize(runs) {

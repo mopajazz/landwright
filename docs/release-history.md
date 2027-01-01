@@ -921,3 +921,16 @@ The user: "Match Pocket at 25%". Studio's had started there since v2.22.1; Pocke
 - **Measured** on flat ground, size 24, with Pocket's Rough brush: a one-second stroke lifts the land 9 blocks where it lifted 16, and holding still for two seconds 42 where it was 71.
 - Pocket remembers a Strength for each tool. Where Raise or Lower was used before, it keeps the number it had, 45% included.
 - Saved maps are unchanged.
+
+## v2.23.0 River is drawn first and carved on release, January 1, 2027
+
+The user: "sometimes i cant tell if im drawing uphill or downhill and the river bed reflects that." River carved under the hand and always ran from where the stroke began, so a line drawn uphill dug a trench. Design: [docs/superpowers/specs/2027-01-01-river-near-my-line-design.md](superpowers/specs/2027-01-01-river-near-my-line-design.md).
+
+- **Draw in either direction.** An end in the open sea is the mouth, otherwise the lower end. The same line makes the same river from both ends.
+- **A ribbon shows the river first.** Blue runs by itself, amber has to dig, ripples move the way it will flow, and a pale pool shows where a lake will form. The map changes on release, when the river carves itself from source to mouth in 0.9 seconds. Esc drops the line.
+- **Follow terrain** (D/E, default 25%) is how far the river may leave the line to find a hollow or valley; the user chose "Stay near my line". Width keeps W/S. Carve depth follows the width, and can be set by hand under Advanced.
+- Ridges are cut through whatever their height, down to the Seabed floor, which the finishing steps now respect too. Before, a ridge over 16 blocks held the water back.
+- **Measured** on five synthetic valleys with a careless line at Width 24: with Follow terrain at 0% the deepest cut averages 16.8 blocks and 57% of the river is amber; at 25%, 9.0 blocks and 15%; at 60% and 100% about the same as 25%. Planning takes about 3 ms at Width 24 and 30 ms at Width 120 for a line of about 250 blocks; very long scribbles at a large Width take up to half a second, and the ribbon then follows with a delay.
+- **The ribbon doesn't include what the water does afterwards**, which is as before. On four synthetic slopes at Gentle, twelve seconds after release the bed lay 4.8 to 8.0 blocks down on average (4.7 to 9.7 in v2.22.8), of which the river itself cut about 2. A hollow 10 blocks across, 8 deep, filled with that soil in both versions; one 52 across would fill with water in about four minutes.
+- Saved maps are unchanged, and rivers are saved the way they were. Pocket keeps its own River.
+- **Checked:** in headless Chromium with software graphics, the ribbon and the carved river in 2D and 3D, both themes, by mouse and by touch, and with reduced motion. In the test page, rivers drawn from the sea up through three valleys, across a 60-block ridge and up to a lake carried water along their whole length after eleven seconds, and one undo put everything back. **Not tried:** a real graphics card, a real touch screen, or the desktop app.
