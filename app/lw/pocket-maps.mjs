@@ -33,8 +33,14 @@ export function mapStore(storage){
   list,
   data:id=>get(keyFor(id)),
   save:(id,data)=>set(keyFor(id),data),
-  freshName(){
+  // `Map 3`, or a name of its own with a number only when it is taken.
+  freshName(own){
    const names=new Set(read().maps.map(m=>m.name))
+   if(own){
+    let n=1,name=own
+    while(names.has(name))name=own+' '+ ++n
+    return name
+   }
    let n=names.size+1
    while(names.has('Map '+n))n++
    return 'Map '+n

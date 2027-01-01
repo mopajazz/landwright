@@ -222,9 +222,48 @@ body.intro{background:#0f3f4e}
 #onward :is(a,button){display:flex;align-items:center;justify-content:center;min-height:48px;padding:9px 26px 10px;border-radius:7px;background:#e4edc9;color:#16281c;font:600 16px/1.3 system-ui,sans-serif;text-decoration:none;white-space:nowrap}
 #onward :is(a,button):hover{background:#fff5dc}#onward :is(a,button):active{background:#d3dfb2}
 #onward button span{font-size:20px;line-height:1}
-@media(prefers-reduced-motion:reduce){#first,#first *,body.intro #world,.arriving>:is(header,section,#quick){transition:none!important}}
+@media(prefers-reduced-motion:reduce){#first,#first *,#newworld::backdrop,body.intro #world,.arriving>:is(header,section,#quick){transition:none!important}}
 .intro #skip{pointer-events:auto}
 .intro:is(.revealed,.plain) #onward{pointer-events:auto;visibility:visible;opacity:1;transform:translate(-50%,0);transition:opacity .5s,transform .5s}
+/* New world: a sheet of parchment over the block. What names a place is in Georgia, like the names on a map. */
+#newworld{--ink:#38332a;--soft:#6c6352;--line:#d8cdb6;--earth:#8b6039;--sea:#41738f;color-scheme:light;pointer-events:auto;width:min(576px,100vw - 24px);max-width:none;max-height:calc(100dvh - 24px);padding:0;border:0;border-radius:24px;overflow:hidden;color:var(--ink);font-size:14px;line-height:1.35;
+background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='a' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .02' numOctaves='5' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .48 0 0 0 0 .38 0 0 0 0 .22 0 0 0 .26 -.085'/%3E%3C/filter%3E%3Cfilter id='b' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .4 0 0 0 0 .32 0 0 0 0 .2 0 0 0 .2 -.05'/%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23a)'/%3E%3Crect width='320' height='320' filter='url(%23b)'/%3E%3C/svg%3E") #f8f4ea;
+box-shadow:0 30px 70px -12px #04161d73,0 6px 18px #04161d2e,inset 0 0 0 1px #fffaf0;opacity:0;transform:translateY(14px);transition:opacity .3s,transform .36s cubic-bezier(.2,.8,.2,1),overlay .3s allow-discrete,display .3s allow-discrete}
+#newworld[open]{opacity:1;transform:none}
+#newworld::backdrop{background:#062029;opacity:0;transition:opacity .36s,overlay .36s allow-discrete,display .36s allow-discrete}
+#newworld[open]::backdrop{opacity:.34}
+@starting-style{#newworld[open]{opacity:0;transform:translateY(14px)}#newworld[open]::backdrop{opacity:0}}
+#newworld form{display:flex;flex-direction:column;max-height:inherit}
+#newworld .sheet{display:grid;gap:24px;padding:26px 32px 24px;overflow:auto;overscroll-behavior:contain}
+#newworld h2{margin:0;font:400 23px/1.2 Georgia,serif;letter-spacing:-.3px}#newworld h2:focus-visible{outline:0}
+#newworld fieldset{margin:0;padding:0;border:0;min-width:0}
+#newworld legend,#newworld-name-label{display:block;padding:0;margin-bottom:9px;font-weight:600;color:var(--soft)}
+#newworld-name{display:block;width:100%;height:48px;padding:0 15px;border:1px solid #9f927b;border-radius:12px;background:#fffdf8;color:var(--ink);font:18px Georgia,serif;user-select:text;-webkit-user-select:text}
+#newworld-name::placeholder{color:#7b705d;opacity:1}
+#newworld .cards{display:grid;gap:10px}#newworld .shapes{grid-template-columns:repeat(3,minmax(0,1fr))}#newworld .kinds{grid-template-columns:repeat(2,minmax(0,1fr))}
+#newworld .cards label{position:relative;display:grid;cursor:pointer}
+#newworld .cards input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+#newworld .card{display:flex;flex-direction:column;justify-content:center;min-width:0;border-radius:14px;background:#fffdf873;box-shadow:inset 0 0 0 1px var(--line);transition:background .18s,box-shadow .18s}
+#newworld .shapes .card{align-items:center;gap:13px;padding:20px 8px 13px;font-weight:500}
+#newworld .kinds .card{gap:2px;padding:13px 16px 14px;color:var(--soft)}
+#newworld .kinds b{font:400 18px/1.25 Georgia,serif;color:var(--ink)}
+#newworld .shapes i{display:grid;place-items:center;height:54px}
+#newworld .shapes i:before{content:'';width:44px;height:44px;border-radius:4px;background:#b9ad95;transition:background .18s}
+#newworld [value=wide]+.card i:before{width:66px}#newworld [value=tall]+.card i:before{width:36px;height:54px}
+@media(hover:hover){#newworld .cards label:hover .card{background:#fffdf8}}
+#newworld .cards input:checked+.card{background:#f1e5cb;box-shadow:inset 0 0 0 2px var(--earth);color:var(--ink)}
+#newworld .cards input:checked+.card i:before{background:var(--earth)}
+#newworld :is(.cards input:focus-visible+.card,button:focus-visible){outline:3px solid #2f6a88;outline-offset:2px}
+#newworld #newworld-name:focus-visible{outline:2px solid #41738f;outline-offset:-1px}
+#newworld .starts{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;padding:18px 32px 10px;border-top:1px solid #d8cdb699}
+#newworld .starts button{min-height:56px;border-radius:15px;color:#fffaf0;font-size:16px;font-weight:600;box-shadow:0 2px 5px #3b2a1630,inset 0 1px #ffffff30;transition:background .15s}
+#newworld [data-start=land]{background:var(--earth)}#newworld [data-start=water]{background:var(--sea)}
+#newworld [data-start=land]:is(:hover,:active){background:#7a5330}#newworld [data-start=water]:is(:hover,:active){background:#37647d}
+#newworld #stay{grid-column:1/-1;justify-self:center;min-height:42px;padding:0 18px;border-radius:10px;background:none;box-shadow:none;color:var(--soft);font-size:14px;font-weight:500;text-decoration:underline;text-decoration-color:#6c635266;text-underline-offset:4px}
+#newworld #stay:is(:hover,:active){color:var(--ink);text-decoration-color:currentColor}
+@media(max-width:519px){#newworld .sheet{gap:20px;padding:22px 18px 18px}#newworld .starts{padding:14px 18px 6px}#newworld .kinds .card{padding:11px 13px 12px;justify-content:start}#newworld .shapes .card{padding-top:16px;gap:10px}}
+@media(max-height:700px){#newworld .sheet{gap:13px;padding-top:16px;padding-bottom:14px}#newworld :is(legend,#newworld-name-label){margin-bottom:7px}#newworld .starts{padding-top:12px;padding-bottom:4px}#newworld .starts button{min-height:50px}#newworld #stay{min-height:40px}#newworld .shapes .card{padding:12px 8px 9px;gap:7px}#newworld-name{height:44px}}
+@media(orientation:landscape) and (max-height:520px){#newworld{width:min(760px,100vw - 24px)}#newworld .sheet{grid-template-columns:1fr 1fr;gap:10px 22px;padding:14px 22px 12px}#newworld :is(h2,.sheet>div){grid-column:1}#newworld .sheet>:last-child{grid-column:2;grid-row:1/4}#newworld .starts{grid-template-columns:1fr 1fr auto;padding:9px 22px}#newworld #stay{grid-column:auto}#newworld .shapes i{height:38px}#newworld .shapes i:before{width:31px;height:31px}#newworld [value=wide]+.card i:before{width:46px}#newworld [value=tall]+.card i:before{width:25px;height:38px}}
 /* No WebGL 2: the name and a way in, and nothing that doesn't work. */
 .plain :is(#hint,#line){display:none}
 </style></head><body data-tools="bottom">
@@ -237,6 +276,28 @@ body.intro{background:#0f3f4e}
 <svg id="hint" viewBox="72 300 256 226" aria-hidden="true"><path fill="none" stroke="#f6ecc6" stroke-width="5" opacity="0" d="M112 482C92 392 142 326 200 326C264 326 312 388 288 462C280 488 256 498 238 486"/><circle r="24" fill="#f6ecc622" stroke="#f3e2ae" stroke-width="1.6" opacity="0"/></svg>
 <p id="line">It’s just water.</p>
 <div id="onward"><button type="button" id="inPocket">Keep shaping <span aria-hidden="true">→</span></button></div>
+<dialog id="newworld" aria-labelledby="newworld-title"><form>
+<div class="sheet">
+<h2 id="newworld-title" tabindex="-1">New world</h2>
+<div><label id="newworld-name-label" for="newworld-name">Name</label><input id="newworld-name" type="text" maxlength="60" placeholder="Untitled world" autocomplete="off" enterkeyhint="next"></div>
+<fieldset><legend>Shape</legend><div class="cards shapes">
+<label><input type="radio" name="shape" value="square" checked><span class="card"><i></i>Square</span></label>
+<label><input type="radio" name="shape" value="wide"><span class="card"><i></i>Wide</span></label>
+<label><input type="radio" name="shape" value="tall"><span class="card"><i></i>Tall</span></label>
+</div></fieldset>
+<fieldset><legend>What are you making?</legend><div class="cards kinds">
+<label><input type="radio" name="kind" value="world"><span class="card"><b>World</b> A whole planet</span></label>
+<label><input type="radio" name="kind" value="continent"><span class="card"><b>Continent</b> One major landmass</span></label>
+<label><input type="radio" name="kind" value="region" checked><span class="card"><b>Region</b> A kingdom or campaign area</span></label>
+<label><input type="radio" name="kind" value="local"><span class="card"><b>Local</b> A valley or town</span></label>
+</div></fieldset>
+</div>
+<div class="starts">
+<button type="button" data-start="land">Start with Land</button>
+<button type="button" data-start="water">Start with Water</button>
+<button type="button" id="stay">Cancel</button>
+</div>
+</form></dialog>
 </div>
 <canvas id="world" aria-label="Terrain"></canvas><div id="shade"></div><div id="placenames"></div><dialog id="labeler"><form><label>Place name<input required maxlength="60" autocomplete="off"></label><div><button type="button" id="deleteName">Delete</button><button type="button" id="cancelName">Cancel</button><button>Apply</button></div></form></dialog>
 <header><button id="logo" aria-label="Maps"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 104 56">

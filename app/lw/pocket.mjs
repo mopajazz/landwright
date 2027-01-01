@@ -15,7 +15,7 @@ import {coastStroke} from 'lw/pocket-coast.mjs'
 import {createMover,PLACES,usualPlace} from 'lw/pocket-tools.mjs'
 import {mapOnScreen,wholeMap} from 'lw/pocket-edge.mjs'
 import {createLandscape,noise} from 'lw/landscape.mjs'
-import {mapStore,startHeights} from 'lw/pocket-maps.mjs'
+import {LAND_HEIGHT,mapStore,startHeights} from 'lw/pocket-maps.mjs'
 import {bringBack,grownReader} from 'lw/pocket-grown.mjs'
 import {firstLand,withoutGraphics} from 'lw/first-land.mjs'
 import {CANVASES,canvasShape} from 'lw/grid.mjs'
@@ -23,6 +23,7 @@ import {KINDS} from 'lw/world-kinds.mjs'
 // On the front page the tools are out of sight, and first-land.mjs has a say in what a
 // touch, a key and the wheel do.
 let first=document.body.classList.contains('intro')?{}:null,storing=!first
+const opening=[] // what each stroke there laid: [from, to, radius] over and over
 let viewID=0
 // The open map: its shape, cells across and down and in all, and the ground and paint in them.
 let shape='',N,M,L,bed,paint,baseCoat,coverage,extraCoats,forestField,landscape
@@ -627,7 +628,7 @@ function blendCell(i,code,alpha,before){
 function stamp(p,amount=1,from=p){
  const {k,r,opacity,grass,layer,config,brush}=stroke
  if(layer==='Paint'&&!opacity)return
- if(layer==='Land'){stroke.coast.add(from,p,r);stroke.drawn=true;redraw=true;return}
+ if(layer==='Land'){stroke.coast.add(from,p,r);if(first)(stroke.laid??=[]).push([from,p,r]);stroke.drawn=true;redraw=true;return}
  let applied=false
  if(layer==='Sculpt'){
   const surface=stroke.preview,{x0,y0,x1,y1}=box(cam.size,from||p,p,r)
@@ -803,7 +804,7 @@ function end(e){
  if(e.type==='pointercancel')restore(stroke.before)
  else{
  // Release only commits history. Never apply another dab here.
- if(stroke.changed){pendingTap=document.body.classList.contains("clean")&&performance.now()-stroke.start<250&&Math.hypot(e.clientX-stroke.p.x,e.clientY-stroke.p.y)<6?stroke.before:null;past.push(stroke.before);if(past.length>28)past.shift();future.length=0;history();save()}
+ if(stroke.changed){pendingTap=document.body.classList.contains("clean")&&performance.now()-stroke.start<250&&Math.hypot(e.clientX-stroke.p.x,e.clientY-stroke.p.y)<6?stroke.before:null;past.push(stroke.before);if(past.length>28)past.shift();future.length=0;history();if(first)opening.push(stroke.laid);save()}
  }
  }
  const keep=e.type==='pointerup'&&e.pointerType!=='touch'&&stroke
@@ -920,14 +921,43 @@ if(benchmark)runBenchmark().catch(err=>{document.body.textContent='Test stopped 
 else {
  requestAnimationFrame(frame)
  const ownBrush=presets.Land
+ // The opening draws on a square. On a larger map its strokes are drawn again, in the middle
+ // and under the same place on screen, so land that ran off the square goes on.
+ const enlarge=next=>{
+  const across=N,down=M,scale=terrainScale(W,H,cam),from=projectTerrain(N/2,M/2,sea,W,H,cam)
+  setShape(next)
+  const x=N-across>>1,y=M-down>>1,at=q=>({x:q.x+x,y:q.y+y})
+  bed.set(startHeights('water',cam.size));past.length=0
+  for(const laid of opening){
+   past.push(snap());if(past.length>28)past.shift()
+   const coast=coastStroke(past.at(-1)[0],{w:N,h:M,x:-x,y:-y},sea)
+   for(const [a,b,r] of laid)coast.add(at(a),at(b),r)
+   coast.apply(bed)
+  }
+  cam.zoom*=scale/terrainScale(W,H,cam)
+  const to=projectTerrain(across/2+x,down/2+y,sea,W,H,cam)
+  cam.panX+=from.x-to.x;cam.panY+=from.y-to.y
+  refreshMaterials=dirty=true
+ }
  if(first)first=firstLand({cam,size:N,sea,home,heights:()=>bed,touching:()=>points.size>0,hasMaps:()=>store.list().length>0,
   look(view){Object.assign(cam,view);hover=null;redraw=true},
   // A new map of open water, with the Land brush at a set size.
   water(size){presets.Land={...ownBrush||carryOver({grass:2}),size};newMap('water')},
-  // The island becomes a map like any other, and the visitor's own Land brush comes back.
-  keep(){
+  // The visitor's world, as the New world window describes it, becomes a map like any other.
+  // Water keeps the island. Land is level ground, and comes with a way to show it rising
+  // out of the sea, from 0 to 1. What is saved is the finished ground.
+  begin({name,shape,kind,start}){
    if(ownBrush)presets.Land=ownBrush;else delete presets.Land
-   storing=true;ui();save();bringOldMaps()
+   setMaking(kind);mapName=name||store.freshName('Untitled world')
+   if(shape!=='square')enlarge(shape)
+   const sunk=start==='land'?bed.slice():null
+   if(sunk){bed.fill(LAND_HEIGHT);past.length=0;choices.Land='Remove';dirty=true}
+   storing=true;history();ui();titleWorld();save();bringOldMaps()
+   return u=>{
+    if(!sunk)return
+    for(let i=0;i<L;i++)bed[i]=u<1?mix(sunk[i],LAND_HEIGHT,u):LAND_HEIGHT
+    dirty=true
+   }
   },
   done(){first=null;ui()}
  })

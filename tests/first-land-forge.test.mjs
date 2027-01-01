@@ -10,7 +10,9 @@ function draw(page,points=[[120,420],[160,380],[210,360],[260,390]]){
  page.touch('up',...points.at(-1));
 }
 const tap=page=>draw(page,[[200,420]]);
-async function pocket(page){page.$('inPocket').click();await page.settle();page.turn(1200);await page.settle()}
+// On through the New world window, as it stands when it opens, keeping the island.
+const begin=page=>{page.$('inPocket').click();page.press('Start with Water',page.$('newworld'))};
+async function pocket(page){begin(page);await page.settle();page.turn(1200);await page.settle()}
 // Turned, and further away than the water was.
 const block=view=>{const [cos,,sin]=view.split(' ').map(Number);return cos<.95&&sin<.7};
 // Two maps from earlier visits, as Pocket keeps them, with some land on each.
@@ -64,21 +66,21 @@ test('a window that changes size keeps the picture for the moment',async()=>{
  turnPhone();assert.equal(has(page,'revealed'),true);
  const there=page.view();assert.ok(block(there));page.turn(3000);assert.equal(page.view(),there,'and stays');
 });
-test('Keep shaping brings the tools in around the island and keeps it',async()=>{
+test('Start with Water brings the tools in around the island and keeps it',async()=>{
  const page=await openPocket({tag:'forge',url:FRONT,storage:{pocketBrushes:'{"Land":{"kind":"soft","size":60}}'}}),{w,doc,$}=page;
  draw(page);page.turn(1200);const land=page.land();assert.deepEqual(Object.keys(w.localStorage),['pocketBrushes']);
  await pocket(page);
  for(const name of ['intro','touched','revealed','awake','arriving'])assert.equal(has(page,name),false,name);
  assert.equal($('first'),null);assert.equal(page.land(),land);
- assert.equal(w.location.pathname,'/pocket.html');assert.equal(w.location.search,'');assert.equal(doc.title,'Landwright Pocket');
- const {maps}=JSON.parse(w.localStorage.pocketMaps);assert.deepEqual(maps.map(m=>m.name),['Map 1']);
+ assert.equal(w.location.pathname,'/pocket.html');assert.equal(w.location.search,'');assert.equal(doc.title,'Untitled world · Landwright Pocket');
+ const {maps}=JSON.parse(w.localStorage.pocketMaps);assert.deepEqual(maps.map(m=>m.name),['Untitled world']);
  assert.equal($('quickSize').value,'60','the visitor’s own brush');assert.equal(JSON.parse(w.localStorage.pocketBrushes).Land.size,60);
  const again=await openPocket({tag:'reload',storage:{...w.localStorage}});
  assert.notEqual(again.$('maps').open,true);assert.ok(Math.abs(again.land()-land)<5,'it is there after a reload');
 });
 test('turning the phone while the tools come in ends the opening, with the whole map in view',async()=>{
  const page=await openPocket({tag:'turned',url:FRONT,still:false});
- draw(page);page.turn(4000);page.$('inPocket').click();page.turn(400);
+ draw(page);page.turn(4000);begin(page);page.turn(400);
  assert.equal(has(page,'arriving'),true);tap(page);
  [globalThis.innerWidth,globalThis.innerHeight]=[innerHeight,innerWidth];globalThis.onresize();
  assert.equal(has(page,'arriving'),false);assert.equal(page.$('first'),null);
@@ -99,7 +101,7 @@ test('maps from earlier visits are left exactly as they were',async()=>{
  draw(page);page.turn(1200);assert.deepEqual({...w.localStorage},before,'nothing is stored yet');
  await pocket(page);
  for(const key of kept)assert.equal(w.localStorage[key],before[key]);
- assert.deepEqual(JSON.parse(w.localStorage.pocketMaps).maps.map(m=>m.name),['Map 1','Map 2','Map 3']);
+ assert.deepEqual(JSON.parse(w.localStorage.pocketMaps).maps.map(m=>m.name),['Map 1','Map 2','Untitled world']);
 });
 test('a map from the days without an edge is still brought back, but not before the choice',async()=>{
  const block=new Uint8Array(1+2*64*64),view=new DataView(block.buffer);
@@ -109,7 +111,7 @@ test('a map from the days without an edge is still brought back, but not before 
  draw(page);page.turn(1200);assert.deepEqual({...w.localStorage},before);
  await pocket(page);
  const {maps}=JSON.parse(w.localStorage.pocketMaps);
- assert.deepEqual(maps.map(m=>[m.name,m.vault]),[['Wide',undefined],['Map 2',undefined]]);assert.ok(w.localStorage.pocketWorld9);
+ assert.deepEqual(maps.map(m=>[m.name,m.vault]),[['Wide',undefined],['Untitled world',undefined]]);assert.ok(w.localStorage.pocketWorld9);
 });
 test('a browser that keeps nothing says so, and the island stays',async()=>{
  const page=await openPocket({tag:'refused',url:FRONT,storage:null});
