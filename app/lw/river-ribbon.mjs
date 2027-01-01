@@ -1,51 +1,54 @@
 // Shows the river a line will make (see river-course.mjs) before it is carved:
 // blue where the water runs by itself, amber where it has to dig, ripples that run
-// with the water and a pale pool where a lake will form. Draws on any canvas
-// through `project`, so the map and the 3D view share it.
+// with the water and a pale pool where a lake will form. Draws on a canvas of its
+// own, which the page shows half see-through, and reaches the map or the 3D view
+// through `project`.
 import {dims} from 'lw/grid.mjs';
 
-const WATER='#8fd2f2cc',EDGE='#0c3547a6',MARK='#0c3547',POOL='#c4ebfb99';
-const DIGS=['#f6c163','#ee9f27','#d4700c']; // the deeper the cut, the stronger
-const DEEPER=[5,15];                        // blocks past the limit
-const SPEED=16,FILL_MS=1400;                // ripples in blocks a second; how long a pool takes to fill
+const WATER=[124,201,238],DIG=[245,183,80],DEEP=[222,122,22],EDGE='#0c3547',POOL='#cdeefb99';
+const LEAST=.35,DEEPEST=15;      // where amber starts, and the blocks past the limit at which it is strongest
+const SPEED=16,FILL_MS=1400;     // ripples in blocks a second; how long a pool takes to fill
 
-// Pieces of the river in one colour, from source to mouth: 0 is blue, 1 to 3 are
-// amber. Each starts where the last one ends. A short dig is drawn a little
-// longer than it is, or nobody would see it.
-export function ribbonRuns({points,limit}){
- const deep=points.map(p=>p.cut-limit),runs=[];
- for(let i=0;i<points.length;i++){
-  const over=Math.max(deep[i],deep[i-1]??-1,deep[i+1]??-1),tone=over<=0?0:over<=DEEPER[0]?1:over<=DEEPER[1]?2:3;
-  if(runs.at(-1)?.tone===tone)runs.at(-1).to=i;
-  else{const from=runs.length?i-1:0;runs.push({from,to:i,tone});}
- }
- return runs;
+// How much every point has to dig, from 0 (blue) to 1. The colours run into each
+// other, but always over the blue side: nothing looks easier than it is.
+export function digging({points,limit}){
+ const own=points.map(p=>p.cut>limit?LEAST+(1-LEAST)*Math.min(1,(p.cut-limit)/DEEPEST):0);
+ let tones=own;
+ for(let k=0;k<2;k++)tones=tones.map((t,i)=>Math.max(own[i],((tones[i-1]??t)+2*t+(tones[i+1]??t))/4));
+ return tones;
 }
+const mix=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));
+const colour=t=>`rgb(${(t<LEAST?mix(WATER,DIG,t/LEAST):mix(DIG,DEEP,(t-LEAST)/(1-LEAST))).join(',')})`;
+
 // `time` in ms, or null for no motion. `shownAt` is when the pool first showed.
 // `n` is the size of the map.
 export function drawRibbon(context,project,course,{time,shownAt=0,n}){
- const {points}=course,start=project(points[0]),next=project({x:points[0].x+1,y:points[0].y}),below=project({x:points[0].x,y:points[0].y+1});
- const scale=Math.max(.01,Math.hypot(next.x-start.x,next.y-start.y),Math.hypot(below.x-start.x,below.y-start.y));
- const half=Math.max(course.half,2/scale);
- const ways=points.map((p,i)=>{
-  const a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)],length=Math.hypot(b.x-a.x,b.y-a.y)||1;
-  return {x:(b.x-a.x)/length,y:(b.y-a.y)/length};
- });
- const beside=(i,o)=>project({x:points[i].x-ways[i].y*o,y:points[i].y+ways[i].x*o});
- const outline=(from,to)=>{
-  context.beginPath();
-  for(let i=from;i<=to;i++){const p=beside(i,half);if(i===from)context.moveTo(p.x,p.y);else context.lineTo(p.x,p.y);}
-  for(let i=to;i>=from;i--){const p=beside(i,-half);context.lineTo(p.x,p.y);}
-  context.closePath();
- };
+ const {points}=course,start=project(points[0]),east=project({x:points[0].x+1,y:points[0].y}),south=project({x:points[0].x,y:points[0].y+1});
+ const scale=Math.max(.01,Math.hypot(east.x-start.x,east.y-start.y),Math.hypot(south.x-start.x,south.y-start.y));
+ const half=Math.max(course.half,2.5/scale);
  context.save();
  context.lineJoin=context.lineCap='round';
  if(course.pool)drawPool(context,project,course.pool,time===null?1:Math.min(1,Math.max(0,(time-shownAt)/FILL_MS)),n);
- outline(0,points.length-1);
- context.fillStyle=WATER;context.fill();
- for(const {from,to,tone} of ribbonRuns(course))if(tone){outline(from,to);context.fillStyle=DIGS[tone-1];context.fill();}
- outline(0,points.length-1);
- context.strokeStyle=EDGE;context.lineWidth=1;context.stroke();
+ // Every stretch is a strip with a round end, so that bends and both tips are
+ // round and nothing folds over. First all the edges, then all the water.
+ const sides=Math.max(20,Math.min(72,Math.ceil(half*scale))),shapes=[];
+ const shape=corners=>shapes.at(-1).push(corners.map(project));
+ points.forEach((p,i)=>{
+  shapes.push([]);
+  if(i){
+   const a=points[i-1],length=Math.hypot(p.x-a.x,p.y-a.y)||1,x=-(p.y-a.y)/length*half,y=(p.x-a.x)/length*half;
+   shape([{x:a.x+x,y:a.y+y},{x:p.x+x,y:p.y+y},{x:p.x-x,y:p.y-y},{x:a.x-x,y:a.y-y}]);
+  }
+  shape(Array.from({length:sides},(_,k)=>({x:p.x+Math.cos(k/sides*2*Math.PI)*half,y:p.y+Math.sin(k/sides*2*Math.PI)*half})));
+ });
+ const trace=corners=>{context.beginPath();corners.forEach((p,k)=>k?context.lineTo(p.x,p.y):context.moveTo(p.x,p.y));context.closePath();};
+ context.strokeStyle=EDGE;context.lineWidth=2.5;
+ for(const pieces of shapes)for(const corners of pieces){trace(corners);context.stroke();}
+ const tones=digging(course);
+ shapes.forEach((pieces,i)=>{
+  context.fillStyle=colour(tones[i]);
+  for(const corners of pieces){trace(corners);context.fill();}
+ });
  drawRipples(context,project,points,half,scale,time);
  context.restore();
 }
@@ -61,13 +64,13 @@ function drawRipples(context,project,points,half,scale,time){
   const a=points[i-1],b=points[i],t=(s-along[i-1])/(along[i]-along[i-1]||1);
   return {x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t};
  };
- context.strokeStyle=MARK;context.lineWidth=Math.max(1.4,Math.min(3,wing*scale*.28));
+ context.strokeStyle=EDGE;context.lineWidth=Math.max(1.6,Math.min(3.5,wing*scale*.28));
  for(let s=time===null?gap/2:time/1000*SPEED%gap;s<length;s+=gap){
   const a=at(s-wing*.5),b=at(s+wing*.5),far=Math.hypot(b.x-a.x,b.y-a.y)||1,x=(b.x-a.x)/far,y=(b.y-a.y)/far,c=at(s);
   const left=project({x:c.x-x*wing*.5-y*wing,y:c.y-y*wing*.5+x*wing}),right=project({x:c.x-x*wing*.5+y*wing,y:c.y-y*wing*.5-x*wing});
   const tip=project({x:c.x+x*wing*(time===null?.5:1.3),y:c.y+y*wing*(time===null?.5:1.3)});
   // They come up at the source and fade out at the mouth.
-  context.globalAlpha=.75*Math.min(1,2*s/gap,2*(length-s)/gap);
+  context.globalAlpha=Math.min(1,2*s/gap,2*(length-s)/gap);
   context.beginPath();context.moveTo(left.x,left.y);
   if(time===null){context.lineTo(tip.x,tip.y);context.lineTo(right.x,right.y);}
   else context.quadraticCurveTo(tip.x,tip.y,right.x,right.y);
@@ -77,7 +80,7 @@ function drawRipples(context,project,points,half,scale,time){
 }
 // The lake rises from its deepest place. Each row is drawn in whole pieces.
 function drawPool(context,project,{cells,depths,level},risen,n){
- const {w}=dims(n),deepest=Math.max(...depths),rows=new Map;
+ const {w}=dims(n),deepest=depths.reduce((a,b)=>Math.max(a,b),0),rows=new Map;
  for(let k=0;k<cells.length;k++){
   if(depths[k]<deepest*(1-risen))continue;
   const x=cells[k]%w,y=(cells[k]-x)/w;

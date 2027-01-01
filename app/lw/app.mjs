@@ -375,7 +375,7 @@ function updateScaleBar(scale){
  mapScale.lastChild.nodeValue=blocks+(blocks===1?' block':' blocks');
 }
 function transform(){let w=map.clientWidth,h=map.clientHeight;let scale=Math.max(.05,Math.min((w-70)/N,(h-96)/H))*zoom;return{scale,x:(w-N*scale)/2+pan.x,y:(h-H*scale)/2+pan.y-4}}
-function draw(){namesPanel?.schedule();if(workspaceMode==='3d'){sceneDirty=true;scheduleFrame();return;}let w=map.clientWidth,h=map.clientHeight;ctx.clearRect(0,0,w,h);let t=transform();updateScaleBar(t.scale);if(!drawLandscape(ctx,w,h,t)){ctx.save();ctx.shadowColor='#0005';ctx.shadowBlur=36;ctx.drawImage(groundMap,t.x,t.y,N*t.scale,H*t.scale);ctx.restore();if(visibleForest())ctx.drawImage(forestMap,t.x,t.y,N*t.scale,H*t.scale);drawMapDetail(t,w,h);if(oceanVisible)ctx.drawImage(oceanMap,t.x,t.y,N*t.scale,H*t.scale);if(visibleForest())drawCrowns(t,w,h);}if(layers.shapes.visible&&view!=='height'){ctx.save();ctx.translate(t.x,t.y);ctx.scale(t.scale,t.scale);ctx.beginPath();ctx.rect(0,0,N,H);ctx.clip();for(let shape of drawings)drawShape(ctx,shape);ctx.restore();}if(layers.landmarks.visible&&view!=='height'){ctx.save();ctx.translate(t.x,t.y);ctx.scale(t.scale,t.scale);for(let m of marks)drawLandmark(ctx,m);ctx.restore();}ctx.strokeStyle='#84988045';ctx.strokeRect(t.x,t.y,N*t.scale,H*t.scale);if(grid){ctx.strokeStyle='#dae5c62a';ctx.lineWidth=.5;for(let i=0;i<=N;i+=16){ctx.beginPath();ctx.moveTo(t.x+i*t.scale,t.y);ctx.lineTo(t.x+i*t.scale,t.y+H*t.scale);ctx.stroke()}for(let i=0;i<=H;i+=16){ctx.beginPath();ctx.moveTo(t.x,t.y+i*t.scale);ctx.lineTo(t.x+N*t.scale,t.y+i*t.scale);ctx.stroke()}}const project=p=>({x:t.x+p.x*t.scale,y:t.y+p.y*t.scale});drawRoutePreview(ctx,project);drawAimedLine(ctx,project);if(riverDraft){ctx.save();ctx.beginPath();ctx.rect(t.x,t.y,N*t.scale,H*t.scale);ctx.clip();drawRiver(ctx,project);ctx.restore();}$('zoomtext').textContent=Math.round(zoom*100)+'%';terrainPreview?.schedule();}
+function draw(){namesPanel?.schedule();if(workspaceMode==='3d'){sceneDirty=true;scheduleFrame();return;}let w=map.clientWidth,h=map.clientHeight;ctx.clearRect(0,0,w,h);let t=transform();updateScaleBar(t.scale);if(!drawLandscape(ctx,w,h,t)){ctx.save();ctx.shadowColor='#0005';ctx.shadowBlur=36;ctx.drawImage(groundMap,t.x,t.y,N*t.scale,H*t.scale);ctx.restore();if(visibleForest())ctx.drawImage(forestMap,t.x,t.y,N*t.scale,H*t.scale);drawMapDetail(t,w,h);if(oceanVisible)ctx.drawImage(oceanMap,t.x,t.y,N*t.scale,H*t.scale);if(visibleForest())drawCrowns(t,w,h);}if(layers.shapes.visible&&view!=='height'){ctx.save();ctx.translate(t.x,t.y);ctx.scale(t.scale,t.scale);ctx.beginPath();ctx.rect(0,0,N,H);ctx.clip();for(let shape of drawings)drawShape(ctx,shape);ctx.restore();}if(layers.landmarks.visible&&view!=='height'){ctx.save();ctx.translate(t.x,t.y);ctx.scale(t.scale,t.scale);for(let m of marks)drawLandmark(ctx,m);ctx.restore();}ctx.strokeStyle='#84988045';ctx.strokeRect(t.x,t.y,N*t.scale,H*t.scale);if(grid){ctx.strokeStyle='#dae5c62a';ctx.lineWidth=.5;for(let i=0;i<=N;i+=16){ctx.beginPath();ctx.moveTo(t.x+i*t.scale,t.y);ctx.lineTo(t.x+i*t.scale,t.y+H*t.scale);ctx.stroke()}for(let i=0;i<=H;i+=16){ctx.beginPath();ctx.moveTo(t.x,t.y+i*t.scale);ctx.lineTo(t.x+N*t.scale,t.y+i*t.scale);ctx.stroke()}}const project=p=>({x:t.x+p.x*t.scale,y:t.y+p.y*t.scale});drawRoutePreview(ctx,project);drawAimedLine(ctx,project);$('zoomtext').textContent=Math.round(zoom*100)+'%';terrainPreview?.schedule();}
 function composeSurface(canvasFallback=false){
  const resolution=Math.max(1024,N*4),rows=Math.round(resolution*H/N);
  if(combined.width!==resolution||combined.height!==rows){combined.width=resolution;combined.height=rows;}
@@ -527,7 +527,7 @@ function renderFrame(time){
  if(renderer)renderer.draw(w,h,camera,shade&&layers.elevation.visible&&!isParchment());
  else{renderTerrain(mc,w,h,surfaceHeights,i=>[fallbackPixels[i*4],fallbackPixels[i*4+1],fallbackPixels[i*4+2]],sea,false,camera,orbitPointer?6:3,orbitPointer||view!=='terrain'&&!isParchment()&&!visibleForest()?null:{image:combined,mask:new Float32Array(N*H).fill(1)});drawProjectedOverlays(w,h);}
  }
- draw3DBrush();const project=p=>projectTerrain(p.x,p.y,sampleTerrain(p.x,p.y,surfaceHeights,sea,false,G)+.5,w,h,camera);drawRoutePreview(mc,project);drawAimedLine(mc,project);drawRiver(mc,p=>p.z===undefined?project(p):projectTerrain(p.x,p.y,p.z+.5,w,h,camera));
+ draw3DBrush();const project=p=>projectTerrain(p.x,p.y,sampleTerrain(p.x,p.y,surfaceHeights,sea,false,G)+.5,w,h,camera);drawRoutePreview(mc,project);drawAimedLine(mc,project);
  let duration=performance.now()-started,delta=time-lastFrameTime;if(lastFrameTime&&delta>0&&delta<200&&(orbitPointer||down)){let fps=1000/delta;averageFps=averageFps?averageFps*.8+fps*.2:fps;}lastFrameTime=time;
  terrainPreview?.schedule();$('render-stats').textContent=(renderer?'GPU':'Canvas')+(averageFps?' · '+Math.round(averageFps)+' fps':'');$('render-stats').dataset.renderMs=duration.toFixed(2);$('render-stats').dataset.fps=averageFps.toFixed(1);$('render-stats').dataset.renderer=renderer?'webgl':'canvas';$('render-stats').dataset.fallbackReason=renderer?'':fallbackReason;$('render-stats').title=renderer?'WebGL rendering':'Canvas fallback: '+fallbackReason;
 }
@@ -706,7 +706,7 @@ const riverLayers=()=>editable(layers.rivers)&&editable(layers.elevation);
 function riverDials(){const width=+$('size').value;return{width,follow:+$('follow-terrain').value,depth:$('wand-auto').checked?autoDepth(width):+$('wand-depth').value};}
 function beginRiver(p){
  riverDraft={line:[linePoint(p)],outside:false,course:null,dirty:true,dials:'',next:0,poolAt:0};
- scheduleFrame();
+ requestFrame();
 }
 // The line stops where the hand leaves the map.
 function drawRiverTo(p){
@@ -733,8 +733,8 @@ function workRiver(time){
    planRiver();
    // A very wide or long river takes a while to work out: leave time to draw.
    const took=performance.now()-started;riverDraft.next=took>12?performance.now()+took:0;
-   scheduleFrame();
-  }else if(!motionQuery?.matches)scheduleFrame();
+  }
+  showRiver();
   requestFrame();
  }
  if(!riverSweep)return;
@@ -744,16 +744,31 @@ function workRiver(time){
  sweepRiver(Math.ceil(course.dabs.length*done));
  requestFrame();
 }
-function drawRiver(context,project){
- if(riverDraft?.course)drawRibbon(context,project,riverDraft.course,{time:motionQuery?.matches?null:performance.now(),shownAt:riverDraft.poolAt,n:G});
+// The ribbon has a canvas of its own, so the map isn't drawn again for a ripple.
+const ribbon=$('ribbon'),ribbonContext=ribbon.getContext('2d');
+function showRiver(){
+ const {course,poolAt}=riverDraft;
+ ribbon.hidden=!course;
+ if(!course)return;
+ const deep=workspaceMode==='3d',view=deep?mini:map,w=view.clientWidth,h=view.clientHeight,d=Math.min(2,devicePixelRatio||1),t=transform();
+ const width=Math.round(w*d),height=Math.round(h*d);
+ if(ribbon.width!==width||ribbon.height!==height){ribbon.width=width;ribbon.height=height;}
+ ribbonContext.setTransform(d,0,0,d,0,0);
+ ribbonContext.clearRect(0,0,w,h);
+ const project=deep?p=>projectTerrain(p.x,p.y,(p.z??sampleTerrain(p.x,p.y,surfaceHeights,sea,false,G))+.5,w,h,camera):p=>({x:t.x+p.x*t.scale,y:t.y+p.y*t.scale});
+ ribbonContext.save();
+ if(!deep){ribbonContext.beginPath();ribbonContext.rect(t.x,t.y,N*t.scale,H*t.scale);ribbonContext.clip();}
+ drawRibbon(ribbonContext,project,course,{time:motionQuery?.matches?null:performance.now(),shownAt:poolAt,n:G});
+ ribbonContext.restore();
 }
+function dropRiver(){riverDraft=null;down=false;last=null;ribbon.hidden=true;}
 function releaseRiver(event){
  const draft=riverDraft;
  if(event)drawRiverTo(pointer(event));
  if(event&&(draft.dirty||draft.dials!==JSON.stringify(riverDials())))planRiver();
- riverDraft=null;down=false;last=null;
+ dropRiver();
  const {course}=draft;
- if(!event||!course||!riverLayers()){draw();return;}
+ if(!event||!course||!riverLayers())return;
  snapshot();
  strokeBox=null;
  startSession('river');
@@ -1104,7 +1119,7 @@ map.onpointermove=e=>{
  let x=Math.floor(p.x),y=Math.floor(p.y);if(x>=0&&y>=0&&x<N&&y<H){let i=y*N+x;$('coords').textContent=`X: ${x}   Z: ${y}`;$('heightstatus').textContent=`Height: ${Math.round(heights[i])}`;cursorHeight(p,Math.round(heights[i]));$('terrainstatus').textContent=oceanSurface()&&field.depth[i]>WET?(heights[i]<sea?'Ocean':'Inland water'):oceanSurface()&&riverWater[i]>heights[i]+.01?'Inland water':forest[i]>.01?'Forest':paint[i]?materials[paint[i]-1][0]:'Grassland';}else $('cursor-height').hidden=true;
  turnBrush(e.shiftKey);
  if(aimedLine){aimLine(p);scheduleFrame();return;}
- if(riverDraft){drawRiverTo(p);last=p;scheduleFrame();return;}
+ if(riverDraft){drawRiverTo(p);last=p;if(workspaceMode==='3d')preview();return;}
  if(workspaceMode==='3d'){preview();if(!p.hit){if(sculptStroke)sculptStroke.q=sculptStroke.path=null;last=p;return;}}
  if(pouring){last=p;return;}
  if(isRouteTool()&&routeDraft&&!last?.pan){if(p.hit&&p.x>=0&&p.y>=0&&p.x<N&&p.y<H){routeHover={x:p.x,y:p.y};if(down&&(!routeDraft.points.length||Math.hypot(p.x-routeDraft.points.at(-1).x,p.y-routeDraft.points.at(-1).y)>=2))appendRoutePoint(p);updateRouteControls();draw();}return;}
@@ -1116,7 +1131,7 @@ map.onpointermove=e=>{
  }
 };
 function end(event){if(riverDraft){releaseRiver(event);return;}if(aimedLine)finishLine(event);pouring=false;document.body.classList.remove('panning');if(isRouteTool()&&routeDraft){down=false;last=null;return;}const finishWoodland=down&&!last?.pan,legacyErase=down&&!last?.pan&&tool==='paint';finishCut();if(down&&!last?.pan)persist();down=false;last=null;paintStroke=null;sculptStroke=null;placeReleasedCreek();releaseSession();if(legacyErase||tool==='paint'&&material===4)renderLayers();if(finishWoodland){refresh(join(strokeBox,flowBox));flowBox=null;}}
-function cancelStroke(){if(riverDraft){riverDraft=null;down=false;last=null;}settleRiver();if(aimedLine)cancelLine();pouring=false;document.body.classList.remove('panning');const finishWoodland=down&&!last?.pan,forestEdit=down&&tool==='paint';cancelRoute(false);finishCut();if(down&&!last?.pan)persist();down=false;last=null;paintStroke=null;sculptStroke=null;finishSession();if(forestEdit)renderLayers();if(finishWoodland){refresh(join(strokeBox,flowBox));flowBox=null;}draw();}
+function cancelStroke(){if(riverDraft)dropRiver();settleRiver();if(aimedLine)cancelLine();pouring=false;document.body.classList.remove('panning');const finishWoodland=down&&!last?.pan,forestEdit=down&&tool==='paint';cancelRoute(false);finishCut();if(down&&!last?.pan)persist();down=false;last=null;paintStroke=null;sculptStroke=null;finishSession();if(forestEdit)renderLayers();if(finishWoodland){refresh(join(strokeBox,flowBox));flowBox=null;}draw();}
 map.onpointerup=e=>{if(!touchUp(e))end(e);};map.onpointercancel=e=>{if(touchUp(e))return;if(down&&!aimedLine&&!riverDraft)persist();cancelStroke();};map.onpointerleave=()=>{brushPosition=null;$('brush').style.display='none';$('cursor-height').hidden=true;};
 // The height under the cursor, shown beside it while a sculpt tool that cares about height is chosen (v2.19).
 // Flatten adds how far the ground is from its target. Alt + click with Flatten takes the target from the ground.
@@ -1278,7 +1293,7 @@ function setWorldSize(n,rows=n){cancelRoute(false);if(!(rows===n?isWorldSize(n)|
 // sources, the water stays as it is. Otherwise it is re-derived as on reopening:
 // the sea at once, everything else refilling from the restored sources, so
 // undoing a cut also undoes the flood it let in.
-function load(input,{keepWater=false}={}){let s=normalizeProject(input);session=riverDraft=riverSweep=null;relief.flush(heights);const kept=keepWater&&field.w===s.width&&field.h===s.height?{field,springs,sources:JSON.stringify([savedPours(),waterDrops]),bed:heights}:null;wandStroke=null;cutPre=null;seaCuts.clear();cancelRoute(false);routes=s.routes;waterDrops=s.waterDrops??[];setWorldSize(s.width,s.height);paper=s.paper??'square';for(const [cell,amount] of s.pouredWater??[])pourLog[cell]=amount;heights=Float32Array.from(s.heights);paint=Uint8Array.from(s.paint);paintColors=Uint8ClampedArray.from(s.paintColors);paintAlpha=Float32Array.from(s.paintAlpha);forest=Float32Array.from(s.forest);surfaceMaterials=loadProjectMaterials(s.surfaceMaterials,G,s.version);surfaceCharacter=decodeCharacter(s.surfaceCharacter,G);drawings=s.shapes;springs=(s.springs??[]).map(([cell,rate,remaining])=>({cell,rate,remaining:remaining??springSupply(rate)}));springLog=(s.springs??[]).map(([cell,rate])=>({cell,rate,remaining:springSupply(rate)}));sea=s.sea;heightFloor=s.floor;heightCeiling=s.ceiling;syncHeightRange();water=s.water;
+function load(input,{keepWater=false}={}){let s=normalizeProject(input);if(riverDraft)dropRiver();session=riverSweep=null;relief.flush(heights);const kept=keepWater&&field.w===s.width&&field.h===s.height?{field,springs,sources:JSON.stringify([savedPours(),waterDrops]),bed:heights}:null;wandStroke=null;cutPre=null;seaCuts.clear();cancelRoute(false);routes=s.routes;waterDrops=s.waterDrops??[];setWorldSize(s.width,s.height);paper=s.paper??'square';for(const [cell,amount] of s.pouredWater??[])pourLog[cell]=amount;heights=Float32Array.from(s.heights);paint=Uint8Array.from(s.paint);paintColors=Uint8ClampedArray.from(s.paintColors);paintAlpha=Float32Array.from(s.paintAlpha);forest=Float32Array.from(s.forest);surfaceMaterials=loadProjectMaterials(s.surfaceMaterials,G,s.version);surfaceCharacter=decodeCharacter(s.surfaceCharacter,G);drawings=s.shapes;springs=(s.springs??[]).map(([cell,rate,remaining])=>({cell,rate,remaining:remaining??springSupply(rate)}));springLog=(s.springs??[]).map(([cell,rate])=>({cell,rate,remaining:springSupply(rate)}));sea=s.sea;heightFloor=s.floor;heightCeiling=s.ceiling;syncHeightRange();water=s.water;
  const same=kept&&kept.sources===JSON.stringify([savedPours(),waterDrops])&&kept.bed.length===heights.length&&kept.bed.every((v,i)=>Math.abs(v-heights[i])<.0006);
  if(same){field=kept.field;field.relevel(heights,sea);springs=kept.springs.filter(a=>springLog.some(b=>b.cell===a.cell));}
  else{field.relevel(heights,sea);field.fillSea(heights);queueRefill();}

@@ -49,13 +49,18 @@ There are no points to place and nothing to finish: each drag is one stroke and 
 
 ## 5. Carve a river
 
-1. Choose **River (V)**. Its only setting is *Carve depth* (default 1.5 blocks; D/E to change). The brush size (W/S) sets the width.
-2. Drag from high ground toward the sea, down a valley if you can. The river goes where you draw it, so bend your stroke for bends. The ground under the brush is lowered, the channel is kept running downhill along your stroke, and a little water runs down it as you draw, deepening the bed and carrying sediment to where the flow slows.
-3. Release. The stroke leaves a **creek** that keeps flowing from where you started, down your channel. For a few seconds the water keeps carving: the channel deepens, muddy water drops sediment where it slows, and steep banks slump. It is all one undo. If the creek ends in a hollow, it slowly fills it into a lake.
+1. Choose **River (V)**. It has two settings: *Width* (W/S) and *Follow terrain* (D/E), which is how far the river may leave your line to find lower ground.
+2. Draw a line between high ground and the sea, in either direction: Landwright works out which way it runs. Nothing is carved yet. A ribbon shows the river you will get:
+   - **Blue** runs by itself. **Amber** has to dig through higher ground; the stronger the colour, the deeper the cut.
+   - The **ripples** move the way the water will flow.
+   - A **pale pool** is where a lake will form, when the river ends in a hollow.
+
+   Keep dragging to change the line, or press Esc to drop it. The river stays near your line, so bend it for bends. With Follow terrain at 0% it runs exactly where you draw.
+3. Let go. The river carves itself from its source to its mouth in about a second, and leaves a **creek** that keeps flowing. For a few seconds the water keeps carving: the channel deepens, muddy water drops sediment where it slows, and steep banks slump. It is all one undo. If the creek ends in a hollow, it slowly fills it into a lake.
    Too much or too little? **World Settings → Erosion** goes from Off to Wild.
 4. Want more water? Use the **droplet** and hold it at the head of the creek. Go over a river again to cut deeper. Hold **Shift** while dragging to dry a stretch and try again.
 
-If you draw over a ridge, the channel cuts through small rises; beyond that the stretch stays dry, because water does not run uphill. Erosion only happens while you are drawing.
+If you draw over a ridge, the river cuts through it, however high it is, down to the Seabed floor; the amber warns you. How deep a river is otherwise follows its width. Under **Advanced** you can set *Carve depth* yourself. Erosion only happens while the river carves and for a few seconds after.
 
 In the sea-connected water draft, a low basin stays dry until you open a channel from the ocean. Start with short Lower strokes at 5–10% Strength. When the channel connects, the sea rushes in and fills the basin. Hold the droplet to keep pouring; when you reopen the world, the water you poured refills its lakes.
 

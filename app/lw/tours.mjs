@@ -26,8 +26,8 @@ export const TOURS = [
     {target:'#undo', title:'Undo and redo', body:'Ctrl+Z undoes a stroke and Ctrl+Shift+Z brings it back (⌘ on a Mac).'},
   ], finish:'[data-tool="raise"]'},
   {id:'water', title:'Water and rivers', summary:'Carve rivers, pour water, set the sea.', steps:[
-    {click:'[data-tool="river"]', target:'[data-tool="river"]', title:'River', body:'River (V): drag downhill to carve a channel. Water follows the land as you draw and leaves a creek behind.'},
-    {target:'#wand-depth-label', title:'Carve depth', body:'How deep the channel cuts. D and E step it.'},
+    {click:'[data-tool="river"]', target:'[data-tool="river"]', title:'River', body:'River (V): draw a line in either direction. Blue runs by itself, amber has to dig, and the ripples show which way it will flow. Let go to carve it.'},
+    {target:'#follow-terrain-label', title:'Follow terrain', body:'How far the river may leave your line to find lower ground. D keeps it closer, E lets it wander.'},
     {target:'#water-dropper', title:'The droplet', body:'Turn on the droplet, then click the map to pour water; hold to keep pouring. Shift-click drains the spot under the cursor.'},
     {target:'#drain-floodwater', title:'Too much water?', body:'Drain floodwater clears water that pooled where you did not want it. Shift + drag with River dries a stretch.'},
     {target:labelOf('#sea'), title:'Sea level', body:'Raise or lower the sea for the whole world. Coastlines move with it.'},
