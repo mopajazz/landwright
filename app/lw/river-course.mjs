@@ -202,7 +202,7 @@ function poolAt(c,carved,before,standing,n,scratch){
 
 // ---- the whole river --------------------------------------------------------
 // One dab of the brush along the course, on any ground. `stroke` is from beginCourse.
-export const beginCourse=(course,pre,reach)=>({pre,reach,standing:course.standing,trail:[],seen:new Set});
+export const beginCourse=(course,pre,reach)=>({pre,reach,standing:course.standing.slice(),trail:[],seen:new Set});
 export function dabCourse(course,i,heights,water,n,stroke,flow=0){
  const p=course.dabs[i];
  wandDab(heights,water,n,p.x,p.y,course.width/2,{depth:course.depth,flow,stroke,floor:course.floor,ceiling:course.ceiling,limit:Infinity});
@@ -210,12 +210,13 @@ export function dabCourse(course,i,heights,water,n,stroke,flow=0){
  if(!stroke.seen.has(c)){stroke.seen.add(c);stroke.trail.push(c);}
 }
 // `water` is the depth of water in every cell, or null. With the same `scratch`
-// every time, its big arrays are made once; the last course's `bed` ends with the next.
+// every time, its big arrays are made once: a course's `bed` and `standing` then last until
+// the next one, and beginCourse keeps a copy of what carving needs.
 export function planCourse(line,heights,n,{width,follow,depth=autoDepth(width),sea,water=null,floor,ceiling,before=null,scratch={}}){
  const {w,h}=dims(n),size=w*h;
  if(line.length<2||lineLength(line)<SHORTEST)return null;
- if(scratch.carved?.length!==size)Object.assign(scratch,{carved:new Float32Array(size),reach:new Float32Array(size),none:new Float32Array(size),top:new Float32Array(size),seen:new Uint8Array(size)});
- const {carved,reach,none,top}=scratch,standing=new Float32Array(size);
+ if(scratch.carved?.length!==size)Object.assign(scratch,{carved:new Float32Array(size),reach:new Float32Array(size),none:new Float32Array(size),top:new Float32Array(size),standing:new Float32Array(size),seen:new Uint8Array(size)});
+ const {carved,reach,none,top,standing}=scratch;
  for(let i=0;i<size;i++){const wet=water&&water[i]>WET;standing[i]=wet?heights[i]+water[i]:-Infinity;top[i]=wet?standing[i]:heights[i];}
  // From source to mouth, whichever way it was drawn: both ways make one river.
  const mouth=mouthOf(line,heights,n,{width,sea,water,before});
@@ -228,7 +229,7 @@ export function planCourse(line,heights,n,{width,follow,depth=autoDepth(width),s
  const course={points,dabs:resample(points,courseStep(width)),mouth,width,depth,half,limit:depth+AMBER,standing,floor,ceiling,pool:null};
  // Carve a copy just as letting go will, and see how deep it went.
  carved.set(heights);reach.fill(0);
- const stroke=beginCourse(course,heights,reach);
+ const stroke={pre:heights,reach,standing,trail:[],seen:new Set};
  for(let i=0;i<course.dabs.length;i++)dabCourse(course,i,carved,none,n,stroke);
  creekRoute(stroke.trail,carved,n,creekOf(course));
  const cell=p=>Math.round(p.y)*w+Math.round(p.x);
