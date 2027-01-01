@@ -35,7 +35,7 @@ Paint opacity accumulates across separate strokes. Repeated pointer samples insi
 
 ## Flatten edges
 
-**D / E** make the current tool's main setting smaller / bigger: Strength for Raise, Lower and Smooth (1% steps up to 10%, then 5%), Carve depth for River (0.25 blocks) and Opacity for Paint and Path (5%). Shift+D/E takes four steps at once.
+**D / E** make the current tool's main setting smaller / bigger: Strength for Raise, Lower and Smooth (1% steps up to 10%, then 5%), Follow terrain for River (5%) and Opacity for Paint and Path (5%). Shift+D/E takes four steps at once.
 
 **Flatten** pulls the ground toward one chosen elevation. Lowering land to sea level leaves shallow water. Choose a lower target for deeper water or a higher target for dry ground. Smooth blends the heights of neighboring cells.
 
