@@ -39,10 +39,20 @@ nav button{padding:4px 7px;font-size:13px;opacity:.82}nav button.active{opacity:
 #message{position:absolute;top:45%;left:10%;right:10%;text-align:center}
 @media(max-width:620px){.brand span{display:none}h1{max-width:205px;font-size:34px}output{font-size:28px}#dock{gap:12px;padding:12px 15px 10px 10px}#play{width:38px;height:38px}nav button{font-size:11px;padding:5px 3px}#hint{font-size:12px}small{font-size:9px}#tools>button{width:36px;height:36px}}
 @media(max-height:490px){#hint,h1{display:none}#dock{padding:6px 18px}#tools{top:45%}footer{width:76vw}#tools>button{width:34px;height:34px}}
+
+[hidden]{display:none!important}
+#walk{display:flex;gap:6px;border-radius:22px;align-items:center;justify-content:center;padding:9px;width:fit-content;margin:auto}
+#walk button{min-height:42px;white-space:nowrap;touch-action:none}
+#state{color:var(--gold);padding:0 14px;min-width:108px;border-right:1px solid var(--line)}
+#guided,#explore{border:1px solid var(--line);white-space:nowrap}
+#explore{display:block;margin:auto auto 10px;background:#061f26d9}
+#dock:not([hidden])~*{display:none}
+footer:has(#walk:not([hidden])) #explore{display:none}
+@media(max-width:590px){#walk{gap:1px;font-size:12px;padding:5px}#walk button{padding:6px}#state{position:absolute;top:-35px;left:50%;transform:translateX(-50%);border:0;text-shadow:0 1px 5px black}footer:has(#walk:not([hidden])) #hint{display:none}}
 </style>
-<canvas aria-label="Interactive landscape. Drag to look and scroll to dive." tabindex="0"></canvas>
+<canvas aria-label="Interactive landscape. Drag to look. WASD to move, Q to dive and E to rise." tabindex="0"></canvas>
 <div class="veil"></div>
-<header><div class="brand"><img src="../rivercut-favicon.svg" alt="">Landwright <span>Underwater study</span></div>
+<header><div class="brand"><img src="../rivercut-favicon.svg" alt="">Landwright <span>Explore</span></div>
 <h1>Labrynthian <em>Sound</em></h1></header>
 <aside><small id="datum">Above sea level</small><output id="alt"></output></aside>
 <section id="tools" class="glass" aria-label="Camera and sculpting">
@@ -55,7 +65,15 @@ nav button{padding:4px 7px;font-size:13px;opacity:.82}nav button.active{opacity:
 <button id="undo" disabled>↶ Undo</button><button id="reset">Reset terrain</button>
 </div></section>
 <footer><div id="hint"></div>
-<div id="dock" class="glass"><button id="play" aria-label="Play dive" title="Play dive"></button>
+<div id="walk" class="glass">
+<small id="state">Walking</small>
+<button id="forward" aria-pressed="false">↑ Forward</button>
+<button id="down" aria-label="Dive" title="Dive · Q">↓</button>
+<button id="up" aria-label="Rise" title="Rise · E">↑</button>
+<button id="fly" aria-pressed="false" title="Toggle flight · F">Fly</button>
+<button id="guided">Guided dive</button></div>
+<button id="explore">Return to trail</button>
+<div hidden id="dock" class="glass"><button id="play" aria-label="Play dive" title="Play dive"></button>
 <div id="track"><div id="rail"></div><input type="range" id="progress" min="0" max="1000" value="0" aria-label="Dive position">
 <nav aria-label="Dive stops"><button>Islands</button><button>Shelf</button><button>Canyon</button><button>Trench</button><button>Spiral</button></nav>
 </div></div></footer>
