@@ -115,25 +115,25 @@ vec3 region(ivec2 cell,float h){
   }
   return col;
 }
-// Reconstruct the edge with a quadratic B-spline. Limit the influence of
-// high cliffs on shallow water. Dry hollows count as land, even below sea.
-// Only Studio supplies levels. Pocket keeps its existing shader path.
-float seaMargin(vec2 p,float fallback){
- ivec2 cell=ivec2(floor(p+.5));
- vec2 f=p-vec2(cell);
- vec2 lo=.5*(.5-f)*(.5-f),hi=.5*(.5+f)*(.5+f);
- vec3 wx=vec3(lo.x,.75-f.x*f.x,hi.x),wy=vec3(lo.y,.75-f.y*f.y,hi.y);
+// Cubic B-spline weights in world space. A slanted shore spans two
+// samples on each side, including where the dry and wet beds are flat.
+vec4 shoreWeights(float f){
+ float g=1.-f;
+ return vec4(g*g*g,4.-6.*f*f+3.*f*f*f,4.-6.*g*g+3.*g*g*g,f*f*f)/6.;
+}
+float seaMargin(vec2 p,float fallback,out float support){
+ ivec2 cell=ivec2(floor(p));
+ vec2 f=fract(p);
+ vec4 wx=shoreWeights(f.x),wy=shoreWeights(f.y);
  float sum=0.,wet=0.;
- for(int j=0;j<3;j++)for(int i=0;i<3;i++){
+ for(int j=0;j<4;j++)for(int i=0;i<4;i++){
   ivec2 q=clamp(cell+ivec2(i-1,j-1),ivec2(0),ivec2(255));
   float z=texelFetch(map,q,0).x;
   float level=texelFetch(levels,q,0).r;
   float weight=wx[i]*wy[j];
-  // A receding wave is still wet. Let the pixel's surface height fade
-  // the entire filter, rather than flipping individual taps to dry land.
-  // A fractional tap keeps the reconstructed edge continuous through
-  // both a receding film and the last fraction of a Flatten stroke.
-  float coverage=smoothstep(-.6,.08,level-z)*(1.-smoothstep(0.,.5,z-seaLevel));
+  // Measure water against the bed at each sample. A flat beach can
+  // have wet and dry samples at exactly the same terrain elevation.
+  float coverage=smoothstep(-.6,.08,level-z);
   float depth=clamp(abs(z-seaLevel),.82,1.08);
   sum+=(1.-2.*coverage)*depth*weight;
   wet+=coverage*weight;
@@ -141,8 +141,12 @@ float seaMargin(vec2 p,float fallback){
  // Keep the interior continuously wet even when the floor is only one
  // block below sea level. Retain the real depth away from the edge.
  float interior=min(fallback,-1.);
+ // Keep one-cell diagonal channels visible where the spline averages
+ // wet and dry samples. Leave solid land and open water unchanged.
+ if(styleID==1)sum-=.28*4.*wet*(1.-wet);
  float wetSide=mix(sum,interior,smoothstep(.88,1.,wet));
- return mix(fallback,wetSide,smoothstep(.0,.13,wet));
+ support=smoothstep(0.,.14,wet);
+ return wetSide;
 }
 void main(){
  vec2 p=pt.xy;
@@ -153,9 +157,19 @@ void main(){
  // Keep the actual elevation for the mesh, contours and brush hit surface.
  // Limit the extra texture reads to the visible coastal strip at close zoom.
  float closeUp=1.-smoothstep(.16,.45,length(fwidth(p)));
- float coast=ocean*closeUp*smoothstep(-4.,-2.,h)*(1.-smoothstep(12.,24.,h));
+ // Dry samples carry a deliberately lowered waterline. Using that
+ // interpolated value to gate the filter exposes the triangles along
+ // shallow shores. Use the bed to include both sides of the waterline.
+ float beach=localWater&&styleID==1?1.-smoothstep(1.5,3.,abs(pt.z-seaLevel)):0.;
+ float coast=max(ocean,beach)*closeUp*smoothstep(-4.,-2.,h)*(1.-smoothstep(12.,24.,h));
  float margin=h;
- if(coast>0.)margin=mix(h,seaMargin(p,h),coast);
+ if(coast>0.){
+  float support;
+  float filtered=seaMargin(p,h,support);
+  coast*=support;
+  margin=mix(h,filtered,coast);
+  bank=max(bank,coast);
+ }
  // In Orbit the silhouette belongs to the mesh. Never project water
  // up a vertical bank or expose the bed beneath the flat water plane.
  if(styleID==0&&coast>0.)margin=clamp(margin,h-.18,h+.18);
