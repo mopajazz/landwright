@@ -912,3 +912,12 @@ The user, about terrain that runs up the sides of a map: "once i get terrain run
 - [#85](https://github.com/mopajazz/landwright/pull/85) fades thin films in the display buffer and reconstructs both sides of shallow banks. A test at sea 59 with 0.15-block shallows reproduced the staircase. A one-cell diagonal channel helped tune the coverage. Two controlled comparisons across depths 0.0049/0.0051 and 0.119/0.121 produced identical pixels within each pair.
 - A single peak cast a dotted diagonal across flat sand because its shadow advanced two columns per row. Blending adjacent cast shadows closes the gaps while retaining full contrast behind broad ridges. The synthetic Node benchmark measured median full-grid shadow time of 2.10 ms before and 2.06 ms after. A 77 × 53 region took 0.11 and 0.13 ms respectively. These are CPU timings for the shadow calculation alone.
 - 639 automated tests passed. Software-rendered comparisons covered the shoreline and peak cases. No changes to water physics, saved data or brush behavior in this release.
+
+## v2.22.8 Pocket's Raise and Lower start at 25%, January 1, 2027
+
+The user: "Match Pocket at 25%". Studio's had started there since v2.22.1; Pocket's still started at 45%.
+
+- Raise and Lower start at 25% Strength in both apps, Smooth and Flatten at 45%. `startStrength` in `app/lw/sculpt.mjs` holds the numbers for both, and a test compares the two apps.
+- **Measured** on flat ground, size 24, with Pocket's Rough brush: a one-second stroke lifts the land 9 blocks where it lifted 16, and holding still for two seconds 42 where it was 71.
+- Pocket remembers a Strength for each tool. Where Raise or Lower was used before, it keeps the number it had, 45% included.
+- Saved maps are unchanged.

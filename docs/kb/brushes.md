@@ -4,7 +4,7 @@
 
 **Set Strength around 5–10% before your first Raise/Lower stroke (D/E adjusts it). Make a short stroke, inspect it in 3D, then build up with more strokes.** The dial starts at 25%, a middle setting; the range is 1–100%.
 
-Strength is how fast height changes while you brush. Every pass adds more, and **holding the button keeps adding even when the pointer rests**, so build ridges with several short strokes. On flat ground with a size 24 Soft brush, a one-second stroke lifts the land about 5 blocks at 10%, 12 at 25% and 21 at 45%; holding still for two seconds lifts it about 18, 46 and 82. Size controls area. Raise and Lower share one Strength. Smooth and Flatten share another, which starts at 45%, and also keep working while you hold. Undo reverses a completed stroke.
+Strength is how fast height changes while you brush. Every pass adds more, and **holding the button keeps adding even when the pointer rests**, so build ridges with several short strokes. On flat ground with a size 24 Soft brush, a one-second stroke lifts the land about 5 blocks at 10%, 12 at 25% and 21 at 45%; holding still for two seconds lifts it about 18, 46 and 82. Size controls area. Raise and Lower share one Strength. Smooth and Flatten share another, which starts at 45%, and also keep working while you hold. Pocket starts at the same strengths, and remembers one for each tool. Undo reverses a completed stroke.
 
 Two more guards keep terrain natural:
 
