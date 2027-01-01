@@ -1,22 +1,24 @@
+import {canvasShape,dims} from 'lw/grid.mjs'
 import {normalizeProject} from 'lw/editor.mjs'
 import {MATERIAL_IDS,encodeProjectMaterials,loadProjectMaterials} from 'lw/material-paint.mjs'
 import {encodeCharacter,decodeCharacter} from 'lw/material-character.mjs'
 import {EARTHEN_MATERIALS} from 'lw/earthen.mjs'
-const L=256*256,K=MATERIAL_IDS.length
+const K=MATERIAL_IDS.length
 const rgb=Object.fromEntries(EARTHEN_MATERIALS.map(m=>[m.id,m.color]))
 function coats(i,p,base,alpha,extra){
  return [p[i]+alpha[i]*16777216,base[i],...(extra.get(i)||[])]
 }
 export function fromStudio(raw){
- if((raw?.width??raw?.size)!==256||(raw?.height??raw?.size)!==256)
+ const size={w:raw?.width??raw?.size,h:raw?.height??raw?.size}
+ if(!Number.isInteger(size.w)||!Number.isInteger(size.h)||!canvasShape(size))
   throw Error('This map is a size only Studio can open.')
  const src=normalizeProject(raw)
- const weights=loadProjectMaterials(src.surfaceMaterials,256,src.version)
- const character=decodeCharacter(src.surfaceCharacter,256)
+ const weights=loadProjectMaterials(src.surfaceMaterials,size,src.version)
+ const character=decodeCharacter(src.surfaceCharacter,size)
  return {src,raw,weights,character,...landscapeCoats(src,weights,character),h:Float32Array.from(src.heights)}
 }
 export function landscapeCoats(src,weights,character){
- const p=new Float32Array(L),base=new Uint32Array(L),alpha=new Uint8Array(L).fill(255),extra=new Map()
+ const L=src.paint.length,p=new Float32Array(L),base=new Uint32Array(L),alpha=new Uint8Array(L).fill(255),extra=new Map()
  for(let i=0;i<L;i++){
   if(!src.paintAlpha[i])continue
   const parts=[]
@@ -32,10 +34,10 @@ export function landscapeCoats(src,weights,character){
  }
  return {p,base,alpha,extra}
 }
-export function toStudio({name,bed,paint,base,alpha,extra,forest,source,sea=62,floor=20,ceiling=190}){
- const old=source?.src
+export function toStudio({name,bed,paint,base,alpha,extra,forest,source,size=256,sea=62,floor=20,ceiling=190}){
+ const old=source?.src,{w:width,h:height}=dims(size),L=width*height
  // Keep routes, water sources, drawings, layer flags and untouched surface bytes.
- const out={...source?.raw,version:11,width:256,height:256,size:256,name,sea,floor,ceiling,
+ const out={...source?.raw,version:11,width,height,size:width,name,sea,floor,ceiling,
   heights:Array.from(bed,(h,i)=>source&&h===source.h[i]?old.heights[i]:h),
   paint:old?.paint.slice()??Array(L).fill(0),paintColors:old?.paintColors.slice()??Array(L*3).fill(0),
   paintAlpha:old?.paintAlpha.slice()??Array(L).fill(0),forest:old?.forest.slice()??Array(L).fill(0)}

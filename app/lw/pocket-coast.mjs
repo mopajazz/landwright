@@ -2,6 +2,7 @@
 //
 // Heights come from the distance to the shoreline, not from adding up dabs, so
 // one stroke gives the same coast however fast or often it crosses itself.
+import {dims,origin} from './grid.mjs'
 export const LAND_RISE=9,SEA_DROP=18 // level ground above, and open sea below, sea level
 const DEEPEST=42,REACH=52,INLAND=8
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v))
@@ -34,17 +35,18 @@ export function noise(x,y){
 // Fixed to the map, so strokes meet cleanly: how the shore wanders, and how
 // far out the shallows run.
 const fields=new Map()
-function shoreFields(n){
- if(!fields.has(n)){
-  const wander=new Float32Array(n*n),width=new Float32Array(n*n)
-  for(let i=0;i<n*n;i++){
-   const x=i%n,y=i/n|0
+function shoreFields(size){
+ const {w,h}=dims(size),from=origin(size),key=[w,h,from.x,from.y].join()
+ if(!fields.has(key)){
+  const wander=new Float32Array(w*h),width=new Float32Array(w*h)
+  for(let i=0;i<w*h;i++){
+   const x=i%w+from.x,y=(i/w|0)+from.y
    wander[i]=(noise(x/9,y/9)-.5)*4+(noise(x/3.7+40,y/3.7)-.5)*1.6
    width[i]=.75+.75*noise(x/24+9,y/24+5)
   }
-  fields.set(n,{wander,width})
+  fields.set(key,{wander,width})
  }
- return fields.get(n)
+ return fields.get(key)
 }
 // Distance in cells from every cell in the box to the nearest marked cell.
 function distances(n,{x0,y0,x1,y1},marked){
@@ -65,15 +67,17 @@ function distances(n,{x0,y0,x1,y1},marked){
  return d
 }
 
-export function coastStroke(before,n,sea,remove=false){
- const {wander,width}=shoreFields(n)
- const inside=new Float32Array(n*n).fill(-1e4) // cells inside the drawn shape; negative outside
- const box={x0:n,y0:n,x1:-1,y1:-1}
+// The map is `size` cells a side, or {w, h}. With x and y it is part of a larger place,
+// and the shore wanders there as it would in that place.
+export function coastStroke(before,size,sea,remove=false){
+ const {w:n,h:rows}=dims(size),{wander,width}=shoreFields(size)
+ const inside=new Float32Array(n*rows).fill(-1e4) // cells inside the drawn shape; negative outside
+ const box={x0:n,y0:rows,x1:-1,y1:-1}
  return {
   // Extend the shape by a brush dragged from a to b.
   add(a,b,r){
    const x0=Math.max(0,Math.floor(Math.min(a.x,b.x)-r-REACH)),x1=Math.min(n-1,Math.ceil(Math.max(a.x,b.x)+r+REACH))
-   const y0=Math.max(0,Math.floor(Math.min(a.y,b.y)-r-REACH)),y1=Math.min(n-1,Math.ceil(Math.max(a.y,b.y)+r+REACH))
+   const y0=Math.max(0,Math.floor(Math.min(a.y,b.y)-r-REACH)),y1=Math.min(rows-1,Math.ceil(Math.max(a.y,b.y)+r+REACH))
    box.x0=Math.min(box.x0,x0);box.x1=Math.max(box.x1,x1);box.y0=Math.min(box.y0,y0);box.y1=Math.max(box.y1,y1)
    const dx=b.x-a.x,dy=b.y-a.y,len=dx*dx+dy*dy,sway=Math.min(1,r/12)
    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){

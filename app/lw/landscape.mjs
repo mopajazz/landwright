@@ -1,10 +1,11 @@
+import {dims} from 'lw/grid.mjs'
 import {terrainScale} from 'lw/pocket-camera.mjs'
 import {brushShape} from 'lw/brush-shapes.mjs'
 import {BACKDROP,waterVertex,edgeFs,edgeVs} from 'lw/pocket-edge.mjs'
 import {createCrowns,FIR_FOOT} from 'lw/pocket-crowns.mjs'
 import {createForest,mapBeds,PLANT,DETAIL,SUN} from 'lw/pocket-forest.mjs'
 
-const N=256,L=N*N,clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),mix=(a,b,t)=>a+(b-a)*t
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),mix=(a,b,t)=>a+(b-a)*t
 let seed=93268
 function rand(){seed=seed*16807%2147483647;return seed/2147483647}
 const field=Float32Array.from({length:65536},rand)
@@ -13,7 +14,8 @@ export function noise(x,y){let i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j;u*=u*
 // Sun rays advance two columns per row. Blend adjacent rays in a
 // 1:2:1 ratio so even a one-cell peak covers the spaces between steps.
 // Filter only cast shadows, keeping slope light and terrain detail crisp.
-export function castShadowRow(bed,y,left,right,out){
+// `N` is how many cells lie in a row.
+export function castShadowRow(bed,y,left,right,out,N=256){
  const limit=Math.min(y,23)
  let prev=0,center=0
  for(let x=left-1;x<=right+1;x++){
@@ -32,8 +34,12 @@ export function castShadowRow(bed,y,left,right,out){
  }
 }
 
-// One instance per WebGL context. The editor owns the terrain and camera.
-export function createLandscape(g){
+// One instance per WebGL context. The editor owns the terrain and camera. The map is
+// `size` cells a side, or {w, h}; resize() lays another in its place.
+export function createLandscape(g,size=256){
+// Everything that depends on the map's size: cells across and down, how many there are,
+// and the same at half a cell's spacing. lay() sets them.
+let N,rows,L,side,sideRows,fine,surface,tiles,forest,tex,shadows,cover,layers,woods,flooded
 let sea=62,bed,paint,baseCoat,coverage,extraCoats,forestField,bare,source,stroke,cam,W,H,D,viewID,step,hover,radius,mode,choices,special,still,dirty,hand
 const inHand=()=>hand
 // Shared by the ground and the plants.
@@ -72,7 +78,7 @@ invariant gl_Position; // the cut sides of the map meet these points exactly
 // Height, light, growth and slope at half a cell's precision.
 vec4 onMap(ivec2 grid){
  if(stride==2)return texelFetch(map,grid/2,0);
- ivec2 lo=grid/2,hi=min(lo+1,ivec2(255));
+ ivec2 lo=grid/2,hi=min(lo+1,cells-1);
  vec2 f=fract(vec2(grid)*.5);
  vec4 a=mix(mix(texelFetch(map,lo,0),texelFetch(map,ivec2(hi.x,lo.y),0),f.x),
             mix(texelFetch(map,ivec2(lo.x,hi.y),0),texelFetch(map,hi,0),f.x),f.y);
@@ -82,13 +88,14 @@ vec4 onMap(ivec2 grid){
 void main(){
  int i=gl_VertexID;
  mat2 turn=mat2(view.x,view.y,-view.y,view.x);
- ivec2 grid=ivec2(i%511,i/511);
+ int wide=2*cells.x-1;
+ ivec2 grid=ivec2(i%wide,i/wide);
  vec2 p=vec2(grid)*.5;
  vec4 a=onMap(grid);
  waterline=levelAt(grid);
  float z=(max(waterline,a.x)-62.)*.325;
  pt=vec3(p,a.x);data=a.yzw;
- vec2 q=turn*(p-128.);
+ vec2 q=turn*(p-.5*vec2(cells));
  vec2 xy=vec2(q.x,q.y*view.z-z*view.w)*scale+screen.zw;
  gl_Position=vec4(xy/screen.xy*vec2(2,-2),-(q.y*view.w+z*view.z)/400.,1);
 }`
@@ -103,6 +110,7 @@ uniform highp sampler2D shade; // beneath plants: sunlight lost, forest floor
 uniform bool wooded;
 uniform highp sampler2D map;
 uniform highp sampler2D levels;
+uniform highp ivec2 cells;
 uniform bool localWater;
 uniform float seaLevel;
 uniform float clock;
@@ -149,7 +157,7 @@ float seaMargin(vec2 p,float fallback,out float support){
  vec4 wx=shoreWeights(f.x),wy=shoreWeights(f.y);
  float sum=0.,wet=0.;
  for(int j=0;j<4;j++)for(int i=0;i<4;i++){
-  ivec2 q=clamp(cell+ivec2(i-1,j-1),ivec2(0),ivec2(255));
+  ivec2 q=clamp(cell+ivec2(i-1,j-1),ivec2(0),cells-1);
   float z=texelFetch(map,q,0).x;
   float level=texelFetch(levels,q,0).r;
   float weight=wx[i]*wy[j];
@@ -265,7 +273,7 @@ void main(){
  // strata even where the heightfield is stretched over a steep cliff.
  vec2 face=p+vec2(.053,-.123)*pt.z;
  vec2 shift=vec2(n(face*1.08),n(face*1.13+23.))-.5;
- vec2 uv=(p+.5+shift*.47+vec2(b-.5,c-.5)*.14)/256.;
+ vec2 uv=(p+.5+shift*.47+vec2(b-.5,c-.5)*.14)/vec2(cells);
  vec4 w=texture(layers,vec3(uv,0.)),e=texture(layers,vec3(uv,1.)),r=texture(layers,vec3(uv,2.));
  float amount=dot(w+e+r,vec4(1.));
  if(amount>.001){
@@ -306,7 +314,7 @@ void main(){
  float light=data.x;
  if(wooded&&styleID<2){
   // Beneath trees the ground is darker, and leaves break up the sunlight.
-  vec2 under=texture(shade,(p+.5)/256.).rg;
+  vec2 under=texture(shade,(p+.5)/vec2(cells)).rg;
   if(under.r+under.g>.004){
    // Low plants grow there in clumps, lit from the side like the crowns above.
    // Towards open ground they get sparser, so a wood has no outline.
@@ -344,7 +352,7 @@ void main(){
   col=mix(col,pen,.8*edge);
  }
  if(styleID==4){
-  vec2 q=clamp(p+vec2(a-.5,b-.5)*.21,vec2(0.),vec2(254.9999));
+  vec2 q=clamp(p+vec2(a-.5,b-.5)*.21,vec2(0.),vec2(cells)-1.0001);
   ivec2 k=ivec2(q);
   vec2 f=smoothstep(vec2(0.),vec2(1.),fract(q));
   col=mix(mix(region(k,h),region(k+ivec2(1,0),h),f.x),
@@ -376,6 +384,7 @@ uniform vec4 view;
 uniform vec4 screen;
 uniform float scale;
 uniform int stride;
+uniform highp ivec2 cells;
 uniform float clock;
 out vec2 at;
 out vec2 over; // the point on the map behind this part of the plant
@@ -426,7 +435,7 @@ void main(){
   d+=vec2(wind.x,wind.y*view.z*.64)*sway*(kind==0?.62-.5*o.y:clamp(.55-o.y,0.,1.));
  }
  float z=(h-62.)*.325;
- vec2 q=turn*(p-128.);
+ vec2 q=turn*(p-.5*vec2(cells));
  vec2 xy=(vec2(q.x,q.y*view.z-z*view.w)+size*d)*scale+screen.zw;
  gl_Position=vec4(xy/screen.xy*vec2(2,-2),-(q.y*view.w+z*view.z+size*front)/400.,1);
  float middle=kind==1?.35:kind==0?.47:0.;
@@ -502,13 +511,11 @@ function compile(...sources){
 }
 const land=compile(vs,fs),plants=compile(plantVs,plantFs),edge=compile(edgeVs,edgeFs(noiseCode)),U=land.at,V=plants.at
 // Bounded cubic subdivision, shared by the renderer and pointer picking.
-const side=2*N-1
-const fine=new Float32Array(side*side),surface={level:2,x:0,y:0,cols:side,rows:side,z:new Float32Array(side*side)}
 function midpoint(a,b,c,d){
  return Math.max(Math.min(b,c),Math.min(Math.max(b,c),(9*(b+c)-a-d)/16))
 }
 function refine(){
- for(let y=0;y<N;y++){
+ for(let y=0;y<rows;y++){
   const row=2*y*side
   for(let x=0;x<N;x++){
    const i=y*N+x
@@ -516,8 +523,8 @@ function refine(){
    if(x<N-1)fine[row+2*x+1]=midpoint(bed[x?i-1:i],bed[i],bed[i+1],bed[x<N-2?i+2:i+1])
   }
  }
- for(let y=1;y<side;y+=2){
-  const a=Math.max(0,y-3)*side,d=Math.min(side-1,y+3)*side
+ for(let y=1;y<sideRows;y+=2){
+  const a=Math.max(0,y-3)*side,d=Math.min(sideRows-1,y+3)*side
   for(let x=0;x<side;x++){
    const i=y*side+x
    fine[i]=midpoint(fine[a+x],fine[i-side],fine[i+side],fine[d+x])
@@ -527,24 +534,26 @@ function refine(){
 }
 // Group each resolution by tile, so one indexed call draws a visible run.
 // Both meshes reference the same height samples at integer coordinates.
-const indices=new Uint32Array((N-1)**2*30)
-const tiles=[]
-let cursor=0
-for(let y=0;y<255;y+=17)for(let x=0;x<255;x+=17)tiles.push({x,y,w:17,h:17,lo:sea,hi:255})
-for(const step of [1,2])for(const tile of tiles){
- tile[step]=cursor
- for(let y=tile.y*2;y<(tile.y+17)*2;y+=step)for(let x=tile.x*2;x<(tile.x+17)*2;x+=step){
-  const i=y*side+x,j=i+step*side
-  indices[cursor++]=i;indices[cursor++]=i+step;indices[cursor++]=j+step
-  indices[cursor++]=i;indices[cursor++]=j+step;indices[cursor++]=j
+function mesh(){
+ const indices=new Uint32Array((N-1)*(rows-1)*30)
+ let cursor=0
+ tiles=[]
+ for(let y=0;y<rows-1;y+=17)for(let x=0;x<N-1;x+=17)tiles.push({x,y,w:17,h:17,lo:sea,hi:255})
+ for(const step of [1,2])for(const tile of tiles){
+  tile[step]=cursor
+  for(let y=tile.y*2;y<(tile.y+17)*2;y+=step)for(let x=tile.x*2;x<(tile.x+17)*2;x+=step){
+   const i=y*side+x,j=i+step*side
+   indices[cursor++]=i;indices[cursor++]=i+step;indices[cursor++]=j+step
+   indices[cursor++]=i;indices[cursor++]=j+step;indices[cursor++]=j
+  }
  }
+ return indices
 }
-const forest=createForest(mapBeds(N))
 function elevations(){
  for(const t of tiles){
   let low=255,high=sea
-  for(let y=Math.max(0,t.y-2);y<=Math.min(255,t.y+20);y++)
-   for(let x=Math.max(0,t.x-2);x<=Math.min(255,t.x+20);x++){
+  for(let y=Math.max(0,t.y-2);y<=Math.min(rows-1,t.y+20);y++)
+   for(let x=Math.max(0,t.x-2);x<=Math.min(N-1,t.x+20);x++){
     const h=levels?Math.max(levels[y*N+x],bed[y*N+x]):bed[y*N+x]
     if(h<low)low=h
     if(h>high)high=h
@@ -559,7 +568,7 @@ function visibleRuns(pieces,scale){
  const cos=Math.cos(cam.yaw),sin=Math.sin(cam.yaw),sp=Math.sin(cam.pitch),cp=Math.cos(cam.pitch),runs=[]
  let run=null
  pieces.forEach((piece,k)=>{
-  const u=piece.x+piece.w/2-128,v=piece.y+piece.h/2-128
+  const u=piece.x+piece.w/2-N/2,v=piece.y+piece.h/2-rows/2
   const wide=.5*(piece.w*Math.abs(cos)+piece.h*Math.abs(sin)),deep=.5*(piece.w*Math.abs(sin)+piece.h*Math.abs(cos))
   const x=u*cos-v*sin+cam.panX/scale,y=(u*sin+v*cos)*sp+(cam.panY+H*.07)/scale
   // Include displaced roots, crowns, grass and the full local height range.
@@ -582,7 +591,7 @@ let bordered=true,levels,contours,grid,waterDirty
 function drawEdge(){
  edge.use();aimAt(edge.at)
  g.uniform1f(edge.at('seaLevel'),sea)
- const strip=side=>{g.uniform1i(edge.at('side'),side);g.drawArrays(g.TRIANGLE_STRIP,0,2*(510/step+1))}
+ const strip=side=>{g.uniform1i(edge.at('side'),side);g.drawArrays(g.TRIANGLE_STRIP,0,2*(2*((side%2?rows:N)-1)/step+1))}
  g.uniform1f(edge.at('line'),0)
  if(!viewID)[-Math.cos(cam.yaw),Math.sin(cam.yaw),Math.cos(cam.yaw),-Math.sin(cam.yaw)].forEach((faces,side)=>{if(faces>0)strip(side)})
  if(!bordered)return
@@ -593,29 +602,44 @@ function drawEdge(){
  g.disable(g.BLEND);g.enable(g.DEPTH_TEST)
  if(!viewID)border(1)
 }
-g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ELEMENT_ARRAY_BUFFER,indices,g.STATIC_DRAW)
-g.enable(g.DEPTH_TEST);g.bindTexture(g.TEXTURE_2D,g.createTexture())
-for(let a of [g.TEXTURE_MIN_FILTER,g.TEXTURE_MAG_FILTER])g.texParameteri(g.TEXTURE_2D,a,g.NEAREST)
-const tex=new Float32Array(L*4),shadows=new Float32Array(N)
+const multisample=g.getParameter(g.SAMPLES)>1,ground=g.createBuffer(),pictures=new Map()
+g.enable(g.DEPTH_TEST)
+// A texture with one dot per cell, or as many as it says, in place of the last map's.
+function picture(unit,format,wide,high,filter=g.NEAREST){
+ g.activeTexture(g['TEXTURE'+unit]);g.deleteTexture(pictures.get(unit)??null)
+ const made=g.createTexture();pictures.set(unit,made)
+ g.bindTexture(g.TEXTURE_2D,made);g.texStorage2D(g.TEXTURE_2D,1,format,wide,high)
+ for(const a of [g.TEXTURE_MIN_FILTER,g.TEXTURE_MAG_FILTER])g.texParameteri(g.TEXTURE_2D,a,filter)
+ for(const a of [g.TEXTURE_WRAP_S,g.TEXTURE_WRAP_T])g.texParameteri(g.TEXTURE_2D,a,g.CLAMP_TO_EDGE)
+}
+// Lay a map of this size. Its ground and paint come with the next frame, which has to be
+// drawn as `dirty`.
+function lay(size){
+ ({w:N,h:rows}=dims(size));L=N*rows;side=2*N-1;sideRows=2*rows-1
+ fine=new Float32Array(side*sideRows);surface={level:2,x:0,y:0,cols:side,rows:sideRows,z:new Float32Array(side*sideRows)}
+ g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,ground);g.bufferData(g.ELEMENT_ARRAY_BUFFER,mesh(),g.STATIC_DRAW)
+ forest=createForest(mapBeds(size),size)
+ tex=new Float32Array(L*4);shadows=new Float32Array(N);cover=new Uint8Array(L*4);flooded=new Uint8Array(L)
+ picture(0,g.RGBA32F,N,rows);picture(1,g.RGBA8,N,rows);picture(4,g.R32F,side,sideRows);picture(6,g.R32F,N,rows)
+ // Beneath the plants: how much sunlight they take, and the forest floor.
+ picture(5,g.RG8,forest.wide,rows*DETAIL,g.LINEAR)
+ // Three RGBA planes hold twelve weights. Three more hold premultiplied
+ // variant values. Hardware filtering blends weights, never material IDs.
+ layers=new Uint8Array(6*4*L)
+ g.activeTexture(g.TEXTURE3);g.deleteTexture(pictures.get(3)??null)
+ const made=g.createTexture();pictures.set(3,made)
+ g.bindTexture(g.TEXTURE_2D_ARRAY,made);g.texStorage3D(g.TEXTURE_2D_ARRAY,1,g.RGBA8,N,rows,6)
+ for(const axis of [g.TEXTURE_WRAP_S,g.TEXTURE_WRAP_T])g.texParameteri(g.TEXTURE_2D_ARRAY,axis,g.MIRRORED_REPEAT)
+ g.texParameteri(g.TEXTURE_2D_ARRAY,g.TEXTURE_MIN_FILTER,g.LINEAR)
+ g.activeTexture(g.TEXTURE0)
+ woods=Float32Array.from({length:L},(_,i)=>{
+  const x=i%N,y=i/N|0,u=x*.8+y*.6,v=y*.8-x*.6
+  return .54*noise(u/15+20,v/10+25)+.31*noise(x/5,y/4)+.15*noise(u/2+90,v/2+120)
+ })
+}
+lay(size)
 land.use()
-g.activeTexture(g.TEXTURE4);g.bindTexture(g.TEXTURE_2D,g.createTexture())
-g.texStorage2D(g.TEXTURE_2D,1,g.R32F,side,side)
-for(const a of [g.TEXTURE_MIN_FILTER,g.TEXTURE_MAG_FILTER])g.texParameteri(g.TEXTURE_2D,a,g.NEAREST)
-g.uniform1i(U('relief'),4)
-g.activeTexture(g.TEXTURE6);g.bindTexture(g.TEXTURE_2D,g.createTexture())
-g.texStorage2D(g.TEXTURE_2D,1,g.R32F,N,N)
-for(const a of [g.TEXTURE_MIN_FILTER,g.TEXTURE_MAG_FILTER])g.texParameteri(g.TEXTURE_2D,a,g.NEAREST)
-const multisample=g.getParameter(g.SAMPLES)>1
-const cover=new Uint8Array(L*4)
-g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_2D,g.createTexture())
-for(const a of [g.TEXTURE_MIN_FILTER,g.TEXTURE_MAG_FILTER])g.texParameteri(g.TEXTURE_2D,a,g.NEAREST)
-g.uniform1i(U('cover'),1);g.activeTexture(g.TEXTURE0)
-// Beneath the plants: how much sunlight they take, and the forest floor.
-g.activeTexture(g.TEXTURE5);g.bindTexture(g.TEXTURE_2D,g.createTexture())
-g.texStorage2D(g.TEXTURE_2D,1,g.RG8,forest.wide,forest.wide)
-for(const a of [g.TEXTURE_MIN_FILTER,g.TEXTURE_MAG_FILTER])g.texParameteri(g.TEXTURE_2D,a,g.LINEAR)
-for(const a of [g.TEXTURE_WRAP_S,g.TEXTURE_WRAP_T])g.texParameteri(g.TEXTURE_2D,a,g.CLAMP_TO_EDGE)
-g.uniform1i(U('shade'),5)
+for(const [name,unit] of Object.entries({cover:1,layers:3,relief:4,shade:5}))g.uniform1i(U(name),unit)
 // What the brush in hand does around the pointer.
 const MARK=128,markMap=new Uint8Array(MARK*MARK)
 g.activeTexture(g.TEXTURE7);g.bindTexture(g.TEXTURE_2D,g.createTexture())
@@ -653,16 +677,6 @@ function prepareCrowns(all){
 }
 function prepareSeeds(){if(!forest.sow(32))setTimeout(prepareSeeds,12)}
 setTimeout(prepareCrowns,300)
-// Three RGBA planes hold twelve weights. Three more hold premultiplied
-// variant values. Hardware filtering blends weights, never material IDs.
-const layers=new Uint8Array(6*4*L)
-g.activeTexture(g.TEXTURE3)
-g.bindTexture(g.TEXTURE_2D_ARRAY,g.createTexture())
-g.texStorage3D(g.TEXTURE_2D_ARRAY,1,g.RGBA8,N,N,6)
-for(const axis of [g.TEXTURE_WRAP_S,g.TEXTURE_WRAP_T])g.texParameteri(g.TEXTURE_2D_ARRAY,axis,g.MIRRORED_REPEAT)
-g.texParameteri(g.TEXTURE_2D_ARRAY,g.TEXTURE_MIN_FILTER,g.LINEAR)
-g.uniform1i(U('layers'),3)
-g.activeTexture(g.TEXTURE0)
 function pigment(i,code,weight){
  const id=((code>>8)&255)-1
  if(id<0||!weight)return
@@ -670,14 +684,6 @@ function pigment(i,code,weight){
  layers[j]+=weight
  layers[j+12*L]=Math.min(255,layers[j+12*L]+Math.round((code&255)*weight/255))
 }
-const woods=Float32Array.from({length:L},(_,i)=>{
- const x=i%N,y=i>>8,u=x*.8+y*.6,v=y*.8-x*.6
- return .54*noise(u/15+20,v/10+25)+.31*noise(x/5,y/4)+.15*noise(u/2+90,v/2+120)
-})
-g.activeTexture(g.TEXTURE1)
-g.texStorage2D(g.TEXTURE_2D,1,g.RGBA8,N,N)
-g.activeTexture(g.TEXTURE0)
-g.texStorage2D(g.TEXTURE_2D,1,g.RGBA32F,N,N)
 let refreshMaterials=true,reliefPending=false
 function sendRelief(left,topRow,width,height){
  refine()
@@ -694,7 +700,7 @@ let touched=null,restUntil=0,settledSea=sea
 // trail it by a moment, so that the brush stays quick.
 function settle(){
  const begin=performance.now()
- if(sea!==settledSea)touched={x0:0,y0:0,x1:N-1,y1:N-1}
+ if(sea!==settledSea)touched={x0:0,y0:0,x1:N-1,y1:rows-1}
  if(!touched||stroke&&begin<restUntil)return
  settledSea=sea
  const area=forest.grow(tex,cover,sea,touched,levels?flooded:null)
@@ -714,17 +720,17 @@ function settle(){
 function upload(){
  // Comparing with the previous height texture also catches cancelled and
  // redirected strokes. Include the shadow ray and woodland neighbourhood.
- let left=0,right=255,topRow=0,bottomRow=255
+ let left=0,right=N-1,topRow=0,bottomRow=rows-1
  if(!refreshMaterials){
-  left=topRow=256;right=bottomRow=-1
+  left=N;topRow=rows;right=bottomRow=-1
   for(let i=0;i<L;i++)if(tex[i*4]!==bed[i]){
-   const x=i&255,y=i>>8
+   const x=i%N,y=i/N|0
    left=Math.min(left,x);right=Math.max(right,x)
    topRow=Math.min(topRow,y);bottomRow=Math.max(bottomRow,y)
   }
   if(right<0)return
   left=Math.max(0,left-6);topRow=Math.max(0,topRow-6)
-  right=Math.min(255,right+47);bottomRow=Math.min(255,bottomRow+23)
+  right=Math.min(N-1,right+47);bottomRow=Math.min(rows-1,bottomRow+23)
  }
  const width=right-left+1,height=bottomRow-topRow+1
  elevations()
@@ -732,9 +738,9 @@ function upload(){
  else if(!reliefPending)sendRelief(left,topRow,width,height)
  if(refreshMaterials)layers.fill(0)
  for(let row=topRow;row<=bottomRow;row++){
- castShadowRow(bed,row,left,right,shadows)
+ castShadowRow(bed,row,left,right,shadows,N)
  for(let i=row*N+left;i<=row*N+right;i++){
- let h=bed[i],x=i%256,y=i>>8,dx=(bed[i+(x<255?1:0)]-bed[i-(x?1:0)])*.1625,dy=(bed[i+(y<255?256:0)]-bed[i-(y?256:0)])*.1625
+ let h=bed[i],x=i-row*N,y=row,dx=(bed[i+(x<N-1?1:0)]-bed[i-(x?1:0)])*.1625,dy=(bed[i+(y<rows-1?N:0)]-bed[i-(y?N:0)])*.1625
  let slope=Math.sqrt(dx*dx+dy*dy),light=.46+.76*Math.max(0,(.74*dx+.32*dy+.6)/Math.sqrt(1+slope*slope))
  const before=[tex[i*4],tex[i*4+2],cover[i*4+2],cover[i*4+3]]
  tex[i*4]=h;tex[i*4+1]=light*(1-.46*shadows[x])
@@ -743,7 +749,7 @@ function upload(){
  if(refreshMaterials){pigment(i,code,top);pigment(i,lower,bottom)}
  cover[i*4]=m;cover[i*4+1]=code&255;cover[i*4+2]=zone
  // Stable woodland patches. Compare local relief to the surrounding slopes.
- const r=Math.min(6,x,255-x,y,255-y)
+ const r=Math.min(6,x,N-1-x,y,rows-1-y)
  const hollow=clamp(.5+((bed[i-r]+bed[i+r]+bed[i-r*N]+bed[i+r*N])*.25-h)*.049)
  const grove=woods[i]
  const habitat=clamp(.4+.55*hollow+.34*grove-.32*slope)
@@ -765,7 +771,7 @@ function upload(){
  tex[i*4+2]=h<sea?0:density>.01?density*spacing:m===1?-1-v*top/255:0
  tex[i*4+3]=slope
  if(tex[i*4]!==before[0]||tex[i*4+2]!==before[1]||cover[i*4+2]!==before[2]||cover[i*4+3]!==before[3]){
-  touched??={x0:N,y0:N,x1:0,y1:0}
+  touched??={x0:N,y0:rows,x1:0,y1:0}
   if(x<touched.x0)touched.x0=x
   if(x>touched.x1)touched.x1=x
   if(y<touched.y0)touched.y0=y
@@ -775,7 +781,7 @@ function upload(){
  }
  if(refreshMaterials){
   g.activeTexture(g.TEXTURE3)
-  g.texSubImage3D(g.TEXTURE_2D_ARRAY,0,0,0,0,N,N,6,g.RGBA,g.UNSIGNED_BYTE,layers)
+  g.texSubImage3D(g.TEXTURE_2D_ARRAY,0,0,0,0,N,rows,6,g.RGBA,g.UNSIGNED_BYTE,layers)
  }
  g.pixelStorei(g.UNPACK_ROW_LENGTH,N)
  g.activeTexture(g.TEXTURE1)
@@ -789,7 +795,7 @@ function upload(){
 function aimAt(place,t=0){
  const {yaw,pitch,panX,panY}=cam
  g.uniform1i(place('levels'),6);g.uniform1i(place('localWater'),levels?1:0)
- g.uniform2i(place('guides'),contours?1:0,grid?1:0)
+ g.uniform2i(place('guides'),contours?1:0,grid?1:0);g.uniform2i(place('cells'),N,rows)
  g.uniform4f(place('view'),Math.cos(yaw),Math.sin(yaw),Math.sin(pitch),Math.cos(pitch))
  g.uniform4f(place('screen'),W*D,H*D,panX*D,(panY+H*.07)*D)
  g.uniform1f(place('scale'),terrainScale(W,H,cam)*D);g.uniform1f(place('clock'),still.matches?0:t/1000)
@@ -813,14 +819,13 @@ function drawMark(){if(special==='Text')return;
  g.activeTexture(g.TEXTURE7);g.texSubImage2D(g.TEXTURE_2D,0,0,0,MARK,MARK,g.RED,g.UNSIGNED_BYTE,markMap);g.activeTexture(g.TEXTURE0)
 }
 // Rebuild shade only where persistent inundation changes, not on every ripple.
-const flooded=new Uint8Array(L)
 function updateFlooded(){
  for(let i=0;i<L;i++){
   const wet=levels[i]>sea&&levels[i]-bed[i]>(flooded[i] ? .03 : .10)?1:0
   if(flooded[i]===wet)continue
   flooded[i]=wet
-  const x=i%N,y=i>>8
-  touched??={x0:N,y0:N,x1:0,y1:0}
+  const x=i%N,y=i/N|0
+  touched??={x0:N,y0:rows,x1:0,y1:0}
   touched.x0=Math.min(x,touched.x0);touched.x1=Math.max(x,touched.x1)
   touched.y0=Math.min(y,touched.y0);touched.y1=Math.max(y,touched.y1)
  }
@@ -830,12 +835,12 @@ function render(t){
  if((dirty||waterDirty)&&levels){
   updateFlooded()
   g.activeTexture(g.TEXTURE6)
-  g.texSubImage2D(g.TEXTURE_2D,0,0,0,N,N,g.RED,g.FLOAT,levels)
+  g.texSubImage2D(g.TEXTURE_2D,0,0,0,N,rows,g.RED,g.FLOAT,levels)
   g.activeTexture(g.TEXTURE0)
  }
  if(dirty){upload();dirty=false}
  settle()
- if(step===1&&reliefPending)sendRelief(0,0,N,N)
+ if(step===1&&reliefPending)sendRelief(0,0,N,rows)
  if(forest.count)prepareCrowns(true)
  if(hover)drawMark()
  g.clearColor(...BACKDROP,1);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT)
@@ -860,7 +865,14 @@ function render(t){
 }
 
 return {
- surface,fine,
+ get surface(){return surface},get fine(){return fine},
+ resize(size){
+  const {w,h}=dims(size)
+  if(w===N&&h===rows)return
+  lay(size)
+  touched=null;restUntil=0;refreshMaterials=true;reliefPending=false
+  if(crownsDrawn===crowns.count)setTimeout(prepareSeeds,12)
+ },
  refine(h,s){bed=h;sea=s;refine()},
  get reliefPending(){return reliefPending},
  get touched(){return touched},

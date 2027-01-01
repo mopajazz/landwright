@@ -1,11 +1,13 @@
+import {dims} from 'lw/grid.mjs'
 import {WET} from 'lw/water-field.mjs'
 import {createLandscape} from 'lw/landscape.mjs'
 import {landscapeCoats} from 'lw/world-bridge.mjs'
 import {terrainScale} from 'lw/pocket-camera.mjs'
 
-export function overhead(t,w,h){
- return {size:256,yaw:0,pitch:Math.PI/2,zoom:t.scale/terrainScale(w,h,{zoom:1,size:256}),
-  panX:t.x+128*t.scale-w/2,panY:t.y+128*t.scale-h*.57}
+export function overhead(t,w,h,size=256){
+ const map=dims(size)
+ return {size,yaw:0,pitch:Math.PI/2,zoom:t.scale/terrainScale(w,h,{zoom:1,size}),
+  panX:t.x+map.w/2*t.scale-w/2,panY:t.y+map.h/2*t.scale-h*.57}
 }
 
 // A cached pick surface can be older than the moving ground. Only actual
@@ -66,11 +68,11 @@ export function shoreLevels(levels,bed,width,sea){
 
 // Use one small GPU buffer even for an 8192px download. Clip the final row
 // and column on the destination canvas. Every tile shares the same world scale.
-export function pictureTiles(ctx,canvas,scale,render){
+export function pictureTiles(ctx,canvas,scale,render,size=256){
  const side=canvas.width
  for(let y=0;y<ctx.canvas.height;y+=side){
   for(let x=0;x<ctx.canvas.width;x+=side){
-   render(overhead({x:-x,y:-y,scale},side,side))
+   render(overhead({x:-x,y:-y,scale},side,side,size))
    ctx.drawImage(canvas,x,y)
   }
  }
@@ -78,9 +80,15 @@ export function pictureTiles(ctx,canvas,scale,render){
 
 export function studioLandscape(){
  let canvas,gl,renderer,failed=false,dirty=true,waterDirty=true,data
- const renderedBed=new Float32Array(65536),levels=new Float32Array(65536),trees=new Float32Array(65536)
- const fixed={levels:new Float32Array(levels.length),source:{src:{forest:trees}},forestField:new Float32Array(65536),
-  hand:{kind:'soft'},bare:true,hover:null,bordered:true,step:2}
+ let map={},renderedBed,levels,trees,fixed
+ // Everything here is as large as the open map.
+ function lay({w,h}){
+  const cells=()=>new Float32Array(w*h)
+  map={w,h};renderedBed=cells();levels=cells();trees=cells();dirty=true
+  fixed={levels:cells(),source:{src:{forest:trees}},forestField:cells(),
+   hand:{kind:'soft'},bare:true,hover:null,bordered:true,step:2}
+  renderer?.resize(map)
+ }
  return {
   invalidate(){dirty=true},
   waterChanged(){waterDirty=true},
@@ -93,8 +101,10 @@ export function studioLandscape(){
      if(!gl?.texStorage3D){failed=true;return false}
      canvas.addEventListener('webglcontextlost',e=>e.preventDefault())
      canvas.addEventListener('webglcontextrestored',()=>{renderer=null;dirty=true})
-     renderer=createLandscape(gl)
+     renderer=createLandscape(gl,s.size)
     }
+    const size=dims(s.size)
+    if(size.w!==map.w||size.h!==map.h)lay(size)
     if(gl.isContextLost())return false
     const side=s.picture?Math.min(1024,w):0
     const width=side||ctx.canvas.width,height=side||ctx.canvas.height
@@ -111,7 +121,7 @@ export function studioLandscape(){
     }
     if(dirty||waterDirty){
      updateLevels(levels,renderedBed,s.depth,s.sea,s.inland)
-     fixed.step=shoreLevels(levels,renderedBed,256,s.sea)?1:2
+     fixed.step=shoreLevels(levels,renderedBed,map.w,s.sea)?1:2
      displayLevels(fixed.levels,levels,renderedBed,s.sea)
     }
     const time=performance.now()
@@ -121,7 +131,7 @@ export function studioLandscape(){
       dirty,refreshMaterials:dirty,waterDirty},time)
      dirty=waterDirty=false
     }
-    if(s.picture)pictureTiles(ctx,canvas,terrainScale(w,h,s.cam),render)
+    if(s.picture)pictureTiles(ctx,canvas,terrainScale(w,h,s.cam),render,s.size)
     else{
      render(s.cam)
      ctx.drawImage(canvas,0,0,w,h)

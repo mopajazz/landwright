@@ -2,6 +2,7 @@
 // ground is cut clean beneath it, and beyond it there is nothing.
 //
 // All of it is only drawn. None of it is saved with the map.
+import {dims} from './grid.mjs'
 import {projectTerrain,terrainScale} from './pocket-camera.mjs'
 export const BACKDROP=[0,0,0] // the colour of that nothing; pocket.html has it once more, for the page
 export const BASE=-6 // the foot of the cut, a little under the deepest ground there can be
@@ -11,25 +12,29 @@ const thick=(62-BASE)*UP
 
 // The view that shows all four sides of the map, clear of the bars. The size bar is at
 // the bottom, above the tools if they stand there too.
-export function wholeMap(w,h,pitch,tools){
+export function wholeMap(w,h,pitch,tools,size=256){
+ const {w:across,h:down}=dims(size)
  const top=Math.min(68,h*.2),bottom=Math.min(tools==='bottom'?152:84,h*.46)
  const left=tools==='left'?84:12,right=tools==='right'?84:12,side=thick*Math.cos(pitch)
- const scale=Math.min((w-left-right)/255,(h-top-bottom)/(255*Math.sin(pitch)+side))
- return{zoom:scale/terrainScale(w,h,{zoom:1,size:256}),panX:(left-right+scale)/2,panY:(top+h-bottom)/2-h*.57-side/2*scale}
+ const scale=Math.min((w-left-right)/(across-1),(h-top-bottom)/((down-1)*Math.sin(pitch)+side))
+ return{zoom:scale/terrainScale(w,h,{zoom:1,size}),panX:(left-right+scale)/2,panY:(top+h-bottom)/2-h*.57-side/2*scale}
 }
 
 // The part of the screen with the map in it, for a picture without the nothing
 // around it. In 3D that is the block with its peaks and a little room.
 export function mapOnScreen(w,h,camera,heights,sea,flat){
  let x0=1/0,y0=1/0,x1=-1/0,y1=-1/0
- const n=camera.size,cell=2*terrainScale(w,h,camera)
+ const {w:n,h:rows}=dims(camera.size),cell=2*terrainScale(w,h,camera)
  const add=(x,y,z)=>{
   const p=projectTerrain(x,y,z,w,h,camera);x0=Math.min(x0,p.x);x1=Math.max(x1,p.x)
   // How high and low it goes counts only where it can be seen.
   if(flat||p.x>-cell&&p.x<w+cell){y0=Math.min(y0,p.y);y1=Math.max(y1,p.y)}
  }
- for(let y=0;y<n;y+=flat?n-1:1)for(let x=0;x<n;x+=flat?n-1:1)add(x,y,Math.max(sea,heights[y*n+x]))
- if(!flat)for(let t=0;t<n;t++){add(t,0,BASE);add(t,n-1,BASE);add(0,t,BASE);add(n-1,t,BASE)}
+ for(let y=0;y<rows;y+=flat?rows-1:1)for(let x=0;x<n;x+=flat?n-1:1)add(x,y,Math.max(sea,heights[y*n+x]))
+ if(!flat){
+  for(let x=0;x<n;x++){add(x,0,BASE);add(x,rows-1,BASE)}
+  for(let y=0;y<rows;y++){add(0,y,BASE);add(n-1,y,BASE)}
+ }
  const room=flat?0:Math.min(w,h)*.04
  x0=Math.max(0,Math.round(x0-room));y0=Math.max(0,Math.round(y0-room));x1=Math.min(w,Math.round(x1+room));y1=Math.min(h,Math.round(y1+room))
  return{x:x0,y:y0,w:x1-x0,h:y1-y0}
@@ -41,13 +46,14 @@ export function mapOnScreen(w,h,camera,heights,sea,flat){
 // wide on screen, close or far, just outside the map.
 // Studio supplies local levels for lakes and dry basins. Pocket uses one sea.
 export const waterVertex=`
+uniform highp ivec2 cells; // the map, across and down
 uniform float seaLevel;
 uniform highp sampler2D levels;
 uniform bool localWater;
 out float waterline;
 float levelAt(ivec2 grid){
  if(!localWater)return seaLevel;
- ivec2 lo=grid/2,hi=min(lo+1,ivec2(255));
+ ivec2 lo=grid/2,hi=min(lo+1,cells-1);
  vec2 f=fract(vec2(grid)*.5);
  float a=texelFetch(levels,lo,0).r;
  if(f.x+f.y==0.)return a;
@@ -67,20 +73,20 @@ uniform int side;
 uniform float line;
 out vec3 at; // place on the map, and height
 out float ground; // height of the ground at the top of the cut
-ivec2 along(int t){return side==0?ivec2(t,0):side==1?ivec2(510,t):side==2?ivec2(t,510):ivec2(0,t);}
+ivec2 along(int t){ivec2 end=2*(cells-1);return side==0?ivec2(t,0):side==1?ivec2(end.x,t):side==2?ivec2(t,end.y):ivec2(0,t);}
 float height(ivec2 grid){return stride==2?texelFetch(map,grid/2,0).x:texelFetch(relief,grid,0).x;}
 vec2 turned(vec2 p){return mat2(view.x,view.y,-view.y,view.x)*p;}
-vec2 spot(vec3 p){vec2 q=turned(p.xy-128.);return vec2(q.x,q.y*view.z-(p.z-62.)*.325*view.w)*scale+screen.zw;}
+vec2 spot(vec3 p){vec2 q=turned(p.xy-.5*vec2(cells));return vec2(q.x,q.y*view.z-(p.z-62.)*.325*view.w)*scale+screen.zw;}
 vec3 rim(int t){ivec2 grid=along(t);return vec3(vec2(grid)*.5,max(levelAt(grid),height(grid)));}
 void main(){
- int t=gl_VertexID/2*stride;
+ int t=gl_VertexID/2*stride,last=2*(side==0||side==2?cells.x-1:cells.y-1);
  bool top=(gl_VertexID&1)==0;
  waterline=levelAt(along(t));at=rim(t);ground=height(along(t));
  if(line==0.&&!top)at.z=${real(BASE)};
  vec2 xy=spot(at);
  float near=0.;
  if(line>0.){
-  vec2 way=spot(rim(min(t+stride,510)))-spot(rim(max(t-stride,0)));
+  vec2 way=spot(rim(min(t+stride,last)))-spot(rim(max(t-stride,0)));
   vec2 level=turned(side==0||side==2?vec2(1,0):vec2(0,1))*vec2(1,view.z);
   way=length(way)>.01?normalize(way):normalize(level);
   vec2 off=turned(side==0?vec2(0,-1):side==1?vec2(1,0):side==2?vec2(0,1):vec2(-1,0))*vec2(1,view.z);
@@ -88,10 +94,10 @@ void main(){
   if(dot(across,off)<0.)across=-across;
   xy+=across*line*(top?-.2:1.);
   if(t==0)xy-=way*line; // so that the corners close
-  if(t==510)xy+=way*line;
+  if(t==last)xy+=way*line;
   near=.0015;
  }
- vec2 q=turned(at.xy-128.);
+ vec2 q=turned(at.xy-.5*vec2(cells));
  gl_Position=vec4(xy/screen.xy*vec2(2,-2),-(q.y*view.w+(at.z-62.)*.325*view.z)/400.-near,1);
 }`
 export const edgeFs=noise=>`#version 300 es

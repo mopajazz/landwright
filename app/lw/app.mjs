@@ -3,11 +3,12 @@ const landscape=studioLandscape()
 let breeze
 function drawLandscape(context,w,h,t,picture=false){
  if(!picture)clearTimeout(breeze)
- if(N!==256||H!==256||view!=='terrain'||!shade||!layers.elevation.visible||!layers.surface.visible||!water)return false
+ if(!canvasShape(G)||view!=='terrain'||!shade||!layers.elevation.visible||!layers.surface.visible||!water)return false
  const ok=landscape.draw(context,w,h,{
+  size:G,
   bed:heights,depth:field.depth,inland:layers.rivers.visible,sea,paint,paintAlpha,weights:surfaceMaterials,character:surfaceCharacter,
   forest:visibleForest()?forest:null,allowed:woodland?.allowed,contours,grid:!t&&grid,flat:!!t,
-  picture,cam:t?overhead(t,w,h):camera,still:picture?{matches:true}:motionQuery??{matches:false}
+  picture,cam:t?overhead(t,w,h,G):camera,still:picture?{matches:true}:motionQuery??{matches:false}
  })
  if(ok&&!picture&&!motionQuery?.matches&&!document.hidden&&!$('library')?.open)
   breeze=setTimeout(scheduleFrame,1000/24)
@@ -16,6 +17,7 @@ function drawLandscape(context,w,h,t,picture=false){
 import {initNames} from 'lw/place-names.mjs'
 let namesPanel
 import {CANVAS,startGround} from 'lw/new-world.mjs'
+import {canvasShape} from 'lw/grid.mjs'
 import {brushDefaults,holdAmount} from 'lw/sculpt.mjs'
 import {BRUSHES,brushOutline,brushPatches,SOFT,sweep} from 'lw/brush-shapes.mjs'
 import {brushPictures} from 'lw/brush-pictures.mjs'
