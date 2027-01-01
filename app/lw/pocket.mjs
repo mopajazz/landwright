@@ -493,6 +493,7 @@ function thumbnail(id){
   im.data[4*i+3]=255
  }
  ctx.putImageData(im,0,0)
+ if(high>w)c.style.objectFit='contain' // the list crops to a low strip, which would hide most of a tall map
  return c
 }
 function openMaps(tab){

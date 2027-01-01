@@ -226,7 +226,7 @@ body.intro{background:#0f3f4e}
 .intro #skip{pointer-events:auto}
 .intro:is(.revealed,.plain) #onward{pointer-events:auto;visibility:visible;opacity:1;transform:translate(-50%,0);transition:opacity .5s,transform .5s}
 /* New world: a sheet of parchment over the block. What names a place is in Georgia, like the names on a map. */
-#newworld{--ink:#38332a;--soft:#6c6352;--line:#d8cdb6;--earth:#8b6039;--sea:#41738f;color-scheme:light;pointer-events:auto;width:min(576px,100vw - 24px);max-width:none;max-height:calc(100dvh - 24px);padding:0;border:0;border-radius:24px;overflow:hidden;color:var(--ink);font-size:14px;line-height:1.35;
+#newworld{--ink:#38332a;--soft:#625948;--line:#d8cdb6;--earth:#8b6039;--sea:#41738f;color-scheme:light;pointer-events:auto;width:min(576px,100vw - 24px);max-width:none;max-height:calc(100dvh - 24px);padding:0;border:0;border-radius:24px;overflow:hidden;color:var(--ink);font-size:14px;line-height:1.35;
 background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='a' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .02' numOctaves='5' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .48 0 0 0 0 .38 0 0 0 0 .22 0 0 0 .26 -.085'/%3E%3C/filter%3E%3Cfilter id='b' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .4 0 0 0 0 .32 0 0 0 0 .2 0 0 0 .2 -.05'/%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23a)'/%3E%3Crect width='320' height='320' filter='url(%23b)'/%3E%3C/svg%3E") #f8f4ea;
 box-shadow:0 30px 70px -12px #04161d73,0 6px 18px #04161d2e,inset 0 0 0 1px #fffaf0;opacity:0;transform:translateY(14px);transition:opacity .3s,transform .36s cubic-bezier(.2,.8,.2,1),overlay .3s allow-discrete,display .3s allow-discrete}
 #newworld[open]{opacity:1;transform:none}
@@ -238,8 +238,8 @@ box-shadow:0 30px 70px -12px #04161d73,0 6px 18px #04161d2e,inset 0 0 0 1px #fff
 #newworld h2{margin:0;font:400 23px/1.2 Georgia,serif;letter-spacing:-.3px}#newworld h2:focus-visible{outline:0}
 #newworld fieldset{margin:0;padding:0;border:0;min-width:0}
 #newworld legend,#newworld-name-label{display:block;padding:0;margin-bottom:9px;font-weight:600;color:var(--soft)}
-#newworld-name{display:block;width:100%;height:48px;padding:0 15px;border:1px solid #9f927b;border-radius:12px;background:#fffdf8;color:var(--ink);font:18px Georgia,serif;user-select:text;-webkit-user-select:text}
-#newworld-name::placeholder{color:#7b705d;opacity:1}
+#newworld-name{display:block;width:100%;height:48px;padding:0 15px;border:1px solid #8f826a;border-radius:12px;background:#fffdf8;color:var(--ink);font:18px Georgia,serif;user-select:text;-webkit-user-select:text}
+#newworld-name::placeholder{color:#766b58;opacity:1}
 #newworld .cards{display:grid;gap:10px}#newworld .shapes{grid-template-columns:repeat(3,minmax(0,1fr))}#newworld .kinds{grid-template-columns:repeat(2,minmax(0,1fr))}
 #newworld .cards label{position:relative;display:grid;cursor:pointer}
 #newworld .cards input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
