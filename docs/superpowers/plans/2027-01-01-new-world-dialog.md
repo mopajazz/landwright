@@ -36,8 +36,8 @@
 
 **Produces:** `CANVASES`, `canvasShape(size) -> 'square'|'wide'|'tall'|null`; `verticalScale` is `.325` for all three; `wholeMap(w,h,pitch,tools,size=256)`; `mapOnScreen` reads `camera.size`; `coastStroke(before,size,sea,remove)` with `size` a number or `{w,h,x,y}`, where x, y place its patterns (`origin`); `startHeights(kind,size)` takes either.
 
-- [ ] Tests: heights and cells measure the same on the three canvases and older sizes are unchanged; `wholeMap` shows all four sides of each canvas clear of the bars at 390 × 844 and 1280 × 800; a stroke on `{w:375,h:256,x:-59,y:0}` moved by 59 equals the same stroke on the square, cell for cell.
-- [ ] Implement, run `node --test tests/canvas-shapes.test.mjs tests/pocket-*.test.mjs tests/height-baseline.test.mjs tests/rectangle.test.mjs`, commit.
+- [x] Tests: heights and cells measure the same on the three canvases and older sizes are unchanged; `wholeMap` shows all four sides of each canvas clear of the bars at 390 × 844 and 1280 × 800; a stroke on `{w:375,h:256,x:-59,y:0}` moved by 59 equals the same stroke on the square, cell for cell.
+- [x] Implement, run `node --test tests/canvas-shapes.test.mjs tests/pocket-*.test.mjs tests/height-baseline.test.mjs tests/rectangle.test.mjs`, commit.
 
 ### Task 2: The shared terrain picture, and Studio
 
@@ -45,8 +45,8 @@
 
 **Produces:** `createLandscape(g,size=256)` with `.resize(size)`, which replaces everything sized by the map on the same graphics context; `castShadowRow(bed,y,left,right,out,cols=256)`; `overhead(t,w,h,size=256)`; `fromStudio` and `toStudio({...,size})` for any canvas.
 
-- [ ] Tests: cast shadows on a wide row; `overhead` under the brush on Wide; a Wide and a Tall map go to a project with `width`/`height` and back unchanged; 300 × 200 is still refused.
-- [ ] Implement with the map's size as a uniform in the shaders, run the named tests, commit.
+- [x] Tests: cast shadows on a wide row; `overhead` under the brush on Wide; a Wide and a Tall map go to a project with `width`/`height` and back unchanged; 300 × 200 is still refused.
+- [x] Implement with the map's size as a uniform in the shaders, run the named tests, commit.
 
 ### Task 3: Pocket keeps a map's shape and kind
 
@@ -54,8 +54,8 @@
 
 **Produces:** `KINDS`, `kindOf(name)`; saved maps carry `shape` and `kind` only when not square or region; brushes of other kinds live in `localStorage['pocketBrushes-'+kind]`.
 
-- [ ] Tests: a saved Wide map opens wide, draws past column 255, keeps paint past cell 65,535 and saves again the same; a square map's saved text has neither key; Local opens with size 44 and Raise limit 250 and leaves `pocketBrushes` alone.
-- [ ] Implement, run `tests/pocket-*.test.mjs`, commit.
+- [x] Tests: a saved Wide map opens wide, draws past column 255, keeps paint past cell 65,535 and saves again the same; a square map's saved text has neither key; Local opens with size 44 and Raise limit 250 and leaves `pocketBrushes` alone.
+- [x] Implement, run `tests/pocket-*.test.mjs`, commit.
 
 ### Task 4: Beginning a world from the opening
 
@@ -63,8 +63,8 @@
 
 **Produces:** in what Pocket hands `firstLand`: `begin({name,shape,kind,start})`, which replaces `keep()`. Water on Square keeps the map and its undo; Water on Wide or Tall draws the opening's strokes again, shifted to the middle; Land lays fresh level ground, which rises unless animations are off. All store the world under its name (`Untitled world`, then `Untitled world 2`).
 
-- [ ] Tests: each start on each shape; the undo and edge cases under Review Focus; the view at the start of the flight keeps the island where it was on screen.
-- [ ] Implement, run `tests/first-land*.test.mjs`, commit.
+- [x] Tests: each start on each shape; the undo and edge cases under Review Focus; the view at the start of the flight keeps the island where it was on screen.
+- [x] Implement, run `tests/first-land*.test.mjs`, commit.
 
 ### Task 5: The dialog
 
@@ -72,10 +72,10 @@
 
 **Produces:** `createNewWorld(dialog, begin) -> open()`; `begin` gets `{name,shape,kind,start}`.
 
-- [ ] Tests: copy and defaults; choosing moves the highlight (radio inputs); each start's answer; Cancel and Escape leave block, island, button and storage alone and keep what was typed; Enter in the name starts nothing; a resize keeps it open.
-- [ ] Implement with native `<dialog>`, radios and CSS transitions; commit.
+- [x] Tests: copy and defaults; choosing moves the highlight (radio inputs); each start's answer; Cancel and Escape leave block, island, button and storage alone and keep what was typed; Enter in the name starts nothing; a resize keeps it open.
+- [x] Implement with native `<dialog>`, radios and CSS transitions; commit.
 
 ### Task 6: Look at it, then the guides
 
-- [ ] Real browser at 1280 × 800, 390 × 844, 844 × 390 and 360 × 640: each shape and start, reduced motion, Studio from a Wide map, console errors, WCAG AA contrast, frame times for square before and after.
-- [ ] handoff.md and its copy in the skill, release history, README, tutorial, KB; version 2.23.0 in Studio's footer and both desktop files; full `npm test`; push; draft PR.
+- [x] Real browser at 1280 × 800, 390 × 844, 844 × 390 and 360 × 640: each shape and start, reduced motion, Studio from a Wide map, console errors, WCAG AA contrast, frame times for square before and after.
+- [x] handoff.md and its copy in the skill, release history, README, tutorial, KB; version 2.23.0 in Studio's footer and both desktop files; full `npm test`; push; draft PR.
