@@ -906,3 +906,9 @@ The user, about terrain that runs up the sides of a map: "once i get terrain run
 - Pocket lost the same option on December 24, 2026, for the same wall.
 - Saved maps are unchanged. A rim that is already there goes with Flatten along the side.
 - **Checked:** in headless Chromium, mouse strokes raised a ridge along the left side of a new world to 133 at the edge, and Flatten took it to 80, level with the ground beside it, in 2D and 3D. The toolbox was looked at in both themes. **Not tried:** a real graphics card, or the desktop app.
+
+## v2.22.7 Settling shorelines and cast shadows, January 1, 2027
+
+- [#85](https://github.com/mopajazz/landwright/pull/85) fades thin films in the display buffer and reconstructs both sides of shallow banks. A test at sea 59 with 0.15-block shallows reproduced the staircase. A one-cell diagonal channel helped tune the coverage. Two controlled comparisons across depths 0.0049/0.0051 and 0.119/0.121 produced identical pixels within each pair.
+- A single peak cast a dotted diagonal across flat sand because its shadow advanced two columns per row. Blending adjacent cast shadows closes the gaps while retaining full contrast behind broad ridges. The synthetic Node benchmark measured median full-grid shadow time of 2.10 ms before and 2.06 ms after. A 77 × 53 region took 0.11 and 0.13 ms respectively. These are CPU timings for the shadow calculation alone.
+- 639 automated tests passed. Software-rendered comparisons covered the shoreline and peak cases. No changes to water physics, saved data or brush behavior in this release.

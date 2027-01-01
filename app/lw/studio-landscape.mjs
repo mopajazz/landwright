@@ -19,25 +19,49 @@ export function updateLevels(levels,bed,depth,sea,inland=true){
  }
 }
 
+// Build the texture in a display-only buffer. Never feed a fading film
+// back into bank extension, the water simulation, or the pick surface.
+export function displayLevels(out,levels,bed,sea){
+ for(let i=0;i<levels.length;i++){
+  const h=bed[i],level=levels[i],d=level-h,distance=Math.abs(h-sea)
+  if(distance>=2||d>=.12){out[i]=level;continue}
+  // Keep the dry margin continuous as the bed passes through sea level.
+  const dry=h<sea?h-1.25-2.75*Math.min(1,sea-h):Math.min(sea,h-1.25)
+  if(d<=0){out[i]=h<sea?dry:level;continue}
+  // A flat beach can cross WET repeatedly. Leave a quiet band for residue,
+  // then ease into full coverage before Flatten's .15 block shallows.
+  const t=Math.max(0,(d-.025)/.095)
+  const fade=(1-t*t*(3-2*t))*Math.min(1,2-distance)
+  out[i]=level+(dry-level)*fade
+ }
+}
+
 // Extend a real inland surface one sample into its bank, never across dry
 // ground. Keep the dry endpoint below the bed even on a thin divide.
 // Only positive depth can seed this pass, so padding cannot spread.
 export function shoreLevels(levels,bed,width,sea){
- let inland=false
+ let fine=false
  for(let i=0;i<levels.length;i++){
   const level=levels[i]
-  if(level<=sea||level<=bed[i])continue
-  inland=true
+  const rise=level-sea
+  if(rise<=.01||level<=bed[i])continue
+  // One small breaker must not change the triangulation of every coast.
+  // Keep the finer mesh for elevated rivers and lakes. Near sea level
+  // fade in bank padding as the wave reaches previously dry ground.
+  if(rise>2)fine=true
+  const blend=Math.min(1,(rise-.01)/.49)
   const x=i%width
   for(let row=i-width;row<=i+width;row+=width){
    if(row<0||row>=bed.length)continue
    for(let j=row-(x>0?1:0);j<=row+(x<width-1?1:0);j++){
     if(bed[j]<=sea||levels[j]>bed[j])continue
-    levels[j]=Math.max(levels[j],Math.min(level,bed[j]-.65))
+    const dry=Math.min(sea,bed[j]-1.25)
+    const padded=Math.min(level,bed[j]-.65)
+    levels[j]=Math.max(levels[j],dry+(padded-dry)*blend)
    }
   }
  }
- return inland
+ return fine
 }
 
 // Use one small GPU buffer even for an 8192px download. Clip the final row
@@ -55,7 +79,7 @@ export function pictureTiles(ctx,canvas,scale,render){
 export function studioLandscape(){
  let canvas,gl,renderer,failed=false,dirty=true,waterDirty=true,data
  const renderedBed=new Float32Array(65536),levels=new Float32Array(65536),trees=new Float32Array(65536)
- const fixed={levels,source:{src:{forest:trees}},forestField:new Float32Array(65536),
+ const fixed={levels:new Float32Array(levels.length),source:{src:{forest:trees}},forestField:new Float32Array(65536),
   hand:{kind:'soft'},bare:true,hover:null,bordered:true,step:2}
  return {
   invalidate(){dirty=true},
@@ -88,6 +112,7 @@ export function studioLandscape(){
     if(dirty||waterDirty){
      updateLevels(levels,renderedBed,s.depth,s.sea,s.inland)
      fixed.step=shoreLevels(levels,renderedBed,256,s.sea)?1:2
+     displayLevels(fixed.levels,levels,renderedBed,s.sea)
     }
     const time=performance.now()
     const render=cam=>{

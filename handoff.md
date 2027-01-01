@@ -1,7 +1,7 @@
 # Landwright — engineering and product handoff
 
-**Documentation date:** December 29, 2026 (America/New_York)<br>
-**Displayed release:** `v2.22.3` (Studio's footer and the desktop app) · **Project schema written:** `9` or `10` (square), `11` (other pages)<br>
+**Documentation date:** January 1, 2027 (America/New_York)<br>
+**Displayed release:** `v2.22.7` (Studio's footer and the desktop app) · **Project schema written:** `9` or `10` (square), `11` (other pages)<br>
 **Repository:** https://github.com/mopajazz/landwright · **Live app:** https://landwright.vercel.app/
 
 This document describes **the app as it is now**. It is edited in place whenever behavior changes; it is not appended to. Release-by-release engineering notes (why decisions were made, measurements, rejected directions) live in [docs/release-history.md](docs/release-history.md). Source and tests are authoritative where this document and the code disagree; fix the document when that happens.
@@ -45,11 +45,11 @@ Landwright is a map builder that runs in the browser. You start on a square of l
 
 | Contract | Current state |
 | --- | --- |
-| Release | **v2.22.3**, in [#79](https://github.com/mopajazz/landwright/pull/79): Flatten in Studio works right up to the edge of the map. Before it **v2.22.2**, in [#77](https://github.com/mopajazz/landwright/pull/77): new sea shows at once for people who prefer less motion. The front page, Studio's shared terrain picture and the move to Vercel followed without a new number (`e0fd304`, December 27, 2026). Before it **v2.22.1**: Raise and Lower start at 25% Strength; **v2.22.0**, merged in [#75](https://github.com/mopajazz/landwright/pull/75): trees in Studio, and Studio as the one desktop editor; and **v2.21.0** (December 27, 2026), merged in [#56](https://github.com/mopajazz/landwright/pull/56) and [#57](https://github.com/mopajazz/landwright/pull/57): one set canvas that starts as Land or Water, calm sea, and Studio and Pocket added under `app/`. The number 2.20.0 is used by the open pull request [#51](https://github.com/mopajazz/landwright/pull/51). |
+| Release | **v2.22.7** ([#85](https://github.com/mopajazz/landwright/pull/85)) stabilizes settling shorelines, rounds shallow banks and removes dotted cast shadows. |
 | Live deployment | **`main` is what is live at https://landwright.vercel.app/.** Vercel is connected to the repository: a merge to `main` publishes by itself, and every other branch gets a private preview. The [release history](docs/release-history.md) has the last file-by-file check. |
 | Runtime | Static HTML/CSS/ES modules served by Vercel from `main`. No build step, backend, accounts or runtime packages. Studio and Pocket import `lw/x.mjs` through an import map in the page. |
 | Project format | Writes **9 or 10** (11 for other shapes), imports **1–11**. Saved: terrain, paint, material coverage, forest density, routes, basin fills, **water sources** (droplet pours as released amounts, springs, basin levels; water itself is never saved), legacy drawings/landmarks, layer flags. |
-| Toolbar | **Eight** tools: Raise, Lower, Smooth, Flatten, River, Land, Path, Paint. |
+| Toolbar | **Nine** Studio tools in order — Land, Text, Raise, Lower, Smooth, Flatten, River, Path, Paint. |
 | Erasing | **Shift + Paint** with Paint's *Shift erase target*. There is no Erase tool. |
 | D / E keys | Strength for Raise/Lower/Smooth (1% steps up to 10%, then 5%), River Carve per stroke (0.25), Paint/Path Opacity (5%), Flatten target (1). Shift = four steps (Flatten: 10). Land ignores them. In Flatten, **[ / ]** adjusts Strength. In Paint, **[ / ]** step the material's character dial or Forest Density (5%, Shift 20%). |
 | Navigation | Space + left-drag or middle-drag pans (2D/3D); on touch, a two-finger drag pans. Right/Alt-drag orbits in 3D. |
@@ -98,7 +98,7 @@ The goal is a **minimalist cartographic terrain builder with complexity behind a
 
 Decisions in force:
 
-- Eight tools. Brush footprint and material are separate choices and never switch the tool.
+- Nine Studio tools. Brush footprint and material are separate choices and never switch the tool.
 - The palette, Opacity and Sculpt controls are contextual: each appears only for tools that use it.
 - Opacity is a paint concept. It applies to Paint and Path. Sculpt tools and Land ignore it.
 - Sculpting is dialed in by a percentage **Strength**, a per-world **height range** and a loose **needle guard**, with 3D drawn at size-independent proportions, so what looks good in 2D also looks good in 3D. (v2.10 replaced Strength with a "height per stroke" budget and a 50° slope limit; the user found that confusing and overcorrected, so v2.11.1 restored Strength and loosened the guard.)
@@ -224,7 +224,8 @@ Four kinds of water coexist. Hiding or disabling Water shows the bed; the Height
    - Water reaching the sea joins it; water reaching a dry map edge leaves. One stroke is one undo step (bed, water, creek and everything carved in its window).
    - Redraw cost: moving water only redraws the water layer. Carving redraws the ground at most every 90 ms (200 ms after release).
    - **Rivers from older maps** (route records drawn with the pre-v2.11 point tool) still load and draw: a sampled non-rising profile `level = max(0, min(previousLevel, ground − 0.5))`, carved channel, local water. **Reflow rivers** in World Settings resamples them against current terrain as one undoable action (repeated reflow can deepen beds).
-   - **Finished cuts** (`finishSeaCut`, Dec 1, 2026): when a Raise, Lower, Smooth, Flatten, Land or River stroke ends, every cell it lowered to between sea level and sea + 0.25 is finished to 0.15 below sea level (never below the floor). Ground the stroke did not lower is untouched.
+   - **Finished cuts.** Shift + Land immediately cuts and fills open water even inland. Flattening down to sea level finishes newly lowered cells in the spill margin at 0.15 blocks below sea, bounded by the seabed floor. Other Flatten targets keep their requested elevation. With sea at 62 and Flatten at 63, the finishing pass must leave the beach alone.
+   - **Settling shorelines.** In `studio-landscape.mjs`, `displayLevels` fades residual depth between 0.025 and 0.12 blocks near sea level in a separate display buffer. Keep the simulation, bank extension and pick surface independent of this fade. In `landscape.mjs`, the close-up 2D shoreline uses a 4 × 4 cubic B-spline across wet and dry samples. Gating it only by the waterline exposes stair steps on flat banks. Check a diagonal beach at Flatten and sea 59, a one-cell channel, and a receding film. See `tests/studio-coast.test.mjs`.
 3. **Fill / drain basin** (River → *Fill / drain basin*). Click a low spot to fill an enclosed basin to *Fill depth* above the clicked bed; Shift-click inside to drain. Up to 32 fills, stored as `{cell, level}`. A fill that would reach the map edge is refused. A basin is a **source**: its cells (cached until the bed changes) rise `BASIN_RISE` (0.15) per tick until they reach the level, and are topped up if water leaves. If later carving opens an outlet, the basin's seed cell keeps feeding (0.3 per tick) while below the level, so it becomes a lake feeding a river. Draining removes the record and the water in its cells.
 4. **Pour water** (River → droplet icon): the deliberate way to add water, e.g. to flood a meadow or fill a lake. Click or hold to add water; *Pour amount* sets each dose. The water joins the field and flows with momentum. The amount released at each cell is logged (`pourLog`) and saved as sorted `[cell, amount]` pairs; reopening releases each one over 1.5 s (`REFILL_MS`), so lakes visibly refill where they were poured. Old files' `pouredWater` (saved depth) is read the same way. Shift-click removes the water and the pour record at that spot. **Hold to keep pouring** works again: before Dec 1, 2026, `selectTool(sameTool)` from `renderLayers` ended the held pour after the first dose, so it released one dose (1.6) instead of 72 in 1.5 s. `selectTool` now ends a stroke only when the tool changes.
 6. **Relief in motion (`relief.mjs`, Stage 4, Dec 1, 2026).** Raise, Lower, Smooth, Flatten and Land write a **target** map (`terrainBed()` → `relief.begin`), and the real bed moves toward it each frame (`stepRelief`) **like a damped spring** (`DAMPING` ζ 0.7, `OMEGA` 12 rad/s, semi-implicit Euler in substeps of at most 16 ms). The first peak arrives around 0.37 s. Sinking ground dips past its depth and rebounds. River stays instant. Every brush algorithm sees the target, so strokes behave exactly as before; the water, erosion and drawing see the ground move, so the sea sheds off rising land and pours into sinking ground. Erosion's changes during easing are carried into the target (`relief.shift`). `finishCut` works on the target. The ground lands at once (`relief.flush`) in `settleCarving()` (so before any new stroke, snapshot or world capture), `load()` and on hidden tabs (without scheduling a frame) and under reduced motion. Ground redraws while easing are throttled to every 33 ms. **Wet sheen:** cells that rise while under water are marked wet. Once dry, `writeWater` draws them as a dark sheen (`wet × 120` alpha) that fades by `WET_DRY` (0.01) per 30 ms tick, about 3 s. `state()` saves the **target** (`relief.target ?? heights`) without landing the motion: an earlier version flushed in `state()`, so the autosave 600 ms after every edit cut the heave short and hid the overshoot.
@@ -257,6 +258,7 @@ Work estimate: `(1 + Σ max(1, ceil(segmentLength × 2))) × (ceil(width × 1.5)
 - **Workspace:** 2D Map and 3D Terrain.
 - **Parchment view:** Map and Orbit render an ink chart on sharper paper folds. Raise, Lower and Land redraw the chart live. Contours controls elevation lines and shoreline echoes. Paint offers Hatch, Stipple, Woodland and Fine Line alongside all eleven materials, Forest and the three biome brushes. Materials use their own ink patterns and the biomes combine those patterns with the existing canopy coverage. The inks use existing Grass, Sand, Forest density and Loam channels respectively, so project files retain the edits without another schema change. The selected view controls Map artwork downloads.
 - **Views:** Terrain, Heightmap, Biomes (a visualization, not Minecraft biome data). Toggles include Grid, Contours, Water and Hill shading. In Terrain view, Hill shading includes soft valley occlusion from opposite pairs of elevations two and six cells away. The shared ground raster excludes water and diagnostic views from this effect. Sea level 10–150, default 62. World Settings also holds the height range: *Seabed floor* 0–120 (default 20) and *Highest peak* 100–255 (default 190), at least 30 apart; changes are undoable and saved. **Smooth spikes** runs `removeSpikes` over the whole map in one undoable step (refused while Relief is hidden or locked; says so when nothing matches). On the user's Evergreen Island it changed 216 cells (0.33%); on a freshly generated island it changes about 11 (the summit crease).
+- **Cast shadows.** In `landscape.mjs`, `castShadowRow` blends adjacent shadow rays with weights 1:2:1. Only cast shadows get this filter. Extend partial updates 47 columns right and 23 rows down so editing a peak also clears its last shadow. For a dotted diagonal across sand, compare Hill shading on and off and check Heightmap for actual elevation changes. See `tests/cast-shadow.test.mjs`.
 - **Close zoom:** in Terrain view, world-aligned shader detail for stone, ground and canopy fades in, hill shading adds nearby occlusion, and WebGL 3D adds distance haze (`terrain-detail.mjs`). Screen-space only; exports and saved data are unchanged.
 - **Layers** (rows appear only when relevant): Surface, Relief (`elevation`), Forests, River water (`rivers`), legacy Landmarks, legacy Drawings. Hidden or locked layers are protected from editing. River creation also needs Relief visible and unlocked.
 
@@ -509,7 +511,7 @@ Open `http://localhost:8000/app/pocket.html?first` for the front page, or `/app/
 
 ### Tests
 
-616 tests in `tests/`, for Studio, Pocket and the front page (Node unit tests plus jsdom interaction tests with stubbed canvas). They verify data, events, history and rendering logic, not GPU pixels, PNG encoding, touch, or perceived quality. Notes:
+639 tests in `tests/`, for Studio, Pocket and the front page (Node unit tests plus jsdom interaction tests with stubbed canvas). They verify data, events, history and rendering logic, not GPU pixels, PNG encoding, touch, or perceived quality. Notes:
 
 - `interactions.test.mjs` compares whole project states. A failing `deepEqual` on large arrays can exhaust memory and kill the process instead of printing a diff; run the file alone with `node --test --test-reporter=spec tests/interactions.test.mjs` to find the test.
 - Studio's brushes work for as long as they are held, so a test page needs a clock it can turn: `tests/support/page-clock.mjs`. jsdom only prints errors thrown in a page's own handlers; `pageErrors` there collects them so that a test can fail on them.
@@ -533,7 +535,7 @@ Also run `node --check` on changed modules and `git diff --check`.
 
 **Merging to `main` publishes to https://landwright.vercel.app/ at once**, so merge only what may go live. Before merging a release PR:
 
-- Set the version in Studio's footer (`app/studio.html`), `desktop/package.json` and `desktop/package-lock.json`. A desktop test checks that they match. Current value: `2.22.3`. Documentation-only changes need no bump.
+- Set the version in Studio's footer (`app/studio.html`), `desktop/package.json` and `desktop/package-lock.json`. A desktop test checks that they match. Current value: `2.22.7`. Documentation-only changes need no bump.
 - Check help text, tutorial and KB against the implemented controls.
 
 After merging, find the production deployment for the exact merge commit, wait until it is ready, then load the live site and check the front page, Pocket, Studio and its footer. A merge is not a check. To roll back, restore the previous production deployment in Vercel, then revert the faulty commits through a PR; note any schema implications for files saved by the newer version.
@@ -571,7 +573,7 @@ Open UI items from reviews (not yet assigned):
 Process items:
 
 - Add a GitHub Actions workflow that runs `npm test` on pull requests.
-- Publish a desktop release for v2.22.3 if the user wants one (§2). It is the first with Studio in it; the published one, `desktop-v2.18.7` (December 7, 2026), is older.
+- A separate desktop release of v2.22.7 remains optional. A web deployment does not publish a desktop installer.
 - Run the River stroke profile in full on Studio when the visual pass goes on (§9): its committed numbers are from before Studio.
 
 Open pull requests (December 29, 2026):

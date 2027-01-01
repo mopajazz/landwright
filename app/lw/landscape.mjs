@@ -10,6 +10,28 @@ function rand(){seed=seed*16807%2147483647;return seed/2147483647}
 const field=Float32Array.from({length:65536},rand)
 export function noise(x,y){let i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j;u*=u*(3-2*u);v*=v*(3-2*v);let a=(i+j*256)&65535;return mix(mix(field[a],field[a+1&65535],u),mix(field[a+256&65535],field[a+257&65535],u),v)}
 
+// Sun rays advance two columns per row. Blend adjacent rays in a
+// 1:2:1 ratio so even a one-cell peak covers the spaces between steps.
+// Filter only cast shadows, keeping slope light and terrain detail crisp.
+export function castShadowRow(bed,y,left,right,out){
+ const limit=Math.min(y,23)
+ let prev=0,center=0
+ for(let x=left-1;x<=right+1;x++){
+  const column=clamp(x,0,N-1),i=y*N+column,h=bed[i],end=Math.min(limit,column>>1)
+  let shade=0
+  for(let d=1;d<=end;d++){
+   const rise=bed[i-d*(N+2)]-h
+   if(rise*.1625>.72*d){
+    shade=Math.max(shade,rise*.1625/d-.72)
+    if(shade>=1/3)break
+   }
+  }
+  const next=Math.min(1,shade*3)
+  if(x>left)out[x-1]=(prev+2*center+next)*.25
+  prev=center;center=next
+ }
+}
+
 // One instance per WebGL context. The editor owns the terrain and camera.
 export function createLandscape(g){
 let sea=62,bed,paint,baseCoat,coverage,extraCoats,forestField,bare,source,stroke,cam,W,H,D,viewID,step,hover,radius,mode,choices,special,still,dirty,hand
@@ -115,43 +137,61 @@ vec3 region(ivec2 cell,float h){
   }
   return col;
 }
-// Reconstruct the edge with a quadratic B-spline. Limit the influence of
-// high cliffs on shallow water. Dry hollows count as land, even below sea.
-// Only Studio supplies levels. Pocket keeps its existing shader path.
-float seaMargin(vec2 p,float fallback){
- ivec2 cell=ivec2(floor(p+.5));
- vec2 f=p-vec2(cell);
- vec2 lo=.5*(.5-f)*(.5-f),hi=.5*(.5+f)*(.5+f);
- vec3 wx=vec3(lo.x,.75-f.x*f.x,hi.x),wy=vec3(lo.y,.75-f.y*f.y,hi.y);
+// Cubic B-spline weights in world space. A slanted shore spans two
+// samples on each side, including where the dry and wet beds are flat.
+vec4 shoreWeights(float f){
+ float g=1.-f;
+ return vec4(g*g*g,4.-6.*f*f+3.*f*f*f,4.-6.*g*g+3.*g*g*g,f*f*f)/6.;
+}
+float seaMargin(vec2 p,float fallback,out float support){
+ ivec2 cell=ivec2(floor(p));
+ vec2 f=fract(p);
+ vec4 wx=shoreWeights(f.x),wy=shoreWeights(f.y);
  float sum=0.,wet=0.;
- for(int j=0;j<3;j++)for(int i=0;i<3;i++){
+ for(int j=0;j<4;j++)for(int i=0;i<4;i++){
   ivec2 q=clamp(cell+ivec2(i-1,j-1),ivec2(0),ivec2(255));
   float z=texelFetch(map,q,0).x;
   float level=texelFetch(levels,q,0).r;
   float weight=wx[i]*wy[j];
-  bool seaWater=z<seaLevel&&level>z&&abs(level-seaLevel)<.12;
+  // Measure water against the bed at each sample. A flat beach can
+  // have wet and dry samples at exactly the same terrain elevation.
+  float coverage=smoothstep(-.6,.08,level-z);
   float depth=clamp(abs(z-seaLevel),.82,1.08);
-  sum+=(seaWater?-depth:depth)*weight;
-  if(seaWater)wet+=weight;
+  sum+=(1.-2.*coverage)*depth*weight;
+  wet+=coverage*weight;
  }
  // Keep the interior continuously wet even when the floor is only one
  // block below sea level. Retain the real depth away from the edge.
  float interior=min(fallback,-1.);
+ // Keep one-cell diagonal channels visible where the spline averages
+ // wet and dry samples. Leave solid land and open water unchanged.
+ if(styleID==1)sum-=.28*4.*wet*(1.-wet);
  float wetSide=mix(sum,interior,smoothstep(.88,1.,wet));
- return mix(fallback,wetSide,smoothstep(.0,.13,wet));
+ support=smoothstep(0.,.14,wet);
+ return wetSide;
 }
 void main(){
  vec2 p=pt.xy;
  float h=pt.z-waterline;
  // Disturb only the visible margin. Keep the variation fixed in world space.
- float ocean=localWater?1.-smoothstep(.01,.12,abs(waterline-seaLevel)):0.;
+ float ocean=localWater?1.-smoothstep(.12,1.1,abs(waterline-seaLevel)):0.;
  float bank=localWater?max(ocean,smoothstep(.0,.5,waterline-seaLevel)):0.;
  // Keep the actual elevation for the mesh, contours and brush hit surface.
  // Limit the extra texture reads to the visible coastal strip at close zoom.
  float closeUp=1.-smoothstep(.16,.45,length(fwidth(p)));
- float coast=ocean*closeUp*smoothstep(-4.,-2.,h)*(1.-smoothstep(12.,24.,h));
+ // Dry samples carry a deliberately lowered waterline. Using that
+ // interpolated value to gate the filter exposes the triangles along
+ // shallow shores. Use the bed to include both sides of the waterline.
+ float beach=localWater&&styleID==1?1.-smoothstep(1.5,3.,abs(pt.z-seaLevel)):0.;
+ float coast=max(ocean,beach)*closeUp*smoothstep(-4.,-2.,h)*(1.-smoothstep(12.,24.,h));
  float margin=h;
- if(coast>0.)margin=mix(h,seaMargin(p,h),coast);
+ if(coast>0.){
+  float support;
+  float filtered=seaMargin(p,h,support);
+  coast*=support;
+  margin=mix(h,filtered,coast);
+  bank=max(bank,coast);
+ }
  // In Orbit the silhouette belongs to the mesh. Never project water
  // up a vertical bank or expose the bed beneath the flat water plane.
  if(styleID==0&&coast>0.)margin=clamp(margin,h-.18,h+.18);
@@ -556,7 +596,7 @@ function drawEdge(){
 g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ELEMENT_ARRAY_BUFFER,indices,g.STATIC_DRAW)
 g.enable(g.DEPTH_TEST);g.bindTexture(g.TEXTURE_2D,g.createTexture())
 for(let a of [g.TEXTURE_MIN_FILTER,g.TEXTURE_MAG_FILTER])g.texParameteri(g.TEXTURE_2D,a,g.NEAREST)
-const tex=new Float32Array(L*4)
+const tex=new Float32Array(L*4),shadows=new Float32Array(N)
 land.use()
 g.activeTexture(g.TEXTURE4);g.bindTexture(g.TEXTURE_2D,g.createTexture())
 g.texStorage2D(g.TEXTURE_2D,1,g.R32F,side,side)
@@ -684,20 +724,20 @@ function upload(){
   }
   if(right<0)return
   left=Math.max(0,left-6);topRow=Math.max(0,topRow-6)
-  right=Math.min(255,right+46);bottomRow=Math.min(255,bottomRow+23)
+  right=Math.min(255,right+47);bottomRow=Math.min(255,bottomRow+23)
  }
  const width=right-left+1,height=bottomRow-topRow+1
  elevations()
  if(step===2)reliefPending=true
  else if(!reliefPending)sendRelief(left,topRow,width,height)
  if(refreshMaterials)layers.fill(0)
- for(let row=topRow;row<=bottomRow;row++)for(let i=row*N+left;i<=row*N+right;i++){
+ for(let row=topRow;row<=bottomRow;row++){
+ castShadowRow(bed,row,left,right,shadows)
+ for(let i=row*N+left;i<=row*N+right;i++){
  let h=bed[i],x=i%256,y=i>>8,dx=(bed[i+(x<255?1:0)]-bed[i-(x?1:0)])*.1625,dy=(bed[i+(y<255?256:0)]-bed[i-(y?256:0)])*.1625
  let slope=Math.sqrt(dx*dx+dy*dy),light=.46+.76*Math.max(0,(.74*dx+.32*dy+.6)/Math.sqrt(1+slope*slope))
- let shade=0
- for(let k=2;k<=Math.min(x,y*2,46);k+=2)shade=Math.max(shade,(bed[i-k*129]-h)*.325/k-.72)
  const before=[tex[i*4],tex[i*4+2],cover[i*4+2],cover[i*4+3]]
- tex[i*4]=h;tex[i*4+1]=light*(1-.46*clamp(shade*3))
+ tex[i*4]=h;tex[i*4+1]=light*(1-.46*shadows[x])
  const code=paint[i],m=(code>>8)&255,v=(code&255)/255,zone=(code>>16)&15
  const under=baseCoat[i],lower=under&0xffffff,top=code?coverage[i]:0,bottom=under>>>24
  if(refreshMaterials){pigment(i,code,top);pigment(i,lower,bottom)}
@@ -730,6 +770,7 @@ function upload(){
   if(x>touched.x1)touched.x1=x
   if(y<touched.y0)touched.y0=y
   if(y>touched.y1)touched.y1=y
+ }
  }
  }
  if(refreshMaterials){
