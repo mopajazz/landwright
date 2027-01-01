@@ -1,3 +1,4 @@
+import {readTraces} from 'lw/traces.mjs';
 import {dims,WIDEST} from 'lw/grid.mjs';
 import {DEFAULT_FLOOR,DEFAULT_CEILING,validHeightRange} from 'lw/terrain.mjs';
 import {MAX_WATER_DROPS} from 'lw/water-dropper.mjs';
@@ -9,7 +10,7 @@ import {validShape} from 'lw/shapes.mjs';
 export const isWorldSize = size => [128, 192, 256, 512].includes(size);
 // Worlds of other sizes (schema 11).
 export const isWorldDims = (w, h) => [w, h].every(v => Number.isInteger(v) && v >= 16 && v <= WIDEST);
-export const defaultLayers=()=>({surface:{visible:true,locked:false},landmarks:{visible:true,locked:false},shapes:{visible:true,locked:false},elevation:{visible:true,locked:false},rivers:{visible:true,locked:false},forests:{visible:true,locked:false}});
+export const defaultLayers=()=>({traces:{visible:true,locked:false},surface:{visible:true,locked:false},landmarks:{visible:true,locked:false},shapes:{visible:true,locked:false},elevation:{visible:true,locked:false},rivers:{visible:true,locked:false},forests:{visible:true,locked:false}});
 export function brushDelta(e){if(typeof e.deltaY==='number')return e.shiftKey?(e.deltaY<0?1:e.deltaY>0?-1:0):0;let key=e.key?.toLowerCase();return key==='w'?(e.shiftKey?10:1):key==='s'?-(e.shiftKey?10:1):0;}
 export const resizeBrush=(size,delta)=>Math.max(4,Math.min(120,size+delta));
 export function normalizeProject(s,n){
@@ -41,5 +42,5 @@ export function normalizeProject(s,n){
  const surfaceCharacter=s.surfaceCharacter===undefined||s.surfaceCharacter===''?undefined:s.surfaceCharacter;if(surfaceCharacter!==undefined)decodeCharacter(surfaceCharacter,n);
  const floor=s.floor??DEFAULT_FLOOR,ceiling=s.ceiling??DEFAULT_CEILING;if(!validHeightRange(floor,ceiling))bad();
 const springs=s.springs??[];if(!Array.isArray(springs)||springs.length>64||!springs.every(e=>Array.isArray(e)&&(e.length===2||e.length===3)&&Number.isInteger(e[0])&&e[0]>=0&&e[0]<cells&&finite(e[1],Number.MIN_VALUE,100)&&(e.length===2||finite(e[2],0,2))))bad();
-return{version:gw!==gh||s.version>=11?11:s.version>=10?10:9,floor,ceiling,...(springs.length?{springs:springs.map(e=>e.slice())}:{}),...(pouredWater.length?{pouredWater:pouredWater.map(entry=>entry.slice())}:{}),...(waterDrops.length?{waterDrops:waterDrops.map(({cell,level})=>({cell,level}))}:{}),surfaceMaterials,...(surfaceCharacter?{surfaceCharacter}:{}),forest:[...forest],routes:structuredClone(routes),size:gw===gh?gw:{w:gw,h:gh},width:gw,height:gh,...(['a4','a3','letter'].includes(s.paper)?{paper:s.paper}:{}),name:String(s.name||'Untitled world').slice(0,80),heights:[...s.heights],paint:[...s.paint],paintColors,paintAlpha,sea:s.sea,water:s.water!==false,shade:s.shade!==false,marks:marks.filter(m=>m.type!=='town').map(m=>({type:m.type,x:m.x,y:m.y,size:m.size,opacity:m.opacity??1})),shapes:structuredClone(shapes),layers};
+return{traces:readTraces(s.traces??[],gw,gh),version:gw!==gh||s.version>=11?11:s.version>=10?10:9,floor,ceiling,...(springs.length?{springs:springs.map(e=>e.slice())}:{}),...(pouredWater.length?{pouredWater:pouredWater.map(entry=>entry.slice())}:{}),...(waterDrops.length?{waterDrops:waterDrops.map(({cell,level})=>({cell,level}))}:{}),surfaceMaterials,...(surfaceCharacter?{surfaceCharacter}:{}),forest:[...forest],routes:structuredClone(routes),size:gw===gh?gw:{w:gw,h:gh},width:gw,height:gh,...(['a4','a3','letter'].includes(s.paper)?{paper:s.paper}:{}),name:String(s.name||'Untitled world').slice(0,80),heights:[...s.heights],paint:[...s.paint],paintColors,paintAlpha,sea:s.sea,water:s.water!==false,shade:s.shade!==false,marks:marks.filter(m=>m.type!=='town').map(m=>({type:m.type,x:m.x,y:m.y,size:m.size,opacity:m.opacity??1})),shapes:structuredClone(shapes),layers};
 }

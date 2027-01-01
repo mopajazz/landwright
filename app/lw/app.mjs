@@ -1,3 +1,4 @@
+import {renderTraces,links,distance,kinds,limit} from 'lw/traces.mjs';
 import {studioLandscape,overhead} from 'lw/studio-landscape.mjs'
 const landscape=studioLandscape()
 let breeze
@@ -282,6 +283,107 @@ function scheduleFrame(){frameRequested=true;requestFrame();}
 // One palette, grouped by what is being painted (paint-palette.mjs). Selection
 // state is applied by selectTool().
 $('palette').innerHTML=paletteMarkup({materials:EARTHEN_MATERIALS,biomes:BIOME_BRUSHES});
+let traces=[],traceKind=null,traceSeed=0,traceStroke=null,traceShift=false,network=null;
+const tracing=()=>tool==='paint'&&!!traceKind;
+const traceRow=document.createElement('div');
+traceRow.className='paint-group';
+traceRow.innerHTML='<span class="paint-group-title">Traces</span><span class="paint-swatches"></span>';
+$('palette').append(traceRow);
+for(const kind of kinds){
+ const btn=document.createElement('button');
+ btn.type='button';btn.dataset.trace=kind;btn.dataset.tip='Click to place · Drag to repeat';btn.setAttribute('aria-label',kind);
+ const icon=document.createElement('canvas');icon.width=icon.height=80;icon.className='swatch';
+ const c=icon.getContext('2d');c.fillStyle='#88915f';c.fillRect(0,0,80,80);
+ renderTraces(c,[{x:0,y:0,kind,angle:-.28,size:60,seed:0}],(x,y,z)=>({x:40+x,y:53+y*.65-z*.75}),0,.7);
+ btn.append(icon);traceRow.lastChild.append(btn);
+ btn.onclick=()=>{traceKind=kind;biomeBrush=null;inkSelected=false;selectTool('paint');scheduleFrame()};
+}
+const tracePanel=document.createElement('div');
+tracePanel.id='trace-options';tracePanel.hidden=true;
+tracePanel.innerHTML=`<label>Size <output id="trace-size-out">12</output><input id="trace-size" type="range" min="4" max="26" value="12"></label>
+<label>Density <output id="trace-density-out">55%</output><input id="trace-density" type="range" min="0" max="100" value="55"></label>
+<label>Rotation <output id="trace-angle-out">0°</output><input id="trace-angle" type="range" min="0" max="345" step="15" value="0"></label>
+<label><input type="checkbox" id="trace-align"> Follow slope</label>
+<div><button id="trace-vary">Variation 1</button> <button id="trace-erase" aria-pressed="false">Erase</button></div>
+<p>Drag empty ground to paint.<br>Drag a trace to move it.<br>Shift to erase · Shift + wheel to turn</p>`;
+$('palette').after(tracePanel);
+const traceStyle=document.createElement('style');
+traceStyle.textContent='#trace-options{margin-top:10px;border-top:1px solid var(--border);padding-top:6px}#trace-options label{display:block;font-size:11px;margin:6px 0}#trace-options output{float:right;color:var(--accent)}#trace-options input[type=range]{display:block;width:100%;margin:4px 0}#trace-options button{padding:5px 8px;background:var(--surface);border:1px solid var(--border);border-radius:5px}#trace-options button[aria-pressed=true]{color:#ef9b80;border-color:currentColor}#trace-options p{font-size:11px;line-height:1.5;color:var(--secondary);margin:6px 0}';
+document.head.append(traceStyle);
+for(const [id,suffix] of [['size',''],['density','%'],['angle','°']]){
+ const input=$('trace-'+id);
+ input.oninput=()=>{$('trace-'+id+'-out').value=input.value+suffix;scheduleFrame()};
+}
+$('trace-vary').onclick=()=>{traceSeed=(traceSeed+1)%5;$('trace-vary').textContent='Variation '+(traceSeed+1);scheduleFrame()};
+const removing=()=>traceShift||$('trace-erase').getAttribute('aria-pressed')==='true';
+$('trace-erase').onclick=()=>{$('trace-erase').setAttribute('aria-pressed',String($('trace-erase').getAttribute('aria-pressed')!=='true'));scheduleFrame()};
+function imprint({x,y},index=0){
+ const size=+$('trace-size').value,seed=(traceSeed+index)%65536;
+ let angle=+$('trace-angle').value*Math.PI/180;
+ if($('trace-align').checked){
+  const z=(u,v)=>sampleTerrain(u,v,heights,sea,false,G);
+  const a=z(x-1,y)-z(x+1,y),b=z(x,y-1)-z(x,y+1);
+  if(Math.hypot(a,b)>.05)angle+=Math.atan2(-a,b);
+ }
+ if(index&&traceKind==='Cottage')angle+=.18*Math.sin(seed*23);
+ return {kind:traceKind,x,y,size,angle:angle%(2*Math.PI),seed};
+}
+function dabTrace(p){
+ const m=imprint(p,traceStroke.count);
+ if(!(p.x>=0&&p.y>=0&&p.x<N&&p.y<H))return;
+ const erase=removing();
+ let hit;
+ if(erase){
+  let d=Infinity;
+  for(const t of traces){const gap=distance(t,p);if(gap<d&&gap<=.54*t.size){hit=t;d=gap}}
+  if(!hit)return;
+ }else{
+  const r=m.size*.55;
+  if(Math.min(m.x,m.y,N-1-m.x,H-1-m.y)<r)return;
+  if(traces.length>=limit){if(!traceStroke.warned)notify('This world has reached 500 traces.');traceStroke.warned=true;return}
+  if(traces.some(t=>distance(m,t)<.54*(t.size+m.size)))return;
+ }
+ if(!traceStroke.changed){snapshot();traceStroke.changed=true}
+ if(erase)traces.splice(traces.indexOf(hit),1);
+ else{traces.push(m);traceStroke.count++}
+ network=null;scheduleFrame();
+}
+function sweepTraces(from,to){
+ if(!from.hit||!to.hit)return;
+ const {moving,dx,dy}=traceStroke;
+ if(moving){
+  const x=to.x+dx,y=to.y+dy;
+  if(Math.min(x,y,N-1-x,H-1-y)<moving.size*.55||traces.some(t=>t!==moving&&distance(t,{x,y})<.54*(t.size+moving.size)))return;
+  if(!traceStroke.changed){snapshot();traceStroke.changed=true}
+  Object.assign(moving,{x,y});network=null;scheduleFrame();return;
+ }
+ const length=distance(from,to);
+ if(!length)return;
+ const gap=removing()?1:+$('trace-size').value*(2.9-.0175*+$('trace-density').value);
+ for(let d=gap-traceStroke.tail;d<=length;d+=gap){
+  if(d>0)dabTrace({x:from.x+(to.x-from.x)*d/length,y:from.y+(to.y-from.y)*d/length});
+ }
+ traceStroke.tail=(traceStroke.tail+length)%gap;
+}
+function finishTraces(){
+ if(!traceStroke)return false;
+ const changed=traceStroke.changed;
+ traceStroke=null;down=false;last=null;
+ if(changed){renderLayers();refresh();persist()}
+ scheduleFrame();return true;
+}
+function traceView(c,t,w,h,exporting=false){
+ if(!layers.traces.visible||view==='height')return;
+ const hover=!exporting&&tracing()&&!layers.traces.locked&&!spacePan&&!orbitPointer&&(!orbitMode||t)&&!down&&brushPosition?.hit?imprint(brushPosition):null;
+ if(!traces.length&&!hover)return;
+ const project=t?(x,y)=>({x:t.x+x*t.scale,y:t.y+y*t.scale}):
+  (x,y,z,m)=>projectTerrain(x,y,sampleTerrain(m.x,m.y,surfaceHeights,sea,false,G)+z/verticalScale(G),w,h,camera);
+ c.save();
+ if(t){c.beginPath();c.rect(t.x,t.y,N*t.scale,H*t.scale);c.clip()}
+ renderTraces(c,traces,project,t?0:camera.yaw,t?Math.PI/2:camera.pitch,hover,removing(),network??=links(traces));
+ c.restore();
+}
+
 attachSwatchTips($('palette-section'));
 
 function notify(s,action){if($('library')?.open){libraryToast(s,action);return;}$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(notify.t);notify.t=setTimeout(()=>$('toast').classList.remove('show'),2400)}
@@ -304,6 +406,16 @@ function updateSurface(){
  if(dampLand){keepOut=new Float32Array(bed.length).fill(-1);for(let y=win.y0,k=0;y<win.y1;y++)for(let x=win.x0;x<win.x1;x++,k++)if(isWet(y*N+x))keepOut[k]=bed[k]+1;}
  else keepOut=cut(habitat.riverWater);
  const made=buildWoodland({n,heights:bed,forest:cut(forest),sea,riverWater:keepOut,paths:cut(habitat.paths),shade:shade&&layers.elevation.visible});
+ // Clear the rendered canopy only. Hiding Traces brings back the painted forest.
+ if(layers.traces.visible)for(const m of traces){
+  const r=.54*m.size;
+  for(let y=Math.max(win.y0,Math.floor(m.y-r));y<Math.min(win.y1,m.y+r);y++)
+   for(let x=Math.max(win.x0,Math.floor(m.x-r));x<Math.min(win.x1,m.x+r);x++){
+    if(Math.hypot(x-m.x,y-m.y)>r)continue;
+    const i=(y-win.y0)*(win.x1-win.x0)+x-win.x0;
+    made.allowed[i]=made.coverage[i]=0;
+   }
+ }
  for(const key of ['coverage','allowed','light'])putBack(woodland[key],G,win,made[key],near);
  let top=bed;
  if(isParchment()){const ocean=new Uint8Array(bed.length);for(let y=win.y0,k=0;y<win.y1;y++)for(let x=win.x0;x<win.x1;x++,k++)ocean[k]=field.depth[y*N+x]>WET?1:0;top=parchmentRelief(bed,n,sea,water,ocean,cut(riverWater));}
@@ -373,7 +485,7 @@ function updateScaleBar(scale){
  mapScale.lastChild.nodeValue=blocks+(blocks===1?' block':' blocks');
 }
 function transform(){let w=map.clientWidth,h=map.clientHeight;let scale=Math.max(.05,Math.min((w-70)/N,(h-96)/H))*zoom;return{scale,x:(w-N*scale)/2+pan.x,y:(h-H*scale)/2+pan.y-4}}
-function draw(){namesPanel?.schedule();if(workspaceMode==='3d'){sceneDirty=true;scheduleFrame();return;}let w=map.clientWidth,h=map.clientHeight;ctx.clearRect(0,0,w,h);let t=transform();updateScaleBar(t.scale);if(!drawLandscape(ctx,w,h,t)){ctx.save();ctx.shadowColor='#0005';ctx.shadowBlur=36;ctx.drawImage(groundMap,t.x,t.y,N*t.scale,H*t.scale);ctx.restore();if(visibleForest())ctx.drawImage(forestMap,t.x,t.y,N*t.scale,H*t.scale);drawMapDetail(t,w,h);if(oceanVisible)ctx.drawImage(oceanMap,t.x,t.y,N*t.scale,H*t.scale);if(visibleForest())drawCrowns(t,w,h);}if(layers.shapes.visible&&view!=='height'){ctx.save();ctx.translate(t.x,t.y);ctx.scale(t.scale,t.scale);ctx.beginPath();ctx.rect(0,0,N,H);ctx.clip();for(let shape of drawings)drawShape(ctx,shape);ctx.restore();}if(layers.landmarks.visible&&view!=='height'){ctx.save();ctx.translate(t.x,t.y);ctx.scale(t.scale,t.scale);for(let m of marks)drawLandmark(ctx,m);ctx.restore();}ctx.strokeStyle='#84988045';ctx.strokeRect(t.x,t.y,N*t.scale,H*t.scale);if(grid){ctx.strokeStyle='#dae5c62a';ctx.lineWidth=.5;for(let i=0;i<=N;i+=16){ctx.beginPath();ctx.moveTo(t.x+i*t.scale,t.y);ctx.lineTo(t.x+i*t.scale,t.y+H*t.scale);ctx.stroke()}for(let i=0;i<=H;i+=16){ctx.beginPath();ctx.moveTo(t.x,t.y+i*t.scale);ctx.lineTo(t.x+N*t.scale,t.y+i*t.scale);ctx.stroke()}}const project=p=>({x:t.x+p.x*t.scale,y:t.y+p.y*t.scale});drawRoutePreview(ctx,project);drawAimedLine(ctx,project);$('zoomtext').textContent=Math.round(zoom*100)+'%';terrainPreview?.schedule();}
+function draw(){namesPanel?.schedule();if(workspaceMode==='3d'){sceneDirty=true;scheduleFrame();return;}let w=map.clientWidth,h=map.clientHeight;ctx.clearRect(0,0,w,h);let t=transform();updateScaleBar(t.scale);if(!drawLandscape(ctx,w,h,t)){ctx.save();ctx.shadowColor='#0005';ctx.shadowBlur=36;ctx.drawImage(groundMap,t.x,t.y,N*t.scale,H*t.scale);ctx.restore();if(visibleForest())ctx.drawImage(forestMap,t.x,t.y,N*t.scale,H*t.scale);drawMapDetail(t,w,h);if(oceanVisible)ctx.drawImage(oceanMap,t.x,t.y,N*t.scale,H*t.scale);if(visibleForest())drawCrowns(t,w,h);}if(layers.shapes.visible&&view!=='height'){ctx.save();ctx.translate(t.x,t.y);ctx.scale(t.scale,t.scale);ctx.beginPath();ctx.rect(0,0,N,H);ctx.clip();for(let shape of drawings)drawShape(ctx,shape);ctx.restore();}if(layers.landmarks.visible&&view!=='height'){ctx.save();ctx.translate(t.x,t.y);ctx.scale(t.scale,t.scale);for(let m of marks)drawLandmark(ctx,m);ctx.restore();}traceView(ctx,t,w,h);ctx.strokeStyle='#84988045';ctx.strokeRect(t.x,t.y,N*t.scale,H*t.scale);if(grid){ctx.strokeStyle='#dae5c62a';ctx.lineWidth=.5;for(let i=0;i<=N;i+=16){ctx.beginPath();ctx.moveTo(t.x+i*t.scale,t.y);ctx.lineTo(t.x+i*t.scale,t.y+H*t.scale);ctx.stroke()}for(let i=0;i<=H;i+=16){ctx.beginPath();ctx.moveTo(t.x,t.y+i*t.scale);ctx.lineTo(t.x+N*t.scale,t.y+i*t.scale);ctx.stroke()}}const project=p=>({x:t.x+p.x*t.scale,y:t.y+p.y*t.scale});drawRoutePreview(ctx,project);drawAimedLine(ctx,project);$('zoomtext').textContent=Math.round(zoom*100)+'%';terrainPreview?.schedule();}
 function composeSurface(canvasFallback=false){
  const resolution=Math.max(1024,N*4),rows=Math.round(resolution*H/N);
  if(combined.width!==resolution||combined.height!==rows){combined.width=resolution;combined.height=rows;}
@@ -441,7 +553,7 @@ function brushMark(p){
  return {r,scattered,line:brushOutline(brush,r,relief,p.x,p.y),patches:scattered?brushPatches(G,brush,r,relief,p.x,p.y):[]};
 }
 function draw2DBrush(){
- const mark=$('brush'),p=brushPosition,hidden=!p||workspaceMode==='3d'||isRouteTool()||spacePan||last?.pan;
+ const mark=$('brush'),p=brushPosition,hidden=tracing()||!p||workspaceMode==='3d'||isRouteTool()||spacePan||last?.pan;
  mark.style.display=hidden?'none':'block';
  if(hidden)return;
  const {r,scattered,line,patches}=brushMark(p),wide=2*r*transform().scale,near=v=>v.toFixed(2);
@@ -453,7 +565,7 @@ function draw2DBrush(){
  // A cell is drawn from its corner here, half a cell off its middle.
  mark.querySelector('.patches').setAttribute('d',patches.map(shape=>path(shape.map(q=>({x:q.x+.5-p.x,y:q.y+.5-p.y})))).join(''));
 }
-function draw3DBrush(){
+function draw3DBrush(){if(tracing())return;
  if(!brushPosition?.hit||spacePan||orbitPointer||isRouteTool()||orbitMode)return;
  const w=mini.clientWidth,h=mini.clientHeight,{x,y}=brushPosition,{scattered,line,patches}=brushMark(brushPosition);
  const trace=points=>{
@@ -524,7 +636,7 @@ function renderFrame(time){
  if(renderer)renderer.draw(w,h,camera,shade&&layers.elevation.visible&&!isParchment());
  else{renderTerrain(mc,w,h,surfaceHeights,i=>[fallbackPixels[i*4],fallbackPixels[i*4+1],fallbackPixels[i*4+2]],sea,false,camera,orbitPointer?6:3,orbitPointer||view!=='terrain'&&!isParchment()&&!visibleForest()?null:{image:combined,mask:new Float32Array(N*H).fill(1)});drawProjectedOverlays(w,h);}
  }
- draw3DBrush();const project=p=>projectTerrain(p.x,p.y,sampleTerrain(p.x,p.y,surfaceHeights,sea,false,G)+.5,w,h,camera);drawRoutePreview(mc,project);drawAimedLine(mc,project);
+ traceView(mc,null,w,h);draw3DBrush();const project=p=>projectTerrain(p.x,p.y,sampleTerrain(p.x,p.y,surfaceHeights,sea,false,G)+.5,w,h,camera);drawRoutePreview(mc,project);drawAimedLine(mc,project);
  let duration=performance.now()-started,delta=time-lastFrameTime;if(lastFrameTime&&delta>0&&delta<200&&(orbitPointer||down)){let fps=1000/delta;averageFps=averageFps?averageFps*.8+fps*.2:fps;}lastFrameTime=time;
  terrainPreview?.schedule();$('render-stats').textContent=(renderer?'GPU':'Canvas')+(averageFps?' · '+Math.round(averageFps)+' fps':'');$('render-stats').dataset.renderMs=duration.toFixed(2);$('render-stats').dataset.fps=averageFps.toFixed(1);$('render-stats').dataset.renderer=renderer?'webgl':'canvas';$('render-stats').dataset.fallbackReason=renderer?'':fallbackReason;$('render-stats').title=renderer?'WebGL rendering':'Canvas fallback: '+fallbackReason;
 }
@@ -537,7 +649,7 @@ function resize(){let d=Math.min(2,devicePixelRatio||1);for(let c of[map,mini,gl
 // that is still being aimed is left out.
 const savedBed=()=>aimedLine?.pre??relief.target??heights;
 const paintedMap=()=>({surfaceMaterials,surfaceCharacter,forest,paintColors,paintAlpha,paint});
-function state({exactHeights=false}={}){const pouredWater=savedPours(),bed=savedBed(),{surfaceMaterials,surfaceCharacter,forest,paintColors,paintAlpha,paint}=aimedLine?.painted??paintedMap(),character=encodeCharacter(surfaceCharacter);return{...encodeProjectMaterials(surfaceMaterials,paint),...(character?{surfaceCharacter:character}:{}),floor:heightFloor,ceiling:heightCeiling,...(springLog.length?{springs:springLog.map(({cell,rate})=>[cell,rate])}:{}),...(pouredWater.length?{pouredWater}:{}),...(waterDrops.length?{waterDrops:structuredClone(waterDrops)}:{}),forest:Array.from(forest,v=>Math.round(v*10000)/10000),routes:structuredClone(routes),...(N===H&&isWorldSize(N)?{size:N}:{version:11,size:N,width:N,height:H}),...(paper!=='square'?{paper}:{}),name:$('worldname').value,heights:exactHeights?Array.from(bed):Array.from(bed,v=>Math.round(v*1000)/1000),paint:Array.from(paint),paintColors:Array.from(paintColors),paintAlpha:Array.from(paintAlpha,v=>Math.round(v*10000)/10000),sea,water,shade,marks:marks.map(m=>({...m})),shapes:structuredClone(drawings),layers:structuredClone(layers)}}
+function state({exactHeights=false}={}){const pouredWater=savedPours(),bed=savedBed(),{surfaceMaterials,surfaceCharacter,forest,paintColors,paintAlpha,paint}=aimedLine?.painted??paintedMap(),character=encodeCharacter(surfaceCharacter);return{...encodeProjectMaterials(surfaceMaterials,paint),...(character?{surfaceCharacter:character}:{}),floor:heightFloor,ceiling:heightCeiling,...(springLog.length?{springs:springLog.map(({cell,rate})=>[cell,rate])}:{}),...(pouredWater.length?{pouredWater}:{}),...(waterDrops.length?{waterDrops:structuredClone(waterDrops)}:{}),forest:Array.from(forest,v=>Math.round(v*10000)/10000),routes:structuredClone(routes),...(N===H&&isWorldSize(N)?{size:N}:{version:11,size:N,width:N,height:H}),...(paper!=='square'?{paper}:{}),name:$('worldname').value,heights:exactHeights?Array.from(bed):Array.from(bed,v=>Math.round(v*1000)/1000),paint:Array.from(paint),paintColors:Array.from(paintColors),paintAlpha:Array.from(paintAlpha,v=>Math.round(v*10000)/10000),sea,water,shade,traces:structuredClone(traces),marks:marks.map(m=>({...m})),shapes:structuredClone(drawings),layers:structuredClone(layers)}}
 function persist(){modified=true;thumbDue=true;setSaveStatus('saving');clearTimeout(saveTimer);saveTimer=setTimeout(saveNow,600)}
 function snapshot(record){settleCarving();pushUndo(record??state({exactHeights:true}));}
 function pushUndo(record){
@@ -617,7 +729,7 @@ function paintBiome(from,to,radius,alpha,erase){
  });
 }
 
-function activeLayer(e){if(paintingBiome())return editable(layers.forests)?layers.forests:layers.surface;return layers[gestureTool(e)==='erase'?eraseTarget:tool==='paint'&&material===4?'forests':tool==='path'||tool==='paint'?'surface':tool==='river'?'rivers':'elevation'];}
+function activeLayer(e){if(tracing())return layers.traces;if(paintingBiome())return editable(layers.forests)?layers.forests:layers.surface;return layers[gestureTool(e)==='erase'?eraseTarget:tool==='paint'&&material===4?'forests':tool==='path'||tool==='paint'?'surface':tool==='river'?'rivers':'elevation'];}
 function usesOpacity(t=tool){return t==='paint'||t==='path';}
 // Shift with Paint can also remove whole things: rivers, and what older projects hold.
 const removesThings=e=>!paintingBiome()&&gestureTool(e)==='erase'&&!['surface','forests'].includes(eraseTarget);
@@ -903,6 +1015,7 @@ function restorePaint(){const now=paintedMap();for(const key in now)now[key].set
 // Shift turns Raise into Lower and painting into erasing, also halfway and while
 // the brush rests. The stroke then goes on from what is there.
 function turnBrush(shift){
+ if(tracing()&&traceShift!==shift){traceShift=shift;scheduleFrame()}
  if(aimedLine){
   if(aimedLine.shift!==shift&&drawsLine({shiftKey:shift})){aimedLine.shift=shift;aimedLine.pending=true;}
  }else if(sculptStroke&&sculptStroke.shift!==shift){
@@ -979,6 +1092,13 @@ map.onpointerdown=e=>{
  if(e.button===1||spacePan&&e.button===0){last.pan=true;document.body.classList.add('panning');return;}
  if(tool==='flatten'&&e.altKey&&e.button===0&&workspaceMode!=='3d'){down=false;pickFlattenTarget(last);last=null;return;}
  let layer=activeLayer(e);if(layer.locked||!layer.visible||(tool==='river'&&!waterTool()&&(layers.elevation.locked||!layers.elevation.visible))){notify(tool==='river'&&!waterTool()?'Show and unlock Relief and River water to carve a river.':layer.locked?'Unlock this layer to edit it.':'Show this layer to edit it.');down=false;return;}
+ if(tracing()){
+  if(view==='height'){down=false;last=null;notify('Switch out of Heightmap to place traces.');return}
+  traceShift=!!e.shiftKey;const moving=!removing()&&traces.find(t=>distance(t,last)<.48*t.size);
+  traceStroke={tail:0,count:0,changed:false,moving,dx:moving?moving.x-last.x:0,dy:moving?moving.y-last.y:0};
+  if(!moving)dabTrace(last);
+  return;
+ }
  if(fillingBasin()){editBasin(last,e.shiftKey);return;}
  if(droppingWater()){placeWaterDrop(last,e.shiftKey);return;}
  if(isRouteTool()){if(last.x<0||last.y<0||last.x>N-1||last.y>H-1){down=false;last=null;return;}(workspaceMode==='3d'?mini:map).focus({preventScroll:true});if(!routeDraft)routeDraft={type:tool,points:[]};appendRoutePoint(last);routeHover=null;updateRouteControls();draw();return;}
@@ -1000,6 +1120,7 @@ map.onpointerdown=e=>{
 map.onpointermove=e=>{
  if(touchMove(e))return;
  let p=pointer(e),t=transform();brushPosition=p;
+ if(tracing()){traceShift=!!e.shiftKey;scheduleFrame();if(traceStroke){sweepTraces(last,p);last=p;return}}
  draw2DBrush();
  let x=Math.floor(p.x),y=Math.floor(p.y);if(x>=0&&y>=0&&x<N&&y<H){let i=y*N+x;$('coords').textContent=`X: ${x}   Z: ${y}`;$('heightstatus').textContent=`Height: ${Math.round(heights[i])}`;cursorHeight(p,Math.round(heights[i]));$('terrainstatus').textContent=oceanSurface()&&field.depth[i]>WET?(heights[i]<sea?'Ocean':'Inland water'):oceanSurface()&&riverWater[i]>heights[i]+.01?'Inland water':forest[i]>.01?'Forest':paint[i]?materials[paint[i]-1][0]:'Grassland';}else $('cursor-height').hidden=true;
  turnBrush(e.shiftKey);
@@ -1014,9 +1135,9 @@ map.onpointermove=e=>{
   last=p;
  }
 };
-function end(event){if(aimedLine)finishLine(event);pouring=false;document.body.classList.remove('panning');if(isRouteTool()&&routeDraft){down=false;last=null;return;}const finishWoodland=down&&!last?.pan,legacyErase=down&&!last?.pan&&tool==='paint';finishCut();if(down&&!last?.pan)persist();down=false;last=null;paintStroke=null;sculptStroke=null;placeReleasedCreek();releaseSession();if(legacyErase||tool==='paint'&&material===4)renderLayers();if(finishWoodland){refresh(join(strokeBox,flowBox));flowBox=null;}}
-function cancelStroke(){if(aimedLine)cancelLine();pouring=false;document.body.classList.remove('panning');const finishWoodland=down&&!last?.pan,forestEdit=down&&tool==='paint';cancelRoute(false);finishCut();if(down&&!last?.pan)persist();down=false;last=null;paintStroke=null;sculptStroke=null;finishSession();if(forestEdit)renderLayers();if(finishWoodland){refresh(join(strokeBox,flowBox));flowBox=null;}draw();}
-map.onpointerup=e=>{if(!touchUp(e))end(e);};map.onpointercancel=e=>{if(touchUp(e))return;if(down&&!aimedLine)persist();cancelStroke();};map.onpointerleave=()=>{brushPosition=null;$('brush').style.display='none';$('cursor-height').hidden=true;};
+function end(event){if(finishTraces())return;if(aimedLine)finishLine(event);pouring=false;document.body.classList.remove('panning');if(isRouteTool()&&routeDraft){down=false;last=null;return;}const finishWoodland=down&&!last?.pan,legacyErase=down&&!last?.pan&&tool==='paint';finishCut();if(down&&!last?.pan)persist();down=false;last=null;paintStroke=null;sculptStroke=null;placeReleasedCreek();releaseSession();if(legacyErase||tool==='paint'&&material===4)renderLayers();if(finishWoodland){refresh(join(strokeBox,flowBox));flowBox=null;}}
+function cancelStroke(){if(finishTraces())return;if(aimedLine)cancelLine();pouring=false;document.body.classList.remove('panning');const finishWoodland=down&&!last?.pan,forestEdit=down&&tool==='paint';cancelRoute(false);finishCut();if(down&&!last?.pan)persist();down=false;last=null;paintStroke=null;sculptStroke=null;finishSession();if(forestEdit)renderLayers();if(finishWoodland){refresh(join(strokeBox,flowBox));flowBox=null;}draw();}
+map.onpointerup=e=>{if(!touchUp(e))end(e);};map.onpointercancel=e=>{if(touchUp(e))return;if(down&&!aimedLine)persist();cancelStroke();};map.onpointerleave=()=>{brushPosition=null;if(tracing())scheduleFrame();$('brush').style.display='none';$('cursor-height').hidden=true;};
 // The height under the cursor, shown beside it while a sculpt tool that cares about height is chosen (v2.19).
 // Flatten adds how far the ground is from its target. Alt + click with Flatten takes the target from the ground.
 const HEIGHT_TOOLS=['raise','lower','flatten'];
@@ -1057,6 +1178,7 @@ function changeZoom(z,anchor){
 }
 map.addEventListener('wheel',e=>{
  e.preventDefault();
+ if(e.shiftKey&&tracing()){const a=$('trace-angle');a.value=(+a.value+(e.deltaY>0?15:345))%360;a.oninput();return}
  if(e.shiftKey){adjustBrush(brushDelta(e));return;}
  if(e.deltaY)changeZoom(zoom*(e.deltaY>0?.9:1.1),pointer(e));
 },{passive:false});
@@ -1098,11 +1220,11 @@ function selectTool(t){namesPanel?.close();if(!['raise','lower','flatten'].inclu
  $('forest-settings').hidden=!(t==='paint'&&material===4&&!paintingBiome());$('palette-section').hidden=t!=='paint';
  $('ink-palette').hidden=!isParchment();
  $('ink-palette-label').hidden=!isParchment();
- const paintName=biomeBrush?.name??inkInHand()?.name??materials[material-1][0];
+ const paintName=traceKind??biomeBrush?.name??inkInHand()?.name??materials[material-1][0];
  const inked=!biomeBrush&&!!inkInHand();
  $('ink-name').textContent=inked?paintName:'';$('paint-name').textContent=inked?'':paintName;
  for(const button of document.querySelectorAll('[data-material]')){
-  const active=material===+button.dataset.material&&!biomeBrush&&button.hasAttribute('data-ink')===(isParchment()&&inkSelected);
+  const active=!traceKind&&material===+button.dataset.material&&!biomeBrush&&button.hasAttribute('data-ink')===(isParchment()&&inkSelected);
   button.setAttribute('aria-pressed',String(active));
   button.classList.toggle('selected',active);
  }
@@ -1114,11 +1236,22 @@ function selectTool(t){namesPanel?.close();if(!['raise','lower','flatten'].inclu
  syncCharacterDial();
  document.querySelectorAll('[data-tool]').forEach(b=>{b.classList.toggle('selected',b.dataset.tool===t);b.setAttribute('aria-pressed',b.dataset.tool===t);});
  $('toolhint').textContent=fillingBasin()?'Click to fill a basin · Shift-click to drain':droppingWater()?'Click or hold to pour · Shift-click to drain here':{raise:isParchment()?'Raise paper · ink follows the fold':'Raise terrain',lower:isParchment()?'Cut a valley · ink follows the fold':'Lower terrain',smooth:'Smooth terrain',flatten:'Flatten to target height',paint:(isParchment()?'Ink · ':'Paint ')+paintName,land:isParchment()?'Draw the coast · Shift cuts into the paper':'Shape coastline · Shift to remove land',path:'Lay a path · drag to paint the track',river:'Carve a river · drag and watch the water find its way'}[t];$('toolkeys').textContent=fillingBasin()?'Set fill depth in River settings':droppingWater()?'Set pour amount in River settings':isRouteTool()?'W/S route width · Shift + wheel resize · Scroll to zoom':straight&&takesLine(t)?`Drag to aim · ${isSculptTool(t)?'Hold still for more':'Release to finish'} · Esc cancels`:opposite[t]?`Hold to keep ${t==='raise'?'building':'digging'} · Shift ${opposite[t]}s · W/S brush size`:t==='flatten'?'D/E target · [ ] strength · W/S brush size':t==='paint'?[paintingBiome()?'Shift clears paint and trees':'Shift erases '+ERASES[eraseTarget],'W/S brush size','D/E opacity',!$('character-label').hidden?'[ ] '+MATERIAL_CHARACTER[material].name.toLowerCase():!$('forest-settings').hidden?'[ ] density':''].filter(Boolean).join(' · '):'W/S brush size · Shift + wheel resize · Scroll to zoom';map.style.cursor='crosshair';
+ tracePanel.hidden=!tracing();
+ for(const btn of traceRow.querySelectorAll('button')){
+  const active=btn.dataset.trace===traceKind;
+  btn.classList.toggle('selected',active);btn.setAttribute('aria-pressed',String(active));
+ }
+ if(tracing()){
+  for(const id of ['brush-controls','brush-settings','forest-settings','erase-settings','character-label','opacity-label'])$(id).hidden=true;
+  $('toolhint').textContent='Traces · '+traceKind;
+  $('toolkeys').textContent='Click to place · Drag to paint · Shift to erase';
+ }
+ scheduleFrame();
 }
 $('tools').onclick=e=>{let b=e.target.closest('[data-tool]');if(b)selectTool(b.dataset.tool)};function selectMaterialFrom(e){
  const button=e.target.closest('[data-material]');
  if(!button)return;
- inkSelected=button.hasAttribute('data-ink');
+ traceKind=null;inkSelected=button.hasAttribute('data-ink');
  biomeBrush=null;
  material=+button.dataset.material;
  eraseTarget=usualEraseTarget();
@@ -1128,7 +1261,7 @@ $('tools').onclick=e=>{let b=e.target.closest('[data-tool]');if(b)selectTool(b.d
 function selectBiomeFrom(e){
  const button=e.target.closest('[data-biome-brush]');
  if(!button)return false;
- biomeBrush=BIOME_BRUSHES.find(biome=>biome.key===button.dataset.biomeBrush);
+ traceKind=null;biomeBrush=BIOME_BRUSHES.find(biome=>biome.key===button.dataset.biomeBrush);
  selectTool(tool);
  return true;
 }
@@ -1171,7 +1304,7 @@ $('sea').oninput=()=>{sea=+$('sea').value;$('seaout').value=sea;field.relevel(he
 function download(blob,name){let url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}function slug(name=$('worldname').value){return String(name).replace(/[^a-z0-9 -]/gi,'').trim()||'world'}
 function canvasBlob(c,type='image/png'){return new Promise(resolve=>c.toBlob(resolve,type,.95))}
 function heightmapCanvas(project){const n=project.width??project.size,rows=project.height??project.size,c=document.createElement('canvas');c.width=n;c.height=rows;let cx=c.getContext('2d'),im=cx.createImageData(n,rows);for(let i=0;i<n*rows;i++){let v=Math.max(0,Math.min(255,Math.round(project.heights[i])));im.data.set([v,v,v,255],i*4)}cx.putImageData(im,0,0);return c}
-$('new').onclick=()=>{cancelRoute();$('newdialog').returnValue='';$('newdialog').showModal();};$('newdialog').addEventListener('close',()=>{const kind=$('newdialog').returnValue;if(kind!=='land'&&kind!=='water')return;const previous=captureCurrent();setWorldSize(CANVAS);paper='square';heights=startGround(kind);heightFloor=DEFAULT_FLOOR;heightCeiling=DEFAULT_CEILING;syncHeightRange();paint.fill(0);paintColors.fill(0);paintAlpha.fill(0);forest.fill(0);surfaceMaterials.fill(0);surfaceCharacter.fill(NEUTRAL_CHARACTER);marks=[];drawings=[];routes=[];waterDrops=[];springs=[];springLog=[];pourLog=new Float32Array(N*H);releases=[];pouring=false;lastFlowFrame=null;layers=defaultLayers();sea=62;water=true;shade=true;load({...state(),name:$('newname').value.trim()||'Untitled world'});$('worldname').value=$('newname').value.trim()||'Untitled world';$('infotitle').textContent=$('worldname').value;zoom=1;pan={x:0,y:0};camera={yaw:-.65,pitch:.65,zoom:1,panX:0,panY:0,size:G};refresh();adoptWorld(previous);});$('help').onclick=()=>$('helpdialog').showModal();$('worldname').onfocus=()=>{nameEditSnapshot=state({exactHeights:true});};$('worldname').onblur=()=>{nameEditSnapshot=null;};$('worldname').oninput=()=>{if(nameEditSnapshot){snapshot(nameEditSnapshot);nameEditSnapshot=null;}$('infotitle').textContent=$('worldname').value;persist()};
+$('new').onclick=()=>{cancelRoute();$('newdialog').returnValue='';$('newdialog').showModal();};$('newdialog').addEventListener('close',()=>{const kind=$('newdialog').returnValue;if(kind!=='land'&&kind!=='water')return;const previous=captureCurrent();setWorldSize(CANVAS);paper='square';heights=startGround(kind);heightFloor=DEFAULT_FLOOR;heightCeiling=DEFAULT_CEILING;syncHeightRange();paint.fill(0);paintColors.fill(0);paintAlpha.fill(0);forest.fill(0);surfaceMaterials.fill(0);surfaceCharacter.fill(NEUTRAL_CHARACTER);marks=[];traces=[];network=null;drawings=[];routes=[];waterDrops=[];springs=[];springLog=[];pourLog=new Float32Array(N*H);releases=[];pouring=false;lastFlowFrame=null;layers=defaultLayers();sea=62;water=true;shade=true;load({...state(),name:$('newname').value.trim()||'Untitled world'});$('worldname').value=$('newname').value.trim()||'Untitled world';$('infotitle').textContent=$('worldname').value;zoom=1;pan={x:0,y:0};camera={yaw:-.65,pitch:.65,zoom:1,panX:0,panY:0,size:G};refresh();adoptWorld(previous);});$('help').onclick=()=>$('helpdialog').showModal();$('worldname').onfocus=()=>{nameEditSnapshot=state({exactHeights:true});};$('worldname').onblur=()=>{nameEditSnapshot=null;};$('worldname').oninput=()=>{if(nameEditSnapshot){snapshot(nameEditSnapshot);nameEditSnapshot=null;}$('infotitle').textContent=$('worldname').value;persist()};
 function setWorldSize(n,rows=n){cancelRoute(false);if(!(rows===n?isWorldSize(n)||isWorldDims(n,rows):isWorldDims(n,rows)))throw Error('Invalid project');if(N!==n||H!==rows){surfaceBounds=null;uploadedSurfaceLayout=undefined;}N=n;H=rows;G=N===H?N:{w:N,h:H};pourLog=new Float32Array(N*H);springLog=[];releases=[];pouring=false;lastFlowFrame=null;basinFill=createBasinFill(G);basinState.clear();talusCache=null;field=createWaterField(G,{sea,calmSea:true});relief=createRelief(G);wet=new Float32Array(N*H);wetBox=null;riverWater=new Float32Array(N*H).fill(-1);camera.size=G;tiny.width=N;tiny.height=H;grainNoise=Float32Array.from({length:N*H},(_,i)=>(Math.sin(i*78.233)*43758.5453)%1*4);paint=new Uint8Array(N*H);paintColors=new Uint8ClampedArray(N*H*3);paintAlpha=new Float32Array(N*H);forest=new Float32Array(N*H);surfaceMaterials=new Uint8Array(N*H*MATERIAL_IDS.length);surfaceCharacter=new Uint8Array(N*H).fill(NEUTRAL_CHARACTER);surfaceBox=pictureBox=waterBox=whole(G);strokeBox=flowBox=reliefBox=null;brushPosition=null;}
 // keepWater (undo/redo): if the restored state has the same ground and water
 // sources, the water stays as it is. Otherwise it is re-derived as on reopening:
@@ -1181,7 +1314,7 @@ function load(input,{keepWater=false}={}){let s=normalizeProject(input);session=
  const same=kept&&kept.sources===JSON.stringify([savedPours(),waterDrops])&&kept.bed.length===heights.length&&kept.bed.every((v,i)=>Math.abs(v-heights[i])<.0006);
  if(same){field=kept.field;field.relevel(heights,sea);springs=kept.springs.filter(a=>springLog.some(b=>b.cell===a.cell));}
  else{field.relevel(heights,sea);field.fillSea(heights);queueRefill();}
- shade=s.shade;marks=s.marks;layers=s.layers;$('worldname').value=s.name;$('infotitle').textContent=s.name;$('sea').value=sea;$('seaout').value=sea;for(let id of['water','shade']){let v=id==='water'?water:shade;$(id).classList.toggle('on',v);$(id).setAttribute('aria-pressed',v);}renderLayers();}
+ shade=s.shade;marks=s.marks;traces=s.traces;network=null;layers=s.layers;$('worldname').value=s.name;$('infotitle').textContent=s.name;$('sea').value=sea;$('seaout').value=sea;for(let id of['water','shade']){let v=id==='water'?water:shade;$(id).classList.toggle('on',v);$(id).setAttribute('aria-pressed',v);}renderLayers();}
 $('open').onclick=()=>$('file').click();
 $('file').onchange=async()=>{
  const file=$('file').files[0];
@@ -1225,15 +1358,15 @@ if(['BracketLeft','BracketRight'].includes(e.code)||['[',']','{','}'].includes(e
  slider.oninput();
  return;
 }
-if(['d','e'].includes(e.key.toLowerCase())){if(e.altKey)return;if(tool==='flatten'){e.preventDefault();const step=e.shiftKey?10:1;$('target').value=Math.max(+$('target').min,Math.min(+$('target').max,+$('target').value+(e.key.toLowerCase()==='d'?-step:step)));$('target').oninput();draw();}else if(['raise','lower','smooth'].includes(tool)||(tool==='river'&&!waterTool())){e.preventDefault();nudgeSlider(tool==='river'?'wand-depth':'strength',e.key.toLowerCase()==='d'?-1:1,e.shiftKey);draw();}else if(usesOpacity()){e.preventDefault();$('opacity').value=Math.max(0,Math.min(100,+$('opacity').value+(e.key.toLowerCase()==='d'?-5:5)));$('opacity').oninput();draw();}return;}if(e.key==='Escape'){cancelStroke();return;}if(e.key==='Enter'&&routeDraft){e.preventDefault();finishRoute();return;}let delta=brushDelta(e);if(delta){e.preventDefault();adjustBrush(delta);return;}let t={r:'raise',l:'lower',q:'smooth',f:'flatten',p:'paint',b:'paint',m:'land',c:'land',j:'path',v:'river'}[e.key.toLowerCase()];if(t)selectTool(t)};
+if(['d','e'].includes(e.key.toLowerCase())){if(e.altKey)return;if(tracing()){e.preventDefault();nudgeSlider('trace-density',e.key.toLowerCase()==='d'?-1:1,e.shiftKey);return;}if(tool==='flatten'){e.preventDefault();const step=e.shiftKey?10:1;$('target').value=Math.max(+$('target').min,Math.min(+$('target').max,+$('target').value+(e.key.toLowerCase()==='d'?-step:step)));$('target').oninput();draw();}else if(['raise','lower','smooth'].includes(tool)||(tool==='river'&&!waterTool())){e.preventDefault();nudgeSlider(tool==='river'?'wand-depth':'strength',e.key.toLowerCase()==='d'?-1:1,e.shiftKey);draw();}else if(usesOpacity()){e.preventDefault();$('opacity').value=Math.max(0,Math.min(100,+$('opacity').value+(e.key.toLowerCase()==='d'?-5:5)));$('opacity').oninput();draw();}return;}if(e.key==='Escape'){cancelStroke();return;}if(e.key==='Enter'&&routeDraft){e.preventDefault();finishRoute();return;}let delta=brushDelta(e);if(delta){e.preventDefault();adjustBrush(delta);return;}let t={r:'raise',l:'lower',q:'smooth',f:'flatten',p:'paint',b:'paint',m:'land',c:'land',j:'path',v:'river'}[e.key.toLowerCase()];if(t)selectTool(t)};
 
 function releasePanKey(){spacePan=false;document.body.classList.remove('space-pan');draw();}
 document.addEventListener('keyup',e=>{if(e.code==='Space'||e.key===' '){releasePanKey();}});
 document.defaultView.addEventListener('blur',()=>{releasePanKey();orbitPointer=null;clearTouches();cancelStroke();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){releasePanKey();orbitPointer=null;clearTouches();cancelStroke();}});
 
-function adjustBrush(delta){if(isRouteTool()){$('route-width').value=Math.max(2,Math.min(32,+$('route-width').value+delta));$('route-widthout').value=$('route-width').value+' blocks';draw();return;}$('size').value=resizeBrush(+$('size').value,delta);$('sizeout').value=$('size').value+' blocks';if(workspaceMode==='3d')preview();else draw2DBrush();}
-function renderLayers(){creekCache=null;let hasRivers=routes.some(r=>r.type==='river');$('reflow-rivers').hidden=$('reflow-note').hidden=!hasRivers;$('reflow-rivers').disabled=!hasRivers||layers.elevation.locked||!layers.elevation.visible||layers.rivers.locked||!layers.rivers.visible;let names={...(forest.some(v=>v>0)?{forests:['Forests','Trees & clearings']}:{}),...(hasInlandSources()||waterDrops.length||hasRivers?{rivers:hasInlandSources()||waterDrops.length?['River and lake water','Inland water surfaces']:['River water','Local water above carved channels']}:{}),...(drawings.length?{shapes:['Drawings','From an earlier project']}:{}),...(marks.length?{landmarks:['Landmarks','From an earlier project']}:{}),surface:['Surface','Terrain & biome paint'],elevation:['Relief','Sculpting, shading & contours']};$('layer-count').textContent=Object.keys(names).length;
+function adjustBrush(delta){if(tracing()){const size=$('trace-size');size.value=+size.value+delta;size.oninput();return;}if(isRouteTool()){$('route-width').value=Math.max(2,Math.min(32,+$('route-width').value+delta));$('route-widthout').value=$('route-width').value+' blocks';draw();return;}$('size').value=resizeBrush(+$('size').value,delta);$('sizeout').value=$('size').value+' blocks';if(workspaceMode==='3d')preview();else draw2DBrush();}
+function renderLayers(){creekCache=null;let hasRivers=routes.some(r=>r.type==='river');$('reflow-rivers').hidden=$('reflow-note').hidden=!hasRivers;$('reflow-rivers').disabled=!hasRivers||layers.elevation.locked||!layers.elevation.visible||layers.rivers.locked||!layers.rivers.visible;let names={...(traces.length?{traces:['Traces',traces.length+' structures']}:{}),...(forest.some(v=>v>0)?{forests:['Forests','Trees & clearings']}:{}),...(hasInlandSources()||waterDrops.length||hasRivers?{rivers:hasInlandSources()||waterDrops.length?['River and lake water','Inland water surfaces']:['River water','Local water above carved channels']}:{}),...(drawings.length?{shapes:['Drawings','From an earlier project']}:{}),...(marks.length?{landmarks:['Landmarks','From an earlier project']}:{}),surface:['Surface','Terrain & biome paint'],elevation:['Relief','Sculpting, shading & contours']};$('layer-count').textContent=Object.keys(names).length;
  const targets=['surface',...(forest.some(v=>v>0)||material===4?['forests']:[]),...(routes.some(r=>r.type==='river')?['rivers']:[]),...(marks.length?['landmarks']:[]),...(drawings.length?['shapes']:[])];if(!targets.includes(eraseTarget))eraseTarget='surface';$('erase-target').innerHTML=targets.map(id=>`<option value="${id}">${ERASES[id][0].toUpperCase()+ERASES[id].slice(1)}</option>`).join('');$('erase-target').value=eraseTarget;
  $('layers').innerHTML=Object.entries(names).map(([key,[name,desc]])=>`<div class="layer-row ${layers[key].visible?'':'is-hidden'}"><button data-layer="${key}" data-action="visible" aria-label="${layers[key].visible?'Hide':'Show'} ${name}" aria-pressed="${layers[key].visible}" title="Toggle visibility"><svg class="layer-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z"/>${layers[key].visible?'<circle cx="12" cy="12" r="3"/>':'<path d="M4 4l16 16"/>'}</svg></button><div class="layer-name">${name}<small>${desc}</small></div><button data-layer="${key}" data-action="locked" aria-label="${layers[key].locked?'Unlock':'Lock'} ${name}" aria-pressed="${layers[key].locked}" title="${layers[key].locked?'Unlock':'Lock'} layer"><svg class="layer-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/>${layers[key].locked?'<path d="M8 11V8a4 4 0 0 1 8 0v3"/>':'<path d="M8 11V8a4 4 0 0 1 7.5-2"/>'}</svg></button></div>`).join('');selectTool(tool);}
 $('reflow-rivers').onclick=()=>{if(!routes.some(r=>r.type==='river')||layers.elevation.locked||!layers.elevation.visible||layers.rivers.locked||!layers.rivers.visible)return;cancelStroke();let updated=reflowRivers(routes,heights,G);snapshot();routes=updated;for(let route of routes)if(route.type==='river')applyRoute(route,heights,paint,paintColors,paintAlpha,G);renderLayers();refresh();persist();notify('Rivers reflowed and channels recut. Undo restores the previous state.');};
@@ -1357,6 +1490,7 @@ function composeMap(resolution,onScale){
  }
  const scale=rendered?t.scale:resolution/N;
  onScale?.(resolution,rows,scale);
+ traceView(cx,{x:0,y:0,scale},resolution,rows,true);
  cx.scale(scale,scale);
  if(layers.shapes.visible&&view!=='height')for(let s of drawings)drawShape(cx,s);
  if(layers.landmarks.visible&&view!=='height')for(let m of marks)drawLandmark(cx,m);
@@ -1471,6 +1605,7 @@ mini.oncontextmenu=e=>e.preventDefault();
 mini.addEventListener('wheel',e=>{
  e.preventDefault();
  if(down||orbitPointer)return;
+ if(e.shiftKey&&tracing()){const a=$('trace-angle');a.value=(+a.value+(e.deltaY>0?15:345))%360;a.oninput();return}
  if(e.shiftKey){adjustBrush(brushDelta(e));return;}
  if(!e.deltaY)return;
  const next=Math.max(.5,Math.min(12,camera.zoom*(e.deltaY>0?.92:1.08)));
