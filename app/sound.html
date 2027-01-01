@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Labrynthian Sound · Landwright</title>
+<link rel="icon" href="../rivercut-favicon.svg">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#04232a;color:#fcf7e6;font:14px system-ui,sans-serif;overflow:hidden;--gold:#ffdf99;--line:#ecfffa43}
+canvas,.veil{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}canvas.edit{cursor:crosshair}
+.veil{pointer-events:none;background:linear-gradient(#00182099,transparent 31%,transparent 66%,#001118a8),radial-gradient(ellipse,transparent 53%,#00172044)}
+header{position:absolute;top:4vh;left:4vw;pointer-events:none;text-shadow:0 2px 16px #001e25aa}
+.brand,small{font:600 11px system-ui;letter-spacing:.19em;text-transform:uppercase}
+.brand{display:flex;align-items:center;gap:11px}.brand img{width:24px}.brand span{border-left:1px solid var(--line);padding-left:12px;font-weight:400}
+h1{font:normal clamp(32px,4.45vw,76px)/1.08 Georgia,serif;margin:12px 0;letter-spacing:-.045em}
+button,input{color:inherit;cursor:pointer;font:inherit;accent-color:var(--gold);touch-action:manipulation}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;background:none;border:none;padding:9px;border-radius:10px}
+button:hover{background:#eaffff20}button:focus-visible,input:focus-visible{outline:2px solid var(--gold)}
+button:disabled{opacity:.38;cursor:default}button[aria-pressed=true],#play{background:var(--gold);color:#0b3034}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.glass{background:#061f26d9;border:1px solid var(--line);box-shadow:0 6px 26px #00162033;backdrop-filter:blur(14px)}
+aside{position:absolute;top:4vh;right:4vw;text-align:right;text-shadow:0 2px 12px #01242e}
+output{font:36px Georgia;display:block}output span{font:14px system-ui}
+#tools{position:absolute;right:4vw;top:50%;transform:translateY(-50%);border-radius:28px;padding:5px;display:grid;gap:5px}
+#tools>button{border-radius:50%;width:43px;height:43px}
+#options{position:absolute;right:calc(100% + 12px);top:50%;transform:translateY(-50%);width:196px;border-radius:18px;padding:14px}
+#options label{display:block;margin-top:12px}#options input{width:100%;margin:12px 0 4px}#options button{padding:6px;font-size:13px}
+footer{position:absolute;bottom:max(3.6vh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(680px,94vw);text-align:center}
+#hint{font-size:13px;text-shadow:0 1px 5px #000,0 0 18px #001d28;margin-bottom:13px}
+#dock{border-radius:22px;display:flex;align-items:center;gap:20px;padding:15px 25px 15px 16px}
+#play{width:50px;height:50px;border-radius:50%;flex:none}#play:hover{background:#ffedbf}
+#track{position:relative;flex:1;min-width:0;display:grid;gap:5px}
+nav{display:flex;justify-content:space-between;margin:0 -7px}
+nav button{padding:4px 7px;font-size:13px;opacity:.82}nav button.active{opacity:1;color:var(--gold)}
+#progress{width:100%;margin:0;height:20px;position:relative;background:transparent;appearance:none}
+#progress::-webkit-slider-thumb{appearance:none;width:15px;height:15px;background:var(--gold);border:3px solid #153d41;box-shadow:0 0 0 1px var(--gold);border-radius:100%}
+#rail{position:absolute;top:9px;height:2px;background:linear-gradient(to right,var(--gold) var(--p),#92c4c688 var(--p));width:100%}
+#rail:before{content:'';display:block;margin-top:-4px;height:10px;background:repeating-linear-gradient(90deg,#bedfdaaa 0 1px,transparent 1px 5%)}
+#message{position:absolute;top:45%;left:10%;right:10%;text-align:center}
+@media(max-width:620px){.brand span{display:none}h1{max-width:205px;font-size:34px}output{font-size:28px}#dock{gap:12px;padding:12px 15px 10px 10px}#play{width:38px;height:38px}nav button{font-size:11px;padding:5px 3px}#hint{font-size:12px}small{font-size:9px}#tools>button{width:36px;height:36px}}
+@media(max-height:490px){#hint,h1{display:none}#dock{padding:6px 18px}#tools{top:45%}footer{width:76vw}#tools>button{width:34px;height:34px}}
+</style>
+<canvas aria-label="Interactive landscape. Drag to look and scroll to dive." tabindex="0"></canvas>
+<div class="veil"></div>
+<header><div class="brand"><img src="../rivercut-favicon.svg" alt="">Landwright <span>Underwater study</span></div>
+<h1>Labrynthian <em>Sound</em></h1></header>
+<aside><small id="datum">Above sea level</small><output id="alt"></output></aside>
+<section id="tools" class="glass" aria-label="Camera and sculpting">
+<button id="look" title="Look around" aria-label="Look around" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+<button id="sculpt" title="Sculpt terrain" aria-label="Sculpt terrain" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 19 10 5 15 14 18 10 23 19Z M7 11 10 12 12 10"/></svg></button>
+<button id="home" title="Return to the islands" aria-label="Return to the islands"><svg viewBox="0 0 24 24"><path d="M4 10A8 8 0 1 1 6 18M4 4V10H10"/></svg></button>
+<div id="options" class="glass" hidden>
+<button id="raise" aria-pressed="true">＋ Raise</button><button id="lower" aria-pressed="false">− Lower</button>
+<label>Size <span id="sizeVal">12</span> blocks<input type="range" min="3" max="36" value="12" id="size"></label>
+<button id="undo" disabled>↶ Undo</button><button id="reset">Reset terrain</button>
+</div></section>
+<footer><div id="hint"></div>
+<div id="dock" class="glass"><button id="play" aria-label="Play dive" title="Play dive"></button>
+<div id="track"><div id="rail"></div><input type="range" id="progress" min="0" max="1000" value="0" aria-label="Dive position">
+<nav aria-label="Dive stops"><button>Islands</button><button>Shelf</button><button>Canyon</button><button>Trench</button><button>Spiral</button></nav>
+</div></div></footer>
+<div id="message">Charting the sound…</div>
+<script type="module" src="sound.mjs"></script>
+</html>
