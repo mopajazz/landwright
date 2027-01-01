@@ -131,10 +131,12 @@ float seaMargin(vec2 p,float fallback){
   float weight=wx[i]*wy[j];
   // A receding wave is still wet. Let the pixel's surface height fade
   // the entire filter, rather than flipping individual taps to dry land.
-  bool seaWater=z<seaLevel&&level>z;
+  // A fractional tap keeps the reconstructed edge continuous through
+  // both a receding film and the last fraction of a Flatten stroke.
+  float coverage=smoothstep(-.6,.08,level-z)*(1.-smoothstep(0.,.5,z-seaLevel));
   float depth=clamp(abs(z-seaLevel),.82,1.08);
-  sum+=(seaWater?-depth:depth)*weight;
-  if(seaWater)wet+=weight;
+  sum+=(1.-2.*coverage)*depth*weight;
+  wet+=coverage*weight;
  }
  // Keep the interior continuously wet even when the floor is only one
  // block below sea level. Retain the real depth away from the edge.

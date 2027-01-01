@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import './support/app-modules.mjs'
 const {coastStroke}=await import('../app/lw/brushes.mjs')
-const {updateLevels,shoreLevels}=await import('../app/lw/studio-landscape.mjs')
+const {updateLevels,shoreLevels,displayLevels}=await import('../app/lw/studio-landscape.mjs')
 const n=256,center=128*n+128
 const flat=z=>new Float32Array(n*n).fill(z)
 
@@ -128,4 +128,60 @@ test('a residual wave does not redraw dry banks or cover a dry hollow',()=>{
  const original=levels.slice()
  assert.equal(shoreLevels(levels,bed,3,62),false)
  assert.deepEqual(levels,original)
+})
+
+test('thin films ease through the visibility threshold without losing sea-level Flatten water',()=>{
+ const bed=Float32Array.from([61.99,62,62.01,61.85,90])
+ const render=d=>{
+  const levels=bed.slice()
+  updateLevels(levels,bed,[d,d,d,.15,.02],62)
+  const out=bed.slice(),exact=levels.slice()
+  displayLevels(out,levels,bed,62)
+  assert.deepEqual(levels,exact)
+  return out
+ }
+ const dry=render(.0049),film=render(.0051)
+ assert.deepEqual(film,dry)
+ assert.equal(film[3],62)
+ assert.ok(film[4]>90,'a shallow stream uphill remains visible')
+ let prev=dry
+ for(let j=6;j<=150;j++){
+  const next=render(j/1000)
+  for(let i=0;i<3;i++){
+   assert.ok(next[i]>=prev[i])
+   assert.ok(next[i]-prev[i]<.03,'the display level must change continuously')
+  }
+  prev=next
+ }
+})
+
+test('rough Flatten near the sea never flashes a full cell as residue settles',()=>{
+ const width=96
+ for(const target of [61,61.85,62,62.15,63]){
+  const bed=Float32Array.from({length:width**2},(_,i)=>
+   Math.max(48,Math.min(80,62+(i%width-48.25)*.82+Math.sin(Math.floor(i/width)*.21))))
+  const field=createWaterField(width,{sea:62,calmSea:true})
+  field.restart(bed,62)
+  const levels=bed.slice(),out=bed.slice(),previous=bed.slice(),depth=field.depth.slice()
+  let crossings=0,worst=0
+  for(let frame=0;frame<100;frame++){
+   if(frame<35){
+    flattenGround(bed,width,{x:48,y:48},23,{brush:{kind:'rough'},target,push:100})
+    field.wake(20,20,76,76)
+   }
+   for(let k=0;k<4&&field.awake;k++)field.step(bed)
+   updateLevels(levels,bed,field.depth,62)
+   shoreLevels(levels,bed,width,62)
+   displayLevels(out,levels,bed,62)
+   if(frame>=35)for(let i=0;i<bed.length;i++){
+    if(Math.abs(bed[i]-62)>1||Math.max(depth[i],field.depth[i])>.04)continue
+    if((depth[i]>.005)!==(field.depth[i]>.005))crossings++
+    worst=Math.max(worst,Math.abs(out[i]-previous[i]))
+   }
+   previous.set(out)
+   depth.set(field.depth)
+  }
+  assert.ok(crossings>0,'the wave must actually cross the wet threshold at '+target)
+  assert.ok(worst<.2,'largest display jump at '+target+' was '+worst)
+ }
 })
