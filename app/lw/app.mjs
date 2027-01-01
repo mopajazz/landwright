@@ -474,6 +474,7 @@ function draw3DBrush(){
 }
 function drawProjectedOverlays(w,h){if(layers.shapes.visible&&view!=='height'){const project=(x,y)=>projectTerrain(x,y,sampleTerrain(x,y,surfaceHeights,sea,false,G)+.2,w,h,camera);for(let shape of drawings)drawProjectedShape(mc,shape,project);}for(let m of sceneMarks().sort((a,b)=>{let depth=m=>((m.x-N/2)*Math.sin(camera.yaw)+(m.y-H/2)*Math.cos(camera.yaw))*Math.cos(camera.pitch)+(sampleTerrain(m.x,m.y,surfaceHeights,sea,false,G)-62)*verticalScale(G)*Math.sin(camera.pitch);return depth(a)-depth(b);})){let p=projectTerrain(m.x,m.y,sampleTerrain(m.x,m.y,surfaceHeights,sea,false,G),w,h,camera),scale=terrainScale(w,h,camera);let size=m.size*64/44*scale,kind=ATLAS_TYPES.indexOf(m.type);mc.globalAlpha=m.opacity??1;mc.drawImage(landmarkAtlas,kind*64,0,64,64,p.x-size/2,p.y-size/2,size,size);mc.globalAlpha=1;}}
 function renderFrame(time){
+ if(exploring)return;
  const requested=frameRequested;frameRequested=false;
  workBrush(time);
  workRiver(time);
@@ -1547,6 +1548,27 @@ function setMode(mode){
  syncPreviewMode();$('toolhint').textContent=mode==='3d'?'3D editing · Right-drag orbit · Space + drag pan · Middle-drag pan':'2D map · Ready to create';sceneDirty=true;resize();
 }
 $('mode2d').onclick=()=>setMode('2d');$('mode3d').onclick=()=>setMode('3d');
+let exploring=false
+$('explore-world').onclick=async()=>{
+ if(exploring||down)return
+ settleRiver()
+ const button=$('explore-world')
+ button.disabled=true
+ try{
+  const {explore}=await import('lw/explore.mjs')
+  updateSurface()
+  const t=transform()
+  const center=workspaceMode==='2d'?[(map.clientWidth/2-t.x)/t.scale,(map.clientHeight/2-t.y)/t.scale]:[N/2,H/2]
+  exploring=true
+  await explore({w:N,h:H,heights,sea,vertical:verticalScale(G),depth:field.depth,riverWater,
+   showWater:water,inland:layers.rivers.visible,forest:layers.forests.visible?forest:null,
+   allowed:woodland?.allowed,paint,paintAlpha,paintColors,painted:layers.surface.visible,
+   name:$('worldname').value,center})
+ }catch(error){
+  console.warn('Explore',error)
+  alert('Explore could not open. '+error.message)
+ }finally{exploring=false;button.disabled=false;button.focus();scheduleFrame()}
+}
 // Pin the picked point on the surface while changing zoom or orbiting up close.
 function cameraAnchor(e){
  const point=pointer(e);

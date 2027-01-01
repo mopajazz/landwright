@@ -143,11 +143,11 @@ vec4 shoreWeights(float f){
  float g=1.-f;
  return vec4(g*g*g,4.-6.*f*f+3.*f*f*f,4.-6.*g*g+3.*g*g*g,f*f*f)/6.;
 }
-float seaMargin(vec2 p,float fallback,out float support){
+float seaMargin(vec2 p,float fallback,out float support,out float wet){
  ivec2 cell=ivec2(floor(p));
  vec2 f=fract(p);
  vec4 wx=shoreWeights(f.x),wy=shoreWeights(f.y);
- float sum=0.,wet=0.;
+ float sum=0.;wet=0.;
  for(int j=0;j<4;j++)for(int i=0;i<4;i++){
   ivec2 q=clamp(cell+ivec2(i-1,j-1),ivec2(0),ivec2(255));
   float z=texelFetch(map,q,0).x;
@@ -179,25 +179,36 @@ void main(){
  // Keep the actual elevation for the mesh, contours and brush hit surface.
  // Limit the extra texture reads to the visible coastal strip at close zoom.
  float closeUp=1.-smoothstep(.16,.45,length(fwidth(p)));
- // Dry samples carry a deliberately lowered waterline. Using that
- // interpolated value to gate the filter exposes the triangles along
- // shallow shores. Use the bed to include both sides of the waterline.
- float beach=localWater&&styleID==1?1.-smoothstep(1.5,3.,abs(pt.z-seaLevel)):0.;
- float coast=max(ocean,beach)*closeUp*smoothstep(-4.,-2.,h)*(1.-smoothstep(12.,24.,h));
- float margin=h;
+ float coast=ocean*closeUp*smoothstep(-4.,-2.,h)*(1.-smoothstep(12.,24.,h));
+ // A raised lake can be far from sea level on both sides of the bank.
+ // In plan view use the local wet footprint, including steep cuts. Keep
+ // the original mesh-bound filter in orbit.
+ bool plan=localWater&&styleID==1;
+ if(plan)coast=closeUp*smoothstep(-9.,-4.,h)*(1.-smoothstep(22.,32.,h));
+ float margin=h,sandHeight=h;
  if(coast>0.){
-  float support;
-  float filtered=seaMargin(p,h,support);
+  float support,wet;
+  vec2 sampleAt=p;
+  if(plan)sampleAt+=(vec2(n(p*.39+7.),n(p*.42+32.))-.5)*.48;
+  float filtered=seaMargin(sampleAt,h,support,wet);
+  if(plan){
+   // Bank extension supplies dry neighbors for interpolation. Its square
+   // perimeter must not become a second, sandy shoreline.
+   float dry=max(h,pt.z-seaLevel);
+   float beachHeight=mix(dry,min(h,1.),smoothstep(.0,.45,wet));
+   sandHeight=mix(h,beachHeight,coast*smoothstep(1.,4.,pt.z-seaLevel));
+  }
   coast*=support;
   margin=mix(h,filtered,coast);
-  bank=max(bank,coast);
+  // Damp soil must fade with the same footprint as sand and foam.
+  bank=plan?mix(bank,smoothstep(.015,.28,wet),closeUp):max(bank,coast);
  }
  // In Orbit the silhouette belongs to the mesh. Never project water
  // up a vertical bank or expose the bed beneath the flat water plane.
  if(styleID==0&&coast>0.)margin=clamp(margin,h-.18,h+.18);
  float edgeDetail=bank*(1.-smoothstep(.12,1.9,abs(margin)));
  margin+=edgeDetail*((n(p*.63+5.)-.5)*.61+(n(p*2.31+21.)-.5)*.25);
- float pixel=max(.001,min(fwidth(margin),mix(256.,.17,coast)));
+ float pixel=max(.001,min(fwidth(margin),mix(256.,.17,plan?closeUp:coast)));
  float footprint=length(fwidth(p));
  // Skip any detail too fine to see at this zoom.
  float a=n(p*1.7),b=styleID>2||footprint<.34?n(p*5.):.5,c=styleID>2||footprint<.11?n(p*16.):.5;
@@ -260,7 +271,7 @@ void main(){
  grass*=1.+.20*clamp(dot(lean,vec2(-.74,-.67)),-1.,1.);
  col=mix(grass,vec3(.56,.51,.43)+gr+(rock>0.?.12*n(vec2(p.x*.6,pt.z*.32)):0.),rock);
  col=mix(col,vec3(.92,.91,.82),smoothstep(85.,115.,h+gr*80.-data.z*11.));
- col=mix(vec3(.84,.76,.55),col,smoothstep(.2,5.,h+gr*8.));
+ col=mix(vec3(.84,.76,.55),col,smoothstep(.2,5.,sandHeight+gr*8.));
  // Perturb sample positions in world space. Fine detail follows the rock
  // strata even where the heightfield is stretched over a steep cliff.
  vec2 face=p+vec2(.053,-.123)*pt.z;
