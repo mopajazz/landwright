@@ -286,8 +286,8 @@ $('palette').innerHTML=paletteMarkup({materials:EARTHEN_MATERIALS,biomes:BIOME_B
 let traces=[],traceKind=null,traceSeed=0,traceStroke=null,traceShift=false,network=null;
 const tracing=()=>tool==='paint'&&!!traceKind;
 const traceRow=document.createElement('div');
-traceRow.className='paint-group';
-traceRow.innerHTML='<span class="paint-group-title">Traces</span><span class="paint-swatches"></span>';
+traceRow.className='paint-group';traceRow.setAttribute('role','group');traceRow.setAttribute('aria-labelledby','paint-group-traces');
+traceRow.innerHTML='<span id="paint-group-traces" class="paint-group-title">Traces</span><span class="paint-swatches"></span>';
 $('palette').append(traceRow);
 for(const kind of kinds){
  const btn=document.createElement('button');

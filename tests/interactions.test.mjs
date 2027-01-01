@@ -364,13 +364,13 @@ test('[ and ] step the Paint character dial and Forest density without touching 
  doc.querySelector('#palette [data-material="4"]').click();const density=+$('forest-density').value;key('[');assert.equal(+$('forest-density').value,density-5);assert.equal($('forest-densityout').value,$('forest-density').value+'%');
  clickTool('raise');const strength=$('strength').value;key(']');assert.equal($('strength').value,strength);assert.equal(+$('forest-density').value,density-5);});
 
-test('Paint palette: four headed groups, one-click selection, density only for Forest, tips on hover and keyboard focus',()=>{
+test('Paint palette: five headed groups, one-click selection, density only for Forest, tips on hover and keyboard focus',()=>{
  clickTool('paint');
  const groups=[...doc.querySelectorAll('#palette .paint-group')];
- assert.deepEqual(groups.map(g=>g.querySelector('.paint-group-title').textContent),['Earth & Sediment','Rock & Stone','Land Cover','Biomes']);
+ assert.deepEqual(groups.map(g=>g.querySelector('.paint-group-title').textContent),['Earth & Sediment','Rock & Stone','Land Cover','Biomes','Traces']);
  for(const g of groups){assert.equal(g.getAttribute('role'),'group');assert.equal(doc.getElementById(g.getAttribute('aria-labelledby')).textContent,g.querySelector('.paint-group-title').textContent);}
  const names=g=>[...g.querySelectorAll('button')].map(b=>b.getAttribute('aria-label'));
- assert.deepEqual(groups.map(names),[['Loam','Clay','Mud','Sand'],['Bedrock','Metamorphic Rock','Scree','Lava'],['Grass','Moss','Snow','Forest'],['Jungle','Volcanic Field','Alpine Tundra','Appalachian Cove']]);
+ assert.deepEqual(groups.map(names),[['Loam','Clay','Mud','Sand'],['Bedrock','Metamorphic Rock','Scree','Lava'],['Grass','Moss','Snow','Forest'],['Jungle','Volcanic Field','Alpine Tundra','Appalachian Cove'],['Cottage','Watchtower','Bridge','Ruins','Harbour']]);
  assert.equal(doc.querySelectorAll('#palette [title]').length,0,'names come from the shared tooltip, not native titles');
  const cove=doc.querySelector('[data-biome-brush="cove"]');
  assert.equal(cove.dataset.tip,'Sheltered hardwood forest, mossy ground, and exposed rock.');
