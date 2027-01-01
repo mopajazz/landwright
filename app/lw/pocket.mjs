@@ -1,4 +1,4 @@
-import {holdAmount,brushDefaults} from 'lw/sculpt.mjs'
+import {holdAmount,brushDefaults,startStrength} from 'lw/sculpt.mjs'
 import {BRUSHES,SOFT,box,carryOver,raiseGround,sweep} from 'lw/brush-shapes.mjs'
 import {feathered,keepSculpting,linePass,sculpt,sculptAlong} from 'lw/strokes.mjs'
 import {brushPictures} from 'lw/brush-pictures.mjs'
@@ -301,7 +301,7 @@ function configure(){
  for(const key of controls){
   if(key==='opacity'&&mode!=='Paint')continue
   const el=$('#'+key)
-  el.value=cfg[key]??(key==='grass'?2:brushDefaults[key]??specs[key][3]);cfg[key]=+el.value;setting(key)
+  el.value=cfg[key]??(key==='grass'?2:key==='strength'?startStrength(name.toLowerCase()):brushDefaults[key]??specs[key][3]);cfg[key]=+el.value;setting(key)
  }
  $('#strength').parentNode.hidden=!sculpting
  $('#opacity').parentNode.hidden=mode!=='Paint'

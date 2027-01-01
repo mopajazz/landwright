@@ -48,6 +48,8 @@ export function sweepRidge(stroke,a,b,stamp){
 }
 
 export const brushDefaults={size:24,strength:45,target:80}
+// Raise and Lower start gentler than Smooth and Flatten: at 45% one quick stroke is a hill.
+export const startStrength=tool=>tool==='raise'||tool==='lower'?25:brushDefaults.strength
 export function sampleBlend(a,b,r,stamp){
  const d=Math.hypot(a.x-b.x,a.y-b.y),spacing=Math.min(3,r*.6)
  if(d<=1e-5)return

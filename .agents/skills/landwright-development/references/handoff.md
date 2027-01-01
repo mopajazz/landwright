@@ -1,7 +1,7 @@
 # Landwright — engineering and product handoff
 
 **Documentation date:** January 1, 2027 (America/New_York)<br>
-**Displayed release:** `v2.22.7` (Studio's footer and the desktop app) · **Project schema written:** `9` or `10` (square), `11` (other pages)<br>
+**Displayed release:** `v2.22.8` (Studio's footer and the desktop app) · **Project schema written:** `9` or `10` (square), `11` (other pages)<br>
 **Repository:** https://github.com/mopajazz/landwright · **Live app:** https://landwright.vercel.app/
 
 This document describes **the app as it is now**. It is edited in place whenever behavior changes; it is not appended to. Release-by-release engineering notes (why decisions were made, measurements, rejected directions) live in [docs/release-history.md](https://github.com/mopajazz/landwright/blob/main/docs/release-history.md). Source and tests are authoritative where this document and the code disagree; fix the document when that happens.
@@ -45,7 +45,7 @@ Landwright is a map builder that runs in the browser. You start on a square of l
 
 | Contract | Current state |
 | --- | --- |
-| Release | **v2.22.7** ([#85](https://github.com/mopajazz/landwright/pull/85)) stabilizes settling shorelines, rounds shallow banks and removes dotted cast shadows. |
+| Release | **v2.22.8**: Raise and Lower start at 25% Strength in Pocket too. Before it **v2.22.7** ([#85](https://github.com/mopajazz/landwright/pull/85)) stabilizes settling shorelines, rounds shallow banks and removes dotted cast shadows. |
 | Live deployment | **`main` is what is live at https://landwright.vercel.app/.** Vercel is connected to the repository: a merge to `main` publishes by itself, and every other branch gets a private preview. The [release history](https://github.com/mopajazz/landwright/blob/main/docs/release-history.md) has the last file-by-file check. |
 | Runtime | Static HTML/CSS/ES modules served by Vercel from `main`. No build step, backend, accounts or runtime packages. Studio and Pocket import `lw/x.mjs` through an import map in the page. |
 | Project format | Writes **9 or 10** (11 for other shapes), imports **1–11**. Saved: terrain, paint, material coverage, forest density, routes, basin fills, **water sources** (droplet pours as released amounts, springs, basin levels; water itself is never saved), legacy drawings/landmarks, layer flags. |
@@ -59,7 +59,7 @@ Landwright is a map builder that runs in the browser. You start on a square of l
 | Look | Eleven earthen ground materials with terrain-responsive texture; terrain-integrated woodland; close-zoom surface detail. Static: no ambient animation (Walk and Living World were removed on December 1, 2026). |
 | Worlds | Every world is stored in the browser's IndexedDB (§8), kept per address. Studio keeps a library of worlds; Pocket keeps its own maps (§4.9). The app reopens the last world; **Worlds** (header, Ctrl/Cmd+O) is the only way to create, switch, import, copy, delete or download. |
 | Exports | From each world's menu in Worlds: Small / Medium / Large / Extra large map image (1024 / 2048 / 4096 / 8192 px wide), 8-bit or 16-bit Heightmap PNG at grid size with bed elevations only, and the editable project JSON ("backup file"). Works for closed worlds too. Studio also has **Share** and **Download** in its header, and Pocket has **Share** (§4.9). |
-| Tests | `npm test`: **616 passed, 0 failed** (December 29, 2026). |
+| Tests | `npm test`: **642 passed, 0 failed** (January 1, 2027). |
 | Settlements | **Parked.** Removed in v2.9; the user may want them back in a different form (§12). |
 
 **Preserve:** Studio's header has Share and Download, no Print or Export button (user, December 27, 2026; §4.9). Beginner guidance must prominently say to start Raise/Lower at **5–10% Strength**, use short strokes, inspect, and increase gradually. Keep eight tools. Never save derived water, canopy or texture geometry into bed heights or project files.
@@ -297,7 +297,7 @@ Merged on December 27, 2026. Both pages use the modules in `app/lw/`. A module b
 **Studio** is described by §4.1–4.8. Where they differ from this section, this section holds:
 
 - **Brushes** (`brush-shapes.mjs`, `strokes.mjs`, shared with Pocket): Soft, Sharp, Rough and Scattered, each with a picture made by the brush itself, plus the switches **Square** and **Straight line**. River, Land and Smooth use their own plain brush.
-- Raise and Lower keep building, and Smooth and Flatten keep working, while the button is held. Raise and Lower share one Strength, **25% to begin with** (user, December 27, 2026, between the 45% it had and the 10% Claude suggested); Smooth and Flatten share another, 45%. Pocket starts all four at 45%. The guides still teach 5–10% for first strokes (§1).
+- Raise and Lower keep building, and Smooth and Flatten keep working, while the button is held. Raise and Lower share one Strength, **25% to begin with** (user, December 27, 2026, between the 45% it had and the 10% Claude suggested); Smooth and Flatten share another, 45%. Pocket starts them the same (user, January 1, 2027), but remembers a Strength for each tool, so a browser where a tool was used before keeps its own. `startStrength` in `app/lw/sculpt.mjs` holds the numbers for both. The guides still teach 5–10% for first strokes (§1).
 - **Paint** shows Size, Opacity and the paint's own dial, then brushes and paints. *Shift erases* has its own line below them when there is more than one thing to erase. From December 24 to 27, 2026 a closed row called **More** held these settings, and the user took the dials for gone. **Do not put a dial behind a closed row again.** Windows up to 820 px high, such as a school Chromebook's, get closer spacing so that the dials and paints fit (`max-height` rule in `app/studio.html`).
 - **Share and Download** are in the header instead of Print (user, December 27, 2026). **Download** (`map-files.mjs`) saves the open map as a picture (PNG), a PDF page or a heightmap (JSON), with no sizes to choose. The PDF page has the map's own shape and fits the margins of Letter and A4. The JSON holds the name, width, height, sea level and one row of heights (0–255) per line, from the north-west; Import opens it again as a new world. **Share** (`share-map.mjs`) makes a picture of what is on screen, kept under 5 MB because X takes no more: the whole flat map in 2D, and in 3D the view as the user has turned and zoomed it (`picture3D` draws the same frame once more, larger, without brush, buttons or compass). Download's Picture is always the flat map. No social site takes a picture through a link, so picking Facebook, Reddit or X copies it and opens the site, ready to paste. For Instagram, or where the browser won't copy, the picture is saved instead. The device's own share menu is offered where the browser can send files, and is the main way on touch screens. Ctrl+P still prints the map alone on A4.
 - **Trees** (`studio-woods.mjs`, `gpu-woods.mjs`; user, December 27, 2026: "The trees in studio look terrible"). Studio has Pocket's trees now: the same generator (`pocket-forest.mjs`, which takes any map shape) and the same crown pictures (`pocket-crowns.mjs`). The old canopy was a noise texture laid over the ground, with a raised surface under it; both are gone. On the flat map, in pictures to share and in the small preview, crowns are drawn from above, over a shaded forest floor, and drawn afresh when they are large on screen, so they stay sharp. In 3D each tree stands on the ground and faces the camera, which needs WebGL 2; without it the crowns are drawn on the ground. Brushes and picking now use the ground itself in 3D, never the canopy. Where trees may grow is still `buildWoodland()` in `forests.mjs`. Density follows a curve, so that its low end stays an open glade. The trees are derived and never saved. While a brush is down they may trail it by about 70 ms. Parchment keeps its own ink woods.
@@ -511,7 +511,7 @@ Open `http://localhost:8000/app/pocket.html?first` for the front page, or `/app/
 
 ### Tests
 
-639 tests in `tests/`, for Studio, Pocket and the front page (Node unit tests plus jsdom interaction tests with stubbed canvas). They verify data, events, history and rendering logic, not GPU pixels, PNG encoding, touch, or perceived quality. Notes:
+642 tests in `tests/`, for Studio, Pocket and the front page (Node unit tests plus jsdom interaction tests with stubbed canvas). They verify data, events, history and rendering logic, not GPU pixels, PNG encoding, touch, or perceived quality. Notes:
 
 - `interactions.test.mjs` compares whole project states. A failing `deepEqual` on large arrays can exhaust memory and kill the process instead of printing a diff; run the file alone with `node --test --test-reporter=spec tests/interactions.test.mjs` to find the test.
 - Studio's brushes work for as long as they are held, so a test page needs a clock it can turn: `tests/support/page-clock.mjs`. jsdom only prints errors thrown in a page's own handlers; `pageErrors` there collects them so that a test can fail on them.
@@ -535,7 +535,7 @@ Also run `node --check` on changed modules and `git diff --check`.
 
 **Merging to `main` publishes to https://landwright.vercel.app/ at once**, so merge only what may go live. Before merging a release PR:
 
-- Set the version in Studio's footer (`app/studio.html`), `desktop/package.json` and `desktop/package-lock.json`. A desktop test checks that they match. Current value: `2.22.7`. Documentation-only changes need no bump.
+- Set the version in Studio's footer (`app/studio.html`), `desktop/package.json` and `desktop/package-lock.json`. A desktop test checks that they match. Current value: `2.22.8`. Documentation-only changes need no bump.
 - Check help text, tutorial and KB against the implemented controls.
 
 After merging, find the production deployment for the exact merge commit, wait until it is ready, then load the live site and check the front page, Pocket, Studio and its footer. A merge is not a check. To roll back, restore the previous production deployment in Vercel, then revert the faulty commits through a PR; note any schema implications for files saved by the newer version.
@@ -573,7 +573,7 @@ Open UI items from reviews (not yet assigned):
 Process items:
 
 - Add a GitHub Actions workflow that runs `npm test` on pull requests.
-- A separate desktop release of v2.22.7 remains optional. A web deployment does not publish a desktop installer.
+- A separate desktop release of v2.22.8 remains optional. A web deployment does not publish a desktop installer.
 - Run the River stroke profile in full on Studio when the visual pass goes on (§9): its committed numbers are from before Studio.
 
 Open pull requests (December 29, 2026):

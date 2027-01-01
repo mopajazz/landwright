@@ -16,7 +16,7 @@ function drawLandscape(context,w,h,t,picture=false){
 import {initNames} from 'lw/place-names.mjs'
 let namesPanel
 import {CANVAS,startGround} from 'lw/new-world.mjs'
-import {brushDefaults,holdAmount} from 'lw/sculpt.mjs'
+import {brushDefaults,holdAmount,startStrength} from 'lw/sculpt.mjs'
 import {BRUSHES,brushOutline,brushPatches,SOFT,sweep} from 'lw/brush-shapes.mjs'
 import {brushPictures} from 'lw/brush-pictures.mjs'
 import {feathered,keepSculpting,linePass,sculpt,sculptAlong} from 'lw/strokes.mjs'
@@ -1063,7 +1063,7 @@ map.addEventListener('wheel',e=>{
 $('plus').onclick=()=>changeZoom(zoom*1.2);
 $('minus').onclick=()=>changeZoom(zoom/1.2);
 $('fit').onclick=()=>{zoom=1;pan={x:0,y:0};draw2DBrush();draw()};
-let raiseLowerStrength=25,blendStrength=brushDefaults.strength,heightFloor=DEFAULT_FLOOR,heightCeiling=DEFAULT_CEILING,sculptStroke=null;
+let raiseLowerStrength=startStrength('raise'),blendStrength=startStrength('smooth'),heightFloor=DEFAULT_FLOOR,heightCeiling=DEFAULT_CEILING,sculptStroke=null;
 for(const key of ['size','strength','target'])$(key).value=brushDefaults[key];
 // Strength is a percentage for every sculpt tool; Raise/Lower and Smooth/Flatten remember theirs separately.
 function strengthUnits(){const s=$('strength');s.min='1';s.max='100';s.step='1';$('strength-name').textContent='Strength';}
