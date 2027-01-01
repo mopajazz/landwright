@@ -10,6 +10,28 @@ function rand(){seed=seed*16807%2147483647;return seed/2147483647}
 const field=Float32Array.from({length:65536},rand)
 export function noise(x,y){let i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j;u*=u*(3-2*u);v*=v*(3-2*v);let a=(i+j*256)&65535;return mix(mix(field[a],field[a+1&65535],u),mix(field[a+256&65535],field[a+257&65535],u),v)}
 
+// Sun rays advance two columns per row. Blend adjacent rays in a
+// 1:2:1 ratio so even a one-cell peak covers the spaces between steps.
+// Filter only cast shadows, keeping slope light and terrain detail crisp.
+export function castShadowRow(bed,y,left,right,out){
+ const limit=Math.min(y,23)
+ let prev=0,center=0
+ for(let x=left-1;x<=right+1;x++){
+  const column=clamp(x,0,N-1),i=y*N+column,h=bed[i],end=Math.min(limit,column>>1)
+  let shade=0
+  for(let d=1;d<=end;d++){
+   const rise=bed[i-d*(N+2)]-h
+   if(rise*.1625>.72*d){
+    shade=Math.max(shade,rise*.1625/d-.72)
+    if(shade>=1/3)break
+   }
+  }
+  const next=Math.min(1,shade*3)
+  if(x>left)out[x-1]=(prev+2*center+next)*.25
+  prev=center;center=next
+ }
+}
+
 // One instance per WebGL context. The editor owns the terrain and camera.
 export function createLandscape(g){
 let sea=62,bed,paint,baseCoat,coverage,extraCoats,forestField,bare,source,stroke,cam,W,H,D,viewID,step,hover,radius,mode,choices,special,still,dirty,hand
@@ -574,7 +596,7 @@ function drawEdge(){
 g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ELEMENT_ARRAY_BUFFER,indices,g.STATIC_DRAW)
 g.enable(g.DEPTH_TEST);g.bindTexture(g.TEXTURE_2D,g.createTexture())
 for(let a of [g.TEXTURE_MIN_FILTER,g.TEXTURE_MAG_FILTER])g.texParameteri(g.TEXTURE_2D,a,g.NEAREST)
-const tex=new Float32Array(L*4)
+const tex=new Float32Array(L*4),shadows=new Float32Array(N)
 land.use()
 g.activeTexture(g.TEXTURE4);g.bindTexture(g.TEXTURE_2D,g.createTexture())
 g.texStorage2D(g.TEXTURE_2D,1,g.R32F,side,side)
@@ -702,20 +724,20 @@ function upload(){
   }
   if(right<0)return
   left=Math.max(0,left-6);topRow=Math.max(0,topRow-6)
-  right=Math.min(255,right+46);bottomRow=Math.min(255,bottomRow+23)
+  right=Math.min(255,right+47);bottomRow=Math.min(255,bottomRow+23)
  }
  const width=right-left+1,height=bottomRow-topRow+1
  elevations()
  if(step===2)reliefPending=true
  else if(!reliefPending)sendRelief(left,topRow,width,height)
  if(refreshMaterials)layers.fill(0)
- for(let row=topRow;row<=bottomRow;row++)for(let i=row*N+left;i<=row*N+right;i++){
+ for(let row=topRow;row<=bottomRow;row++){
+ castShadowRow(bed,row,left,right,shadows)
+ for(let i=row*N+left;i<=row*N+right;i++){
  let h=bed[i],x=i%256,y=i>>8,dx=(bed[i+(x<255?1:0)]-bed[i-(x?1:0)])*.1625,dy=(bed[i+(y<255?256:0)]-bed[i-(y?256:0)])*.1625
  let slope=Math.sqrt(dx*dx+dy*dy),light=.46+.76*Math.max(0,(.74*dx+.32*dy+.6)/Math.sqrt(1+slope*slope))
- let shade=0
- for(let k=2;k<=Math.min(x,y*2,46);k+=2)shade=Math.max(shade,(bed[i-k*129]-h)*.325/k-.72)
  const before=[tex[i*4],tex[i*4+2],cover[i*4+2],cover[i*4+3]]
- tex[i*4]=h;tex[i*4+1]=light*(1-.46*clamp(shade*3))
+ tex[i*4]=h;tex[i*4+1]=light*(1-.46*shadows[x])
  const code=paint[i],m=(code>>8)&255,v=(code&255)/255,zone=(code>>16)&15
  const under=baseCoat[i],lower=under&0xffffff,top=code?coverage[i]:0,bottom=under>>>24
  if(refreshMaterials){pigment(i,code,top);pigment(i,lower,bottom)}
@@ -748,6 +770,7 @@ function upload(){
   if(x>touched.x1)touched.x1=x
   if(y<touched.y0)touched.y0=y
   if(y>touched.y1)touched.y1=y
+ }
  }
  }
  if(refreshMaterials){
