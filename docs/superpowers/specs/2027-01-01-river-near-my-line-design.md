@@ -1,6 +1,6 @@
 # River: draw it either way, see it first
 
-**Status:** waiting for the owner's approval. Nothing is built.
+**Status:** approved by the owner on January 1, 2027. [Plan](../plans/2027-01-01-river-near-my-line.md).
 
 **Why.** The owner: "sometimes i cant tell if im drawing uphill or downhill and the river bed reflects that." From above, small height differences are hard to read, and River treats the place where you first press as the source. Drawn from the sea up, it digs a trench into the hillside and the water runs inland. Reading the ground should be Landwright's job.
 
