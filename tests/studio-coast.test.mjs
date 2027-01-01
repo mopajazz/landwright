@@ -101,3 +101,31 @@ test('a sea-level Flatten cut fills shallowly and a connected cut needs no saved
  floodCuts(open,n,62,[5],sea,saved,flat(0))
  assert.equal(saved.length,0)
 })
+
+for(const direction of [-1,1])test(`a settling coast after ${direction<0?'lowering':'raising'} keeps one terrain mesh`,()=>{
+ const bed=flat(0),levels=flat(0)
+ for(let i=0;i<bed.length;i++)bed[i]=Math.max(40,Math.min(90,62+(i%n-130.25)*1.8+Math.sin((i>>8)*.21)))
+ const field=createWaterField(n,{sea:62,calmSea:true})
+ field.restart(bed,62)
+ let moved=false
+ for(let frame=0;frame<70;frame++){
+  if(frame<10){
+   for(let y=100;y<158;y++)for(let x=90;x<149;x++)
+    bed[y*n+x]+=direction*1.3*Math.max(0,1-Math.hypot(x-119,y-128)/27)
+   field.wake(90,100,149,158)
+  }
+  for(let k=0;k<4&&field.awake;k++)field.step(bed)
+  updateLevels(levels,bed,field.depth,62)
+  if(!moved)moved=levels.some((v,i)=>v>bed[i]&&bed[i]<62&&Math.abs(v-62)>.12)
+  assert.equal(shoreLevels(levels,bed,n,62),false,'frame '+frame)
+ }
+ assert.ok(moved,'the test wave must cross the former shoreline threshold')
+})
+
+test('a residual wave does not redraw dry banks or cover a dry hollow',()=>{
+ const bed=[62.1,61,59],levels=new Float32Array(3)
+ updateLevels(levels,bed,[0,1.002,0],62)
+ const original=levels.slice()
+ assert.equal(shoreLevels(levels,bed,3,62),false)
+ assert.deepEqual(levels,original)
+})

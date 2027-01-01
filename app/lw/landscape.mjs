@@ -129,7 +129,9 @@ float seaMargin(vec2 p,float fallback){
   float z=texelFetch(map,q,0).x;
   float level=texelFetch(levels,q,0).r;
   float weight=wx[i]*wy[j];
-  bool seaWater=z<seaLevel&&level>z&&abs(level-seaLevel)<.12;
+  // A receding wave is still wet. Let the pixel's surface height fade
+  // the entire filter, rather than flipping individual taps to dry land.
+  bool seaWater=z<seaLevel&&level>z;
   float depth=clamp(abs(z-seaLevel),.82,1.08);
   sum+=(seaWater?-depth:depth)*weight;
   if(seaWater)wet+=weight;
@@ -144,7 +146,7 @@ void main(){
  vec2 p=pt.xy;
  float h=pt.z-waterline;
  // Disturb only the visible margin. Keep the variation fixed in world space.
- float ocean=localWater?1.-smoothstep(.01,.12,abs(waterline-seaLevel)):0.;
+ float ocean=localWater?1.-smoothstep(.12,1.1,abs(waterline-seaLevel)):0.;
  float bank=localWater?max(ocean,smoothstep(.0,.5,waterline-seaLevel)):0.;
  // Keep the actual elevation for the mesh, contours and brush hit surface.
  // Limit the extra texture reads to the visible coastal strip at close zoom.

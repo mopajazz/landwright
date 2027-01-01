@@ -23,21 +23,28 @@ export function updateLevels(levels,bed,depth,sea,inland=true){
 // ground. Keep the dry endpoint below the bed even on a thin divide.
 // Only positive depth can seed this pass, so padding cannot spread.
 export function shoreLevels(levels,bed,width,sea){
- let inland=false
+ let fine=false
  for(let i=0;i<levels.length;i++){
   const level=levels[i]
-  if(level<=sea||level<=bed[i])continue
-  inland=true
+  const rise=level-sea
+  if(rise<=.01||level<=bed[i])continue
+  // One small breaker must not change the triangulation of every coast.
+  // Keep the finer mesh for elevated rivers and lakes. Near sea level
+  // fade in bank padding as the wave reaches previously dry ground.
+  if(rise>2)fine=true
+  const blend=Math.min(1,(rise-.01)/.49)
   const x=i%width
   for(let row=i-width;row<=i+width;row+=width){
    if(row<0||row>=bed.length)continue
    for(let j=row-(x>0?1:0);j<=row+(x<width-1?1:0);j++){
     if(bed[j]<=sea||levels[j]>bed[j])continue
-    levels[j]=Math.max(levels[j],Math.min(level,bed[j]-.65))
+    const dry=Math.min(sea,bed[j]-1.25)
+    const padded=Math.min(level,bed[j]-.65)
+    levels[j]=Math.max(levels[j],dry+(padded-dry)*blend)
    }
   }
  }
- return inland
+ return fine
 }
 
 // Use one small GPU buffer even for an 8192px download. Clip the final row
