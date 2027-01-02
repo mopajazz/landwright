@@ -78,7 +78,7 @@ for(const [wide,high] of [[1366,768],[390,844]])test('Keep shaping keeps the isl
  assert.ok(land>0);assert.equal(page.$('onward').children.length,1);
  assert.equal(page.$('inPocket').textContent,'Keep shaping →');
  assert.equal(page.w.localStorage.getItem('pocketMaps'),null);
- page.$('inPocket').click();page.turn(1200);await page.settle();
+ page.$('inPocket').click();page.press('Start with Water',page.$('newworld'));page.turn(1200);await page.settle();
  assert.equal(page.$('first'),null);assert.equal(page.land(),land);
  assert.equal(JSON.parse(page.w.localStorage.pocketMaps).maps.length,1);
  assert.deepEqual(went,[]);assert.equal((await (await openLibrary(own)).list()).length,0);

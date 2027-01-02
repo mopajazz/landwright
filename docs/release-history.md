@@ -921,3 +921,16 @@ The user: "Match Pocket at 25%". Studio's had started there since v2.22.1; Pocke
 - **Measured** on flat ground, size 24, with Pocket's Rough brush: a one-second stroke lifts the land 9 blocks where it lifted 16, and holding still for two seconds 42 where it was 71.
 - Pocket remembers a Strength for each tool. Where Raise or Lower was used before, it keeps the number it had, 45% included.
 - Saved maps are unchanged.
+
+## v2.23.0 A New world window after the opening, January 1, 2027
+
+The user asked for a dialog as the next step after the front page's opening: "Keep the opening land-creation + zoom-out sequence intact as the first experience. The New World dialog is the next step, not a replacement for it."
+
+- **Keep shaping** opens **New world** over the zoomed-out block: a name, a shape, what is being made, and Land or Water. Nothing before the button has changed. Cancel and Escape go back to it, with nothing stored.
+- **Start with Water keeps the island** (the user's choice). Start with Land gives level ground, which rises out of the sea as the view comes in.
+- **Wide and Tall are back**, as 375 × 256 and 256 × 375 points: the square with more map beside it. The user had page shapes removed on December 27, 2026; this brings back two, on the front page only. Pocket and the terrain picture it shares with Studio could only draw a square before. They now take all three, and Studio opens them with the same picture.
+- An island that ran off the square's edge goes on past it on a larger map, because its strokes are drawn again there. Undo still steps through them.
+- **What is being made** sets the starting brush size and how high Raise can go. Region is exactly what Pocket did before. This effect is a proposal, not something the user specified.
+- **Square maps** are stored as before, and drawn as before: two views of a map with coast, hills and woods came out identical, pixel for pixel, in the old version and the new. Sculpting one costs about 0.1 ms more per frame on the main thread (1.2 to 1.3–1.4 ms, headless Chromium without a graphics card). Raising the whole map costs 10 ms a frame on a square and 15 on Wide, for the one second it takes.
+- A world's name now stands in the page title as soon as it is made.
+- **Checked** in headless Chromium: all six combinations of shape and start; the window at 1280 × 800, 1100 × 760, 390 × 844, 844 × 390 and 360 × 640, by mouse, touch and keyboard; animations off; Share, the map list and Open in Studio with Wide and Tall maps. **Not tried:** a real graphics card, a real phone and its keyboard, Safari and Firefox.

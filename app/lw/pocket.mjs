@@ -9,26 +9,38 @@ let timer
 function say(t,ms=2300){msg.textContent=t;msg.style.opacity=1;clearTimeout(timer);timer=setTimeout(()=>msg.style.opacity=0,ms)}
 import {fromStudio,toStudio} from 'lw/world-bridge.mjs'
 let sea=62,source=null,unsaved=false
-const N=256,L=N*N,forestField=new Float32Array(L),clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),mix=(a,b,t)=>a+(b-a)*t
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),mix=(a,b,t)=>a+(b-a)*t
 import {biomeCell,coveSetting} from 'lw/biome-paint.mjs'
 import {coastStroke} from 'lw/pocket-coast.mjs'
 import {createMover,PLACES,usualPlace} from 'lw/pocket-tools.mjs'
 import {mapOnScreen,wholeMap} from 'lw/pocket-edge.mjs'
 import {createLandscape,noise} from 'lw/landscape.mjs'
-import {mapStore,startHeights} from 'lw/pocket-maps.mjs'
+import {LAND_HEIGHT,mapStore,startHeights} from 'lw/pocket-maps.mjs'
 import {bringBack,grownReader} from 'lw/pocket-grown.mjs'
 import {firstLand,withoutGraphics} from 'lw/first-land.mjs'
+import {CANVASES,canvasShape} from 'lw/grid.mjs'
+import {KINDS} from 'lw/world-kinds.mjs'
 // On the front page the tools are out of sight, and first-land.mjs has a say in what a
 // touch, a key and the wheel do.
 let first=document.body.classList.contains('intro')?{}:null,storing=!first
+const opening=[] // what each stroke there laid: [from, to, radius] over and over
 let viewID=0
-let extraCoats=new Map()
-let bed=new Float32Array(L),paint=new Float32Array(L),baseCoat=new Uint32Array(L),coverage=new Uint8Array(L).fill(255)
+// The open map: its shape, cells across and down and in all, and the ground and paint in them.
+let shape='',N,M,L,bed,paint,baseCoat,coverage,extraCoats,forestField,landscape
+let cam={}
+function setShape(next){
+ if(next===shape)return
+ shape=next;({w:N,h:M}=CANVASES[next]);L=N*M;cam.size=N===M?N:CANVASES[next]
+ bed=new Float32Array(L);paint=new Float32Array(L);baseCoat=new Uint32Array(L);coverage=new Uint8Array(L).fill(255)
+ extraCoats=new Map();forestField=new Float32Array(L)
+ landscape?.resize(cam.size)
+}
+setShape('square')
 // Varied ground for the on-device speed check only.
 function testTerrain(){
  const land=new Float32Array(L)
  for(let i=0;i<L;i++){
- let x=i%N,y=i>>8,u=x+17*(noise(x/22,y/24)-.5)+5*(noise(x/7,y/7)-.5),v=y+20*(noise(y/25,x/28)-.5)
+ let x=i%N,y=i/N|0,u=x+17*(noise(x/22,y/24)-.5)+5*(noise(x/7,y/7)-.5),v=y+20*(noise(y/25,x/28)-.5)
  let lake=(a,b,r,s)=>Math.hypot((u-a)/r,(v-b+.28*(u-a))/s)
  let d=Math.min(lake(93,134,31,19),lake(165,123,32,23),lake(74,148,19,20),lake(181,107,23,15))
  let f=0;for(let r=39;r>1;r*=.49)f+=Math.pow(r/39,.81)*(1-Math.abs(2*noise((u+v*.32)/r,v/r)-1))
@@ -48,6 +60,7 @@ let bare=true
 function loadWorld(raw){
  const s=JSON.parse(raw)
  if(s?.v!==3)return s
+ const {w,h:high}=CANVASES[s.shape||'square'],L=w*high
  const data=atob(s.cells)
  if(data.length!==5*L)throw Error('Incomplete world')
  const h=new Float32Array(L),p=new Float32Array(L)
@@ -58,18 +71,21 @@ function loadWorld(raw){
  const base=new Uint32Array(L),alpha=new Uint8Array(L).fill(255)
  if(s.coats){
   const extra=atob(s.coats)
-  if(extra.length%7)throw Error('Incomplete paint layers')
+  const more=L>65536?1:0
+  if(extra.length%(7+more))throw Error('Incomplete paint layers')
   for(let j=0;j<extra.length;j+=7){
-   const i=extra.charCodeAt(j)+256*extra.charCodeAt(j+1)
+   let i=extra.charCodeAt(j)+256*extra.charCodeAt(j+1)
+   if(more)i+=65536*extra.charCodeAt(++j+1)
    alpha[i]=extra.charCodeAt(j+2)
    base[i]=extra.charCodeAt(j+3)|extra.charCodeAt(j+4)<<8|extra.charCodeAt(j+5)<<16|extra.charCodeAt(j+6)<<24
   }
  }
- return {v:2,h,p,base,alpha,labels:s.labels,extra:new Map(s.extra||[]),bare:s.bare}
+ return {v:2,h,p,base,alpha,labels:s.labels,extra:new Map(s.extra||[]),bare:s.bare,shape:s.shape,making:s.making}
 }
-const ground=()=>({h:bed,p:paint,base:baseCoat,alpha:coverage,extra:extraCoats,bare})
-function encodeWorld({h:bed,p:paint,base:baseCoat,alpha:coverage,extra:extraCoats,bare}=ground()){
- const bytes=new Uint8Array(L*5)
+const ground=()=>({h:bed,p:paint,base:baseCoat,alpha:coverage,extra:extraCoats,bare,shape,making})
+// A square map of a region says neither, so it is saved as it always was.
+function encodeWorld({h:bed,p:paint,base:baseCoat,alpha:coverage,extra:extraCoats,bare,shape='square',making='region'}=ground()){
+ const L=bed.length,bytes=new Uint8Array(L*5)
  for(let i=0,j=0;i<L;i++,j+=5){
   const height=Math.round(bed[i]*100),code=paint[i]
   bytes[j]=height;bytes[j+1]=height>>8;bytes[j+2]=code;bytes[j+3]=code>>8;bytes[j+4]=code>>16
@@ -79,25 +95,41 @@ function encodeWorld({h:bed,p:paint,base:baseCoat,alpha:coverage,extra:extraCoat
  let extra=''
  for(let i=0;i<L;i++)if(coverage[i]!==255||baseCoat[i]){
   const c=baseCoat[i]
-  extra+=String.fromCharCode(i&255,i>>8,coverage[i],c&255,c>>>8&255,c>>>16&255,c>>>24)
+  extra+=String.fromCharCode(i&255,i>>8&255,...(L>65536?[i>>16]:[]),coverage[i],c&255,c>>>8&255,c>>>16&255,c>>>24)
  }
- return JSON.stringify({v:3,bare,labels,cells:btoa(data),coats:btoa(extra),extra:Array.from(extraCoats)})
+ return JSON.stringify({v:3,bare,labels,cells:btoa(data),coats:btoa(extra),extra:Array.from(extraCoats),...(shape!=='square'&&{shape}),...(making!=='region'&&{making})})
 }
 function readMap(id){
  try{
-  const s=loadWorld(store.data(id))
-  if(s?.h?.length!==L||s.p?.length!==L)return null
+  const s=loadWorld(store.data(id)),{w,h}=CANVASES[s.shape||='square']
+  if(s.h?.length!==w*h||s.p?.length!==w*h)return null
   if(s.v!==2)s.p=s.p.map(v=>[0,4*256+240,3*256+128,384,256,320,447,511][v]||0)
   s.bare??=id===1||id===2 // the old Flat Land and All Water
   return s
  }catch{return null}
 }
 function showMap(s){labels=s.labels||[];special="";
+ setShape(s.shape);setMaking(s.making)
  bare=s.bare
  bed.set(s.h);paint.set(s.p);baseCoat.fill(0);coverage.fill(255);extraCoats=new Map()
  if(s.base){baseCoat.set(s.base);coverage.set(s.alpha);extraCoats=s.extra}
 }
-bed.set(startHeights('water',N))
+// What is being made (world-kinds.mjs). Each kind has its own brushes, so that the broad ones
+// of a valley don't follow into a map of the world.
+let making='region',presets
+const allBrushes=new Map(),brushKey=()=>'pocketBrushes'+(making==='region'?'':'-'+making)
+function setMaking(next='region'){
+ making=next in KINDS?next:'region'
+ presets=allBrushes.get(making)
+ if(presets)return
+ allBrushes.set(making,presets={Raise:{kind:'rough',grass:2}})
+ try{Object.assign(presets,JSON.parse(localStorage[brushKey()]||'{}'))}catch{}
+ if(presets.Level&&!presets.Flatten)presets.Flatten=presets.Level
+ if(presets.Channel&&!presets.River)presets.River=presets.Channel
+ for(const k in presets)presets[k]=carryOver(presets[k])
+}
+setMaking()
+bed.set(startHeights('water',cam.size))
 async function bringOldMaps(){if(store.list().some(m=>m.vault))await bringBack(store,grownReader(globalThis.indexedDB,storage),encodeWorld)}
 if(benchmark)started=true
 else if(!first){
@@ -118,13 +150,15 @@ function save(){
 }
 const g=canvas.getContext('webgl2',{alpha:false,antialias:true})
 if(!g){if(first)withoutGraphics();say('Enable WebGL 2 to sculpt this landscape',1e8);throw Error('WebGL2 required')}
-const landscape=createLandscape(g),{surface,fine}=landscape,side=2*N-1
+landscape=createLandscape(g,cam.size)
+// The ground at half a cell's spacing: {cols, rows, z}.
+const halves=()=>({w:landscape.surface.cols,h:landscape.surface.rows})
 let submitted=0,bordered=true,refreshMaterials=true
 function refine(){landscape.refine(bed,sea)}
-let cam={size:N},W,H,D,dirty=true,redraw=true,hover=null
+let W,H,D,dirty=true,redraw=true,hover=null
 // Is the whole map in view, just as home() leaves it?
-function atHome(){const all=wholeMap(W,H,cam.pitch,tools);return !cam.yaw&&Object.keys(all).every(key=>cam[key]===all[key])}
-function home(){const pitch=viewID?Math.PI/2:W<H?1.05:.88;Object.assign(cam,{yaw:0,pitch,...wholeMap(W,H,pitch,tools)});redraw=true}
+function atHome(){const all=wholeMap(W,H,cam.pitch,tools,cam.size);return !cam.yaw&&Object.keys(all).every(key=>cam[key]===all[key])}
+function home(){const pitch=viewID?Math.PI/2:W<H?1.05:.88;Object.assign(cam,{yaw:0,pitch,...wholeMap(W,H,pitch,tools,cam.size)});redraw=true}
 // Where the toolbar stands: where its owner put it, or the usual place on this screen.
 let tools,chosen
 try{chosen=PLACES.find(place=>place===localStorage.pocketTools)}catch{}
@@ -195,16 +229,11 @@ const menu=$('aside'),bar=$('#bar'),nav=$('nav')
 const names=['Short','Trimmed','Meadow','Tall','Wild']
 const specs={variant:['Variant',0,100,50],size:['Size',4,120,24],strength:['Strength',1,100,45],opacity:['Opacity',0,100,100],target:['Target',0,255,80],floor:['Floor',0,120,20],ceiling:['Ceiling',100,255,190],density:['Density',0,100,65]}
 const controls=[...Object.keys(specs),'grass']
-const presets={Raise:{kind:'rough',grass:2}}
-try{Object.assign(presets,JSON.parse(localStorage.pocketBrushes||'{}'))}catch{}
-if(presets.Level&&!presets.Flatten)presets.Flatten=presets.Level
-if(presets.Channel&&!presets.River)presets.River=presets.Channel
-for(const k in presets)presets[k]=carryOver(presets[k])
 // Add and Remove are one tool, so they share a size.
 const current=()=>special==='Path'?(presets.Path??=carryOver({kind:'soft',size:4,opacity:100,grass:2})):presets[mode==='Land'?'Land':choices[mode]]??=carryOver({grass:2})
 // Land, Water and Smooth always work with the plain round brush.
 const inHand=()=>['Land','Water'].includes(mode)||choices[mode]==='Smooth'?SOFT:current()
-function remember(){try{localStorage.pocketBrushes=JSON.stringify(presets)}catch{}}
+function remember(){try{localStorage[brushKey()]=JSON.stringify(presets)}catch{}}
 let pinned=false,sampling=false
 for(const [key,[label,min,max]] of Object.entries(specs)){
  const unit=['strength','opacity','density','variant'].includes(key)?'%':''
@@ -301,7 +330,7 @@ function configure(){
  for(const key of controls){
   if(key==='opacity'&&mode!=='Paint')continue
   const el=$('#'+key)
-  el.value=cfg[key]??(key==='grass'?2:key==='strength'?startStrength(name.toLowerCase()):brushDefaults[key]??specs[key][3]);cfg[key]=+el.value;setting(key)
+  el.value=cfg[key]??(key==='grass'?2:key==='strength'?startStrength(name.toLowerCase()):KINDS[making][key]??brushDefaults[key]??specs[key][3]);cfg[key]=+el.value;setting(key)
  }
  $('#strength').parentNode.hidden=!sculpting
  $('#opacity').parentNode.hidden=mode!=='Paint'
@@ -435,7 +464,8 @@ function arrive(name){
  maps.close();titleWorld()
 }
 function newMap(kind){labels=[];special="";
- bed.set(startHeights(kind,N));paint.fill(0);baseCoat.fill(0);coverage.fill(255);extraCoats=new Map()
+ setShape('square');setMaking()
+ bed.set(startHeights(kind,cam.size));paint.fill(0);baseCoat.fill(0);coverage.fill(255);extraCoats=new Map()
  // Nothing is saved until the first stroke, so a change of mind leaves no empty map.
  project=null;bare=true;arrive('')
  mode='Land';choices.Land=kind==='land'?'Remove':'Add';ui()
@@ -453,16 +483,17 @@ function startScreen(){
  show()
 }
 function thumbnail(id){
- const c=document.createElement('canvas'),size=64,saved=readMap(id);c.width=c.height=size
+ const c=document.createElement('canvas'),saved=readMap(id),{w,h:high}=CANVASES[saved?.shape||'square'],wide=c.width=w>>2,tall=c.height=high>>2
  if(!saved)return c
- const ctx=c.getContext('2d'),im=ctx.createImageData(size,size)
- for(let i=0;i<size*size;i++){
-  const j=(i%size)*4+(i/size|0)*4*N,h=saved.h[j],light=clamp(1+(h-(saved.h[j+3]??h))*.03,.6,1.35)
+ const ctx=c.getContext('2d'),im=ctx.createImageData(wide,tall)
+ for(let i=0;i<wide*tall;i++){
+  const j=(i%wide)*4+(i/wide|0)*4*w,h=saved.h[j],light=clamp(1+(h-(saved.h[j+3]??h))*.03,.6,1.35)
   const color=h<sea?[43,116,138]:h<sea+3?[206,190,142]:h>150?[190,190,176]:[116,146,82]
   for(let k=0;k<3;k++)im.data[4*i+k]=color[k]*(h<sea?1:light)
   im.data[4*i+3]=255
  }
  ctx.putImageData(im,0,0)
+ if(high>w)c.style.objectFit='contain' // the list crops to a low strip, which would hide most of a tall map
  return c
 }
 function openMaps(tab){
@@ -522,7 +553,7 @@ async function drawPicture(longest){
  const screen=[W,H,{...cam},lockedScale,lockedStep],part=mapOnScreen(W,H,cam,bed,sea,!!viewID)
  hover=null;bordered=false
  // Look at that part alone, as if it were the whole screen.
- Object.assign(cam,{zoom:terrainScale(W,H,cam)/terrainScale(part.w,part.h,{zoom:1,size:N}),panX:cam.panX+(W-part.w)/2-part.x,panY:cam.panY+.57*(H-part.h)-part.y})
+ Object.assign(cam,{zoom:terrainScale(W,H,cam)/terrainScale(part.w,part.h,{zoom:1,size:cam.size}),panX:cam.panX+(W-part.w)/2-part.x,panY:cam.panY+.57*(H-part.h)-part.y})
  W=part.w;H=part.h
  resolution(Math.min(longest/Math.max(W,H),Math.sqrt(budgets.at(-1)/(W*H))));render(t)
  picture.width=canvas.width;picture.height=canvas.height
@@ -551,16 +582,16 @@ ui();history()
 let pendingTap=null,points=new Map(),stroke,gesture,orbit,lastTap,previous=0,lastFrame=0
 const pick=p=>{
  if((dirty||landscape.reliefPending)&&meshStep()===1)refine()
- return pickTerrain(p.x,p.y,W,H,cam,bed,sea,true,meshStep()===1?surface:null)
+ return pickTerrain(p.x,p.y,W,H,cam,bed,sea,true,meshStep()===1?landscape.surface:null)
 }
 // Past the edge of the map, a touch lands as if the ground went on level, so a
 // brush can slide off the side without a jump.
-const level=(q,heights=bed)=>sampleTerrain(q.x,q.y,heights,sea,true,N)
+const level=(q,heights=bed)=>sampleTerrain(q.x,q.y,heights,sea,true,cam.size)
 const around=(p,heights)=>pickAround(p.x,p.y,W,H,cam,(x,y)=>level({x,y},heights),255,sea)
-const onMap=q=>q.x>=0&&q.y>=0&&q.x<=255&&q.y<=255
+const onMap=q=>q.x>=0&&q.y>=0&&q.x<=N-1&&q.y<=M-1
 // A brush may hang over the edge, as long as part of it still reaches the map.
 function reaching(q){
- return q&&Math.hypot(q.x-clamp(q.x,0,255),q.y-clamp(q.y,0,255))<radius?q:null
+ return q&&Math.hypot(q.x-clamp(q.x,0,N-1),q.y-clamp(q.y,0,M-1))<radius?q:null
 }
 const touch=p=>pick(p)||reaching(around(p))
 // Keep common one- and two-material cells compact. Additional coats are
@@ -598,17 +629,17 @@ function blendCell(i,code,alpha,before){
 function stamp(p,amount=1,from=p){
  const {k,r,opacity,grass,layer,config,brush}=stroke
  if(layer==='Paint'&&!opacity)return
- if(layer==='Land'){stroke.coast.add(from,p,r);stroke.drawn=true;redraw=true;return}
+ if(layer==='Land'){stroke.coast.add(from,p,r);if(first)(stroke.laid??=[]).push([from,p,r]);stroke.drawn=true;redraw=true;return}
  let applied=false
  if(layer==='Sculpt'){
-  const surface=stroke.preview,{x0,y0,x1,y1}=box(N,from||p,p,r)
-  sculpt(surface,N,stroke,p,amount,from)
+  const surface=stroke.preview,{x0,y0,x1,y1}=box(cam.size,from||p,p,r)
+  sculpt(surface,cam.size,stroke,p,amount,from)
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
    let i=x+y*N,old=bed[i]
    bed[i]=surface[i]
    if(old!==bed[i])applied=true
   }
- }else sweep(N,from,p,r,brush,(i,w,x,y)=>{
+ }else sweep(cam.size,from,p,r,brush,(i,w,x,y)=>{
   if(layer==='Paint'){
    // Resolve overlapping dabs once per stroke, independent of event rate.
    const alpha=Math.round(255*w*opacity)
@@ -617,9 +648,9 @@ function stamp(p,amount=1,from=p){
    let m=ids[k],zone=Math.max(0,m-12),trees=0
    let variant=Math.round(255*(k==='Grass'?grass/4:k==='Forest'?config.density/100:config.variant/100))
    if(zone){
-    const h=bed[i],l=bed[i-(x?1:0)],r=bed[i+(x<255?1:0)],u=bed[i-(y?256:0)],d=bed[i+(y<255?256:0)]
+    const h=bed[i],l=bed[i-(x?1:0)],r=bed[i+(x<N-1?1:0)],u=bed[i-(y?N:0)],d=bed[i+(y<M-1?N:0)]
     const slope=clamp(Math.hypot(l-r,u-d)*.09),shelter=clamp(.52+((l+r+u+d)/4-h)*.1)
-    const setting=zone===4?coveSetting(bed,N,x,y,j=>bed[j]<sea):null
+    const setting=zone===4?coveSetting(bed,cam.size,x,y,j=>bed[j]<sea):null
     const cell=biomeCell(['','jungle','volcanic','alpine','cove'][zone],x,y,h,slope,shelter,setting)
     m=cell.material;trees=Math.round(15*cell.density)
     variant=128
@@ -660,7 +691,7 @@ function readPoint(q){
  heightBox.classList.remove('gone')
  heightBox.hidden=!q||!onMap(q)||!['Sculpt','Water'].includes(stroke?.layer)
  if(heightBox.hidden)return
- const h=Math.round(sampleTerrain(q.x,q.y,bed,sea,false,N)),off=h-Math.round(stroke.target),note=heightBox.querySelector('span')
+ const h=Math.round(sampleTerrain(q.x,q.y,bed,sea,false,cam.size)),off=h-Math.round(stroke.target),note=heightBox.querySelector('span')
  heightBox.querySelector('b').textContent=h
  note.hidden=stroke.k!=='Flatten'
  note.textContent=note.hidden?'':off?Math.abs(off)+(off>0?' above target':' below target'):'at target'
@@ -668,12 +699,12 @@ function readPoint(q){
 function anchor(p){
  let q=pick(p)
  if(!q){q=around(p);return{...q,z:level(q)}}
- return {...q,z:meshStep()===1?sampleTerrain(q.x*2,q.y*2,surface.z,sea,true,side):sampleTerrain(q.x,q.y,bed,sea,true,N)}
+ return {...q,z:meshStep()===1?sampleTerrain(q.x*2,q.y*2,landscape.surface.z,sea,true,halves()):sampleTerrain(q.x,q.y,bed,sea,true,cam.size)}
 }
 function align(a,p){if(a){let q=projectTerrain(a.x,a.y,a.z,W,H,cam);cam.panX+=p.x-q.x;cam.panY+=p.y-q.y}stayNear();redraw=true}
 // Never let the map drift out of reach.
 function stayNear(){
- const c=pickAround(W/2,H/2,W,H,cam,()=>sea,sea,sea),x=clamp(c.x,0,255),y=clamp(c.y,0,255)
+ const c=pickAround(W/2,H/2,W,H,cam,()=>sea,sea,sea),x=clamp(c.x,0,N-1),y=clamp(c.y,0,M-1)
  if(x===c.x&&y===c.y)return
  const q=projectTerrain(x,y,sea,W,H,cam)
  cam.panX+=W/2-q.x;cam.panY+=H/2-q.y
@@ -698,7 +729,7 @@ canvas.onpointerdown=e=>{
  const inside=pick(p),q=inside||!sampling&&reaching(around(p))
  if(!q)return // on the black
  if(sampling){
-  const el=$('#target');el.value=Math.round(meshStep()===1?sampleTerrain(q.x*2,q.y*2,fine,sea,false,side):sampleTerrain(q.x,q.y,bed,sea,false,N));el.oninput();remember();cancelPick();panel(true);say('Target height · '+el.value,900);return
+  const el=$('#target');el.value=Math.round(meshStep()===1?sampleTerrain(q.x*2,q.y*2,landscape.fine,sea,false,halves()):sampleTerrain(q.x,q.y,bed,sea,false,cam.size));el.oninput();remember();cancelPick();panel(true);say('Target height · '+el.value,900);return
  }
  if(source){
   const keys=mode==='Paint'?['forests','surface']:['elevation']
@@ -708,12 +739,12 @@ canvas.onpointerdown=e=>{
  }
  const cfg={...current()},sculpting=mode==='Sculpt'
  if(source){cfg.floor=source.src.floor;cfg.ceiling=source.src.ceiling}
- hover=q;stroke={before:snap(),mesh:meshStep(),surface:meshStep()===1?{...surface,z:surface.z.slice()}:null,mask:mode==='Paint'?new Uint8Array(L):null,config:cfg,layer:mode,r:radius,grass:cfg.grass,
+ hover=q;stroke={before:snap(),mesh:meshStep(),surface:meshStep()===1?{...landscape.surface,z:landscape.surface.z.slice()}:null,mask:mode==='Paint'?new Uint8Array(L):null,config:cfg,layer:mode,r:radius,grass:cfg.grass,
  tool:choices[mode].toLowerCase(),strength:cfg.strength,floor:cfg.floor,ceiling:cfg.ceiling,target:cfg.target,opacity:mode==='Paint'?cfg.opacity/100:undefined,
  preview:sculpting?bed.slice():null,k:choices[mode],q,start:performance.now(),p,origin:q,last:q,
  brush:{...inHand()},line:!!cfg.straight&&(sculpting||mode==='Paint'),grown:0,still:p}
  stroke.pre=stroke.before[0]
- if(mode==='Land')stroke.coast=coastStroke(stroke.pre,N,sea,choices.Land==='Remove')
+ if(mode==='Land')stroke.coast=coastStroke(stroke.pre,cam.size,sea,choices.Land==='Remove')
  lockedScale=terrainScale(W,H,cam);lockedStep=stroke.mesh
  if(stroke.line){stroke.aimed=q;drawLine()}
  else if(!feathered(stroke))stamp(q,mode==='Water'?6:1)
@@ -774,7 +805,7 @@ function end(e){
  if(e.type==='pointercancel')restore(stroke.before)
  else{
  // Release only commits history. Never apply another dab here.
- if(stroke.changed){pendingTap=document.body.classList.contains("clean")&&performance.now()-stroke.start<250&&Math.hypot(e.clientX-stroke.p.x,e.clientY-stroke.p.y)<6?stroke.before:null;past.push(stroke.before);if(past.length>28)past.shift();future.length=0;history();save()}
+ if(stroke.changed){pendingTap=document.body.classList.contains("clean")&&performance.now()-stroke.start<250&&Math.hypot(e.clientX-stroke.p.x,e.clientY-stroke.p.y)<6?stroke.before:null;past.push(stroke.before);if(past.length>28)past.shift();future.length=0;history();if(first)opening.push(stroke.laid);save()}
  }
  }
  const keep=e.type==='pointerup'&&e.pointerType!=='touch'&&stroke
@@ -846,7 +877,7 @@ async function runBenchmark(){
 
 
 const overlay=$('#placenames'),dialog=$('#labeler'),input=dialog.querySelector('input')
-function projectName(o){return projectTerrain(o.x,o.y,sampleTerrain(o.x,o.y,bed,sea,true,N),W,H,cam)}
+function projectName(o){return projectTerrain(o.x,o.y,sampleTerrain(o.x,o.y,bed,sea,true,cam.size),W,H,cam)}
 function showNames(){
  while(overlay.childElementCount>labels.length)overlay.lastChild.remove()
  labels.forEach((o,i)=>{let p=projectName(o),el=overlay.children[i]||overlay.appendChild(document.createElement('span'));if(el.textContent!==o.name)el.textContent=o.name;el.style.left=p.x+'px';el.style.top=p.y+'px'})
@@ -891,14 +922,43 @@ if(benchmark)runBenchmark().catch(err=>{document.body.textContent='Test stopped 
 else {
  requestAnimationFrame(frame)
  const ownBrush=presets.Land
+ // The opening draws on a square. On a larger map its strokes are drawn again, in the middle
+ // and under the same place on screen, so land that ran off the square goes on.
+ const enlarge=next=>{
+  const across=N,down=M,scale=terrainScale(W,H,cam),from=projectTerrain(N/2,M/2,sea,W,H,cam)
+  setShape(next)
+  const x=N-across>>1,y=M-down>>1,at=q=>({x:q.x+x,y:q.y+y})
+  bed.set(startHeights('water',cam.size));past.length=0
+  for(const laid of opening){
+   past.push(snap());if(past.length>28)past.shift()
+   const coast=coastStroke(past.at(-1)[0],{w:N,h:M,x:-x,y:-y},sea)
+   for(const [a,b,r] of laid)coast.add(at(a),at(b),r)
+   coast.apply(bed)
+  }
+  cam.zoom*=scale/terrainScale(W,H,cam)
+  const to=projectTerrain(across/2+x,down/2+y,sea,W,H,cam)
+  cam.panX+=from.x-to.x;cam.panY+=from.y-to.y
+  refreshMaterials=dirty=true
+ }
  if(first)first=firstLand({cam,size:N,sea,home,heights:()=>bed,touching:()=>points.size>0,hasMaps:()=>store.list().length>0,
   look(view){Object.assign(cam,view);hover=null;redraw=true},
   // A new map of open water, with the Land brush at a set size.
   water(size){presets.Land={...ownBrush||carryOver({grass:2}),size};newMap('water')},
-  // The island becomes a map like any other, and the visitor's own Land brush comes back.
-  keep(){
+  // The visitor's world, as the New world window describes it, becomes a map like any other.
+  // Water keeps the island. Land is level ground, and comes with a way to show it rising
+  // out of the sea, from 0 to 1. What is saved is the finished ground.
+  begin({name,shape,kind,start}){
    if(ownBrush)presets.Land=ownBrush;else delete presets.Land
-   storing=true;ui();save();bringOldMaps()
+   setMaking(kind);mapName=name||store.freshName('Untitled world')
+   if(shape!=='square')enlarge(shape)
+   const sunk=start==='land'?bed.slice():null
+   if(sunk){bed.fill(LAND_HEIGHT);past.length=0;choices.Land='Remove';dirty=true}
+   storing=true;history();ui();titleWorld();save();bringOldMaps()
+   return u=>{
+    if(!sunk)return
+    for(let i=0;i<L;i++)bed[i]=u<1?mix(sunk[i],LAND_HEIGHT,u):LAND_HEIGHT
+    dirty=true
+   }
   },
   done(){first=null;ui()}
  })
@@ -922,7 +982,7 @@ function openFile(){
 // The open map as Studio keeps them.
 function asWorld(){
  if(dirty)render(performance.now())
- return toStudio({name:mapName||'New map',bed,paint,base:baseCoat,alpha:coverage,extra:extraCoats,forest:forestField,source,sea,floor:source?.src.floor,ceiling:source?.src.ceiling})
+ return toStudio({name:mapName||'New map',bed,paint,base:baseCoat,alpha:coverage,extra:extraCoats,forest:forestField,source,size:cam.size,sea,floor:source?.src.floor,ceiling:source?.src.ceiling??KINDS[making].ceiling})
 }
 async function openInStudio(){
  const sent=await import('lw/to-studio.mjs').then(m=>m.sendToStudio(asWorld(),labels,{idb:globalThis.indexedDB,storage})).catch(()=>null)
@@ -946,6 +1006,7 @@ function exportFile(){
 window.addEventListener('beforeunload',e=>{if(source&&unsaved){e.preventDefault();e.returnValue=''}})
 
 function enterCopy(next){labels=[];special="";
+ setShape(canvasShape({w:next.src.width,h:next.src.height}));setMaking()
  bed.set(next.h);paint.set(next.p);baseCoat.set(next.base);coverage.set(next.alpha);extraCoats=new Map(next.extra)
  project=null;bare=false;arrive(next.src.name)
  source=next;sea=next.src.sea;dirty=true;ui()

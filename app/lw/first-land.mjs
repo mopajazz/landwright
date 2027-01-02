@@ -1,6 +1,8 @@
 // The front page: open water, with Pocket's tools out of sight. The first drag makes land,
-// the view pulls back to show the whole block, and the visitor carries on in Pocket.
+// the view pulls back to show the whole block, and Keep shaping asks what this is going to be
+// before the visitor carries on in Pocket.
 // Pocket draws everything and hands over what this needs. Nothing is stored before that choice.
+import {createNewWorld} from 'lw/new-world-dialog.mjs'
 import {projectTerrain,terrainScale} from 'lw/pocket-camera.mjs'
 const clamp=x=>Math.max(0,Math.min(1,x)),mix=(a,b,t)=>a+(b-a)*t,ease=x=>x<.5?4*x**3:1-(-2*x+2)**3/2
 const BRUSH=24,STEEP=1.3 // the size of the Land brush here, and how steeply the sea is seen
@@ -38,20 +40,20 @@ export function firstLand(pocket){
  }
  // One thing happens at a time: a wait or a flight, and starting another ends it. They run on
  // the frame clock, so nothing plays out in a tab nobody is looking at.
- let phase='water',run=0
+ let phase='water',run=0,raise=()=>{}
  function wait(ms,then){
   const mine=++run,until=performance.now()+ms
   const look=()=>{if(mine===run)performance.now()<until?requestAnimationFrame(look):then()}
   requestAnimationFrame(look)
  }
- function fly(to,ms,then){
+ function fly(to,ms,then,each=()=>{}){
   const mine=++run,from={...cam},began=performance.now()
   if(still.matches)ms=0
   const move=()=>{
    if(mine!==run)return
    const u=ms?clamp((performance.now()-began)/ms):1,e=ease(u),view={zoom:from.zoom*(to.zoom/from.zoom)**e}
    for(const key of ['yaw','pitch','panX','panY'])view[key]=mix(from[key],to[key],e)
-   pocket.look(view)
+   pocket.look(view);each(e)
    if(u<1)requestAnimationFrame(move);else then()
   }
   move()
@@ -65,17 +67,20 @@ export function firstLand(pocket){
  function onBlock(){phase='block';page.classList.add('revealed')}
  function pullBack(){phase='flying';settleName(1500);fly(far(),AWAY,onBlock)}
  function arrive(){
+  raise(1)
   $('first').remove();page.classList.remove('arriving','touched','revealed','awake');pocket.done()
  }
- function intoPocket(){
-  phase='arriving';pocket.keep()
+ function intoPocket(world){
+  phase='arriving';raise=pocket.begin(world);raise(still.matches?1:0)
   const here={...cam};pocket.home();const whole={...cam};pocket.look(here)
   page.classList.add('arriving');page.classList.remove('intro')
   // From here on this is Pocket, and a reload opens the island.
-  window.history.replaceState(null,'','pocket.html');document.title='Landwright Pocket'
-  fly(whole,HOME,arrive)
+  window.history.replaceState(null,'','pocket.html')
+  fly(whole,HOME,arrive,raise)
  }
- $('inPocket').onclick=e=>{e.preventDefault();if(phase==='block')intoPocket()}
+ // The window opens over the block, which stays as it is until a start is chosen.
+ const ask=createNewWorld($('newworld'),world=>{if(phase==='block')intoPocket(world)})
+ $('inPocket').onclick=e=>{e.preventDefault();if(phase==='block'&&!pocket.touching())ask()}
  // The hint: a ring presses the water and glides along an open hook, then rests. It never draws.
  const [trail,ring]=$('hint').children
  let from=performance.now()+900,hinting=false

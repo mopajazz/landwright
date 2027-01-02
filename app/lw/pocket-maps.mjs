@@ -1,5 +1,6 @@
 // The list of maps saved on this device, and what a new map looks like.
 // Storage is passed in, so a blocked or full browser store is handled here.
+import {dims} from './grid.mjs'
 import {LAND_RISE,SEA_DROP} from './pocket-coast.mjs'
 const LIST='pocketMaps',ACTIVE='pocketActive'
 // Pocket used to have five fixed slots. Their keys are still read, never reused.
@@ -9,7 +10,7 @@ const keyFor=id=>id?'pocketWorld'+id:'twinWatersMobile'
 
 const SEA=62
 export const LAND_HEIGHT=SEA+LAND_RISE,WATER_HEIGHT=SEA-SEA_DROP // what the Land tool draws and cuts to
-export const startHeights=(kind,size)=>new Float32Array(size*size).fill(kind==='land'?LAND_HEIGHT:WATER_HEIGHT)
+export const startHeights=(kind,size,{w,h}=dims(size))=>new Float32Array(w*h).fill(kind==='land'?LAND_HEIGHT:WATER_HEIGHT)
 
 export function mapStore(storage){
  const get=key=>{try{return storage.getItem(key)}catch{return null}}
@@ -32,8 +33,14 @@ export function mapStore(storage){
   list,
   data:id=>get(keyFor(id)),
   save:(id,data)=>set(keyFor(id),data),
-  freshName(){
+  // `Map 3`, or a name of its own with a number only when it is taken.
+  freshName(own){
    const names=new Set(read().maps.map(m=>m.name))
+   if(own){
+    let n=1,name=own
+    while(names.has(name))name=own+' '+ ++n
+    return name
+   }
    let n=names.size+1
    while(names.has('Map '+n))n++
    return 'Map '+n
