@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A rough Landwright study: a burg brush that paints hand-drawn roofs into the terrain, plus castle, watchtower and lighthouse stamps and a wall tool.">
+<title>Burg — a Landwright settlement study</title>
+<meta name="claude:search" content="A rough interactive map study for painting villages into terrain. You paint hand-drawn roofs with a brush, place castle, watchtower and lighthouse stamps that level the ground, and draw town walls on a coastal valley with a river. It looks like a hand-inked fantasy map with contour lines."><link rel="stylesheet" href="study.css"></head>
+<body>
+<header><a class="wordmark" href="../../">△ Landwright<span>FIELD NOTES / BURG · ROUGH STUDY</span></a>
+<p class="lede">Paint a village. Seat a castle. Draw a wall. <b>React to it.</b> Nothing here touches the editor.</p></header>
+<main>
+<nav class="tools" aria-label="Tools">
+  <button data-tool="burg" aria-pressed="true"><kbd>B</kbd> Burg brush</button>
+  <button data-tool="clear" aria-pressed="false"><kbd>E</kbd> Clear burg</button>
+  <span class="sep"></span>
+  <button data-tool="castle" aria-pressed="false"><kbd>C</kbd> Castle</button>
+  <button data-tool="tower" aria-pressed="false"><kbd>T</kbd> Watchtower</button>
+  <button data-tool="lighthouse" aria-pressed="false"><kbd>L</kbd> Lighthouse</button>
+  <span class="sep"></span>
+  <button data-tool="wall" aria-pressed="false"><kbd>W</kbd> Wall</button>
+</nav>
+<section class="stage">
+  <div class="canvas-wrap"><canvas id="map" role="img" aria-label="A coastal valley with a river, a castle on a hill and a walled village"></canvas><canvas id="overlay"></canvas></div>
+  <aside class="panel">
+    <h2>Brush</h2>
+    <label>Size <output for="brush"></output><input id="brush" type="range" min="3" max="22" step="1" value="8"></label>
+    <label>Strength <output for="strength"></output><input id="strength" type="range" min=".2" max="1" step=".05" value=".8"></label>
+    <h2>Roofs</h2>
+    <label>Roof size <output for="roof"></output><input id="roof" type="range" min=".9" max="2.6" step=".05" value="1.8"></label>
+    <label>Colour <select id="colour"><option value="ink">Ink on paper</option><option value="thatch">Thatch</option><option value="tile" selected>Red tile</option><option value="slate">Slate</option><option value="height">By height (tile → thatch → slate)</option></select></label>
+    <label>Roof relief <small>(b)</small> <output for="relief"></output><input id="relief" type="range" min="0" max="1" step=".05" value=".5"></label>
+    <h2>Ground under the burg <small>(c)</small></h2>
+    <label>Settles <output for="settle"></output><input id="settle" type="range" min="0" max="1" step=".05" value=".55"></label>
+    <label>Terraces <output for="terraces"></output><input id="terraces" type="range" min="0" max="1" step=".05" value=".45"></label>
+    <h2>Map</h2>
+    <label class="check"><input id="pack" type="checkbox" checked> Walls pack the town inside them</label>
+    <label class="check"><input id="contours" type="checkbox" checked> Contour lines</label>
+    <div class="buttons"><button id="undo">Undo <kbd>Ctrl Z</kbd></button><button id="village">Sample village</button><button id="reset">Fresh land</button><button id="download">PNG ↓</button></div>
+    <p id="count" class="count"></p>
+  </aside>
+</section>
+<p id="hint" class="hint"></p>
+<p class="small">Alt-click (or right-click) a stamp or wall to remove it. A castle's earthwork stays when you remove the castle.</p>
+<section class="review">
+  <div><div class="eyebrow">WHAT TO REACT TO</div><h2>Roofs, ground,<br>stone.</h2></div>
+  <ol>
+    <li><b>Do the roofs read as a village or as sprinkles?</b> Try roof size and the colours. Paint over one spot several times to pack it.</li>
+    <li><b>Does the slope feel right?</b> Paint on the hillside south of the castle. Ridges follow the contours. Push "Terraces" up and down.</li>
+    <li><b>Is the roof relief worth it?</b> Set it to 0 and back. It's subtle on purpose: it should feel like shading, not blocks.</li>
+    <li><b>Castle, watchtower, lighthouse:</b> everything is drawn from above, to match the roofs and walls. Would you rather have side-view symbols like a classic fantasy map?</li>
+    <li><b>Walls:</b> hold Shift for straight runs. Should towers sit on every corner? Should a wall open a gate where it meets the river?</li>
+  </ol>
+  <p class="small">Rough on purpose. Not wired into the editor, the save format or the 3D view. No names or labels yet, no roads, and forests aren't in this scene.</p>
+</section>
+<p id="status" class="sr-only" role="status"></p>
+</main>
+<script type="module" src="study.mjs"></script>
+</body></html>
